@@ -18,6 +18,19 @@ import (
 
 const DefaultName = "default"
 
+// The bridge rejects scene transitions above 6000 s with "Duration out of
+// range", which would leave the lights stuck at the 1% start.
+const MaxDuration = 100 * time.Minute
+
+var errDuration = errors.New("duration must be positive and at most 100m, such as 30m")
+
+func ValidDuration(d time.Duration) error {
+	if d <= 0 || d > MaxDuration {
+		return errDuration
+	}
+	return nil
+}
+
 var validName = regexp.MustCompile(`^[a-zA-Z0-9_-]+$`)
 
 type Profile struct {
@@ -105,8 +118,8 @@ func parse(data []byte) (Profiles, error) {
 			return nil, fmt.Errorf("profile %q: scene is required", name)
 		}
 		duration, err := time.ParseDuration(raw.Duration)
-		if err != nil || duration <= 0 {
-			return nil, fmt.Errorf("profile %q: duration must be positive, such as 30m", name)
+		if err != nil || ValidDuration(duration) != nil {
+			return nil, fmt.Errorf("profile %q: %w", name, errDuration)
 		}
 		profiles = append(profiles, Profile{Name: name, Scene: raw.Scene, Duration: duration})
 	}

@@ -44,6 +44,7 @@ func TestLoadRejectsInvalidDocuments(t *testing.T) {
 		"missing scene": `profiles: {a: {duration: 1m}}`,
 		"bad duration":  `profiles: {a: {scene: S, duration: soon}}`,
 		"zero duration": `profiles: {a: {scene: S, duration: 0s}}`,
+		"too long":      `profiles: {a: {scene: S, duration: 101m}}`,
 		"invalid name":  `profiles: {"my alarm": {scene: S, duration: 1m}}`,
 	}
 	for name, content := range cases {

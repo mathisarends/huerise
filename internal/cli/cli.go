@@ -70,8 +70,8 @@ func newStart(d deps) *cobra.Command {
 			}
 			if cmd.Flags().Changed("duration") {
 				selected.Duration, _ = cmd.Flags().GetDuration("duration")
-				if selected.Duration <= 0 {
-					return usageError{fmt.Errorf("--duration must be positive")}
+				if err := profile.ValidDuration(selected.Duration); err != nil {
+					return usageError{fmt.Errorf("--%w", err)}
 				}
 			}
 			huego, err := d.huego()
