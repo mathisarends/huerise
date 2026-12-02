@@ -4,8 +4,7 @@ project_name: huerise
 
 builds:
   - id: huerise
-    dir: cli
-    main: ./cmd/huerise
+    main: .
     binary: huerise
     env:
       - CGO_ENABLED=0
@@ -36,6 +35,9 @@ archives:
 checksum:
   name_template: checksums.txt
   algorithm: sha256
+
+release:
+  name_template: "Huerise {{ .Tag }}"
 
 changelog:
   disable: true

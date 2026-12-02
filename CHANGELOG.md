@@ -2,15 +2,16 @@
 
 ## Unreleased
 
-- Group health routers under `presentation/routers` with explicit re-exports.
-- Upgrade Hueify to 0.9.0 and adapt its typed registration result.
-- Stop an alarm implicitly when another control changes the alarm room, including
-  scene and entertainment takeovers. Cancel delayed follow-up scenes, filter own
-  command acknowledgements, and verify state after event-stream reconnects.
-- Move Doctor diagnostics into a dedicated health feature while preserving the
-  `/doctor` API and CLI contracts.
-- Add public `/health` liveness and `/readiness` probes, bounded readiness checks
-  with generic `503` failures, and a container liveness healthcheck.
+Huerise is now a small CLI on top of huego v0.3 instead of a FastAPI server.
+
+- `huerise start [profile] [--duration]` recalls the scene at 1%, then recalls
+  it again with the full duration as transition, so the bridge runs the fade.
+  Nothing keeps running afterwards; any other command to those lights ends it.
+- Profiles live in `<config dir>/huerise/profiles.yml`. A scene is a huego
+  target (name or UUID) and the duration a Go duration such as `30m`.
+- Removed: the HTTP API, API keys, Docker image, run history and request IDs,
+  `doctor`, bridge onboarding (use `huego setup`), the stepped fade with its
+  event-stream override watcher, and the delayed after-alarm scene.
 
 ## 0.2.0 — 2026-10-25
 
