@@ -37,7 +37,7 @@ type Invoker interface {
 	// Health.
 	//
 	// GET /health
-	GetHealth(ctx context.Context) (*HealthResponse, error)
+	GetHealth(ctx context.Context) (GetHealthRes, error)
 	// GetHueBridge invokes getHueBridge operation.
 	//
 	// Bridge Status.
@@ -280,12 +280,12 @@ func (c *Client) sendGetDaylightAlarmConfiguration(ctx context.Context) (res Get
 // Health.
 //
 // GET /health
-func (c *Client) GetHealth(ctx context.Context) (*HealthResponse, error) {
+func (c *Client) GetHealth(ctx context.Context) (GetHealthRes, error) {
 	res, err := c.sendGetHealth(ctx)
 	return res, err
 }
 
-func (c *Client) sendGetHealth(ctx context.Context) (res *HealthResponse, err error) {
+func (c *Client) sendGetHealth(ctx context.Context) (res GetHealthRes, err error) {
 
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [1]string

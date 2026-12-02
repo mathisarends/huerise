@@ -1,4 +1,4 @@
-from fastapi_canon import Error, ErrorRegistry
+from fastapi_canon import Error
 
 from huerise.features.daylight_alarm.application import (
     AlarmAlreadyRunningError,
@@ -8,7 +8,6 @@ from huerise.features.lighting.domain import LightingOverrideError
 from huerise.features.lighting.presentation.errors import (
     HUE_UNAVAILABLE,
     SCENE_NOT_FOUND,
-    lighting_errors,
 )
 from huerise.platform.api.errors import CONFIGURATION_INVALID
 
@@ -37,14 +36,6 @@ LIGHTING_OVERRIDDEN = Error(
     detail="Another control changed the alarm lights.",
 )
 
-alarm_errors = ErrorRegistry.merge(
-    lighting_errors,
-    ErrorRegistry(
-        name="daylight_alarm",
-        errors=[ALARM_ALREADY_RUNNING, SCENE_ROOM_MISMATCH, LIGHTING_OVERRIDDEN],
-    ),
-    name="daylight_alarm",
-)
 
 start_alarm_errors = [
     ALARM_ALREADY_RUNNING,

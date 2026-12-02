@@ -1,13 +1,12 @@
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
 from fastapi import Depends, status
-from fastapi_canon import CanonResponse, CanonRouter
+from fastapi_canon import APIRouter, CanonResponse
 
 from huerise.features.daylight_alarm.application import (
     DaylightAlarm,
     DaylightAlarmConfiguration,
 )
 from huerise.features.daylight_alarm.presentation.errors import (
-    alarm_errors,
     configuration_errors,
     start_alarm_errors,
 )
@@ -23,11 +22,10 @@ from huerise.features.daylight_alarm.presentation.schemas import (
 from huerise.platform.api.authentication import require_api_key
 from huerise.platform.api.errors import AUTHENTICATION_REQUIRED, CONFIGURATION_INVALID
 
-router = CanonRouter(
+router = APIRouter(
     prefix="/daylight-alarm",
     tags=["daylight-alarm"],
     route_class=DishkaRoute,
-    error_registry=alarm_errors,
     raises=[AUTHENTICATION_REQUIRED],
     dependencies=[Depends(require_api_key)],
 )

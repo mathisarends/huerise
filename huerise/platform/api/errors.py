@@ -1,4 +1,4 @@
-from fastapi_canon import Error, ErrorRegistry
+from fastapi_canon import Error
 from pydantic import BaseModel
 
 from huerise.platform.configuration import ConfigurationError, ConfigurationIssue
@@ -18,6 +18,7 @@ AUTHENTICATION_REQUIRED = Error(
     code="authentication_required",
     title="Authentication required",
     detail="Invalid or missing API key",
+    openapi_headers={"WWW-Authenticate": {"schema": {"type": "string"}}},
     headers={"WWW-Authenticate": 'ApiKey realm="huerise"'},
 )
 
@@ -30,9 +31,4 @@ CONFIGURATION_INVALID = Error(
     extensions_model=ConfigurationIssues,
     extensions=lambda error: ConfigurationIssues(issues=error.issues),
     description="The YAML configuration is missing or invalid.",
-)
-
-api_errors = ErrorRegistry(
-    name="platform",
-    errors=[AUTHENTICATION_REQUIRED, CONFIGURATION_INVALID],
 )

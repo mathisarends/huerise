@@ -176,9 +176,11 @@ def test_errors_are_documented_on_their_routes(client: TestClient) -> None:
 
     assert responses["404"]["description"] == ("The selected Hue scene does not exist.")
     conflict = responses["409"]["content"]["application/problem+json"]["schema"]
+    base = "urn:huerise:problem"
+    schemas = "#/components/schemas"
     assert conflict["discriminator"]["mapping"] == {
-        "alarm_already_running": "#/components/schemas/AlarmAlreadyRunningProblem",
-        "lighting_overridden": "#/components/schemas/LightingOverriddenProblem",
+        f"{base}/alarm_already_running": f"{schemas}/AlarmAlreadyRunningProblem",
+        f"{base}/lighting_overridden": "#/components/schemas/LightingOverriddenProblem",
     }
     schema = responses["422"]["content"]["application/problem+json"]["schema"]
     assert schema["discriminator"]["mapping"] == {

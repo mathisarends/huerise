@@ -32,6 +32,13 @@
                   "$ref": "#/components/schemas/AuthenticationRequiredProblem"
                 }
               }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string"
+                }
+              }
             }
           },
           "404": {
@@ -49,7 +56,21 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ConfigurationInvalidProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ConfigurationInvalidProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/RequestValidationProblem"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code",
+                    "mapping": {
+                      "configuration_invalid": "#/components/schemas/ConfigurationInvalidProblem",
+                      "request_validation_error": "#/components/schemas/RequestValidationProblem"
+                    }
+                  }
                 }
               }
             }
@@ -60,6 +81,16 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/HueUnavailableProblem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalServerProblem"
                 }
               }
             }
@@ -86,6 +117,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalServerProblem"
                 }
               }
             }
@@ -129,6 +170,16 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalServerProblem"
+                }
+              }
+            }
           }
         }
       }
@@ -163,6 +214,13 @@
                   "$ref": "#/components/schemas/AuthenticationRequiredProblem"
                 }
               }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string"
+                }
+              }
             }
           },
           "422": {
@@ -170,7 +228,21 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ConfigurationInvalidProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ConfigurationInvalidProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/RequestValidationProblem"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code",
+                    "mapping": {
+                      "configuration_invalid": "#/components/schemas/ConfigurationInvalidProblem",
+                      "request_validation_error": "#/components/schemas/RequestValidationProblem"
+                    }
+                  }
                 }
               }
             }
@@ -181,6 +253,16 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/HueUnavailableProblem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalServerProblem"
                 }
               }
             }
@@ -219,6 +301,13 @@
                   "$ref": "#/components/schemas/AuthenticationRequiredProblem"
                 }
               }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string"
+                }
+              }
             }
           },
           "422": {
@@ -226,7 +315,31 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ConfigurationInvalidProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ConfigurationInvalidProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/RequestValidationProblem"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code",
+                    "mapping": {
+                      "configuration_invalid": "#/components/schemas/ConfigurationInvalidProblem",
+                      "request_validation_error": "#/components/schemas/RequestValidationProblem"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalServerProblem"
                 }
               }
             }
@@ -273,6 +386,13 @@
                   "$ref": "#/components/schemas/AuthenticationRequiredProblem"
                 }
               }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string"
+                }
+              }
             }
           },
           "404": {
@@ -296,7 +416,7 @@
             }
           },
           "422": {
-            "description": "The YAML configuration is missing or invalid. Request validation failed.",
+            "description": "The YAML configuration is missing or invalid.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -325,6 +445,16 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/HueUnavailableProblem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalServerProblem"
                 }
               }
             }
@@ -363,6 +493,13 @@
                   "$ref": "#/components/schemas/AuthenticationRequiredProblem"
                 }
               }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string"
+                }
+              }
             }
           },
           "409": {
@@ -382,11 +519,11 @@
                     }
                   ],
                   "discriminator": {
-                    "propertyName": "code",
+                    "propertyName": "type",
                     "mapping": {
-                      "bridge_not_selected": "#/components/schemas/BridgeNotSelectedProblem",
-                      "link_button_timeout": "#/components/schemas/LinkButtonTimeoutProblem",
-                      "onboarding_read_only": "#/components/schemas/OnboardingReadOnlyProblem"
+                      "urn:huerise:problem/bridge_not_selected": "#/components/schemas/BridgeNotSelectedProblem",
+                      "urn:huerise:problem/link_button_timeout": "#/components/schemas/LinkButtonTimeoutProblem",
+                      "urn:huerise:problem/onboarding_read_only": "#/components/schemas/OnboardingReadOnlyProblem"
                     }
                   }
                 }
@@ -398,7 +535,21 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ConfigurationInvalidProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ConfigurationInvalidProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/RequestValidationProblem"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code",
+                    "mapping": {
+                      "configuration_invalid": "#/components/schemas/ConfigurationInvalidProblem",
+                      "request_validation_error": "#/components/schemas/RequestValidationProblem"
+                    }
+                  }
                 }
               }
             }
@@ -409,6 +560,16 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/HueUnavailableProblem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalServerProblem"
                 }
               }
             }
@@ -451,6 +612,13 @@
                   "$ref": "#/components/schemas/AuthenticationRequiredProblem"
                 }
               }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string"
+                }
+              }
             }
           },
           "422": {
@@ -458,7 +626,21 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ConfigurationInvalidProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ConfigurationInvalidProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/RequestValidationProblem"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code",
+                    "mapping": {
+                      "configuration_invalid": "#/components/schemas/ConfigurationInvalidProblem",
+                      "request_validation_error": "#/components/schemas/RequestValidationProblem"
+                    }
+                  }
                 }
               }
             }
@@ -469,6 +651,16 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/HueUnavailableProblem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalServerProblem"
                 }
               }
             }
@@ -507,6 +699,13 @@
                   "$ref": "#/components/schemas/AuthenticationRequiredProblem"
                 }
               }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string"
+                }
+              }
             }
           },
           "422": {
@@ -514,7 +713,31 @@
             "content": {
               "application/problem+json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ConfigurationInvalidProblem"
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/ConfigurationInvalidProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/RequestValidationProblem"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "code",
+                    "mapping": {
+                      "configuration_invalid": "#/components/schemas/ConfigurationInvalidProblem",
+                      "request_validation_error": "#/components/schemas/RequestValidationProblem"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalServerProblem"
                 }
               }
             }
@@ -561,10 +784,17 @@
                   "$ref": "#/components/schemas/AuthenticationRequiredProblem"
                 }
               }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string"
+                }
+              }
             }
           },
           "422": {
-            "description": "Possible problems: Scene does not belong to room, Invalid configuration Request validation failed.",
+            "description": "Possible problems: Scene does not belong to room, Invalid configuration",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -580,11 +810,11 @@
                     }
                   ],
                   "discriminator": {
-                    "propertyName": "code",
+                    "propertyName": "type",
                     "mapping": {
-                      "scene_room_mismatch": "#/components/schemas/SceneRoomMismatchProblem",
-                      "configuration_invalid": "#/components/schemas/ConfigurationInvalidProblem",
-                      "request_validation_error": "#/components/schemas/RequestValidationProblem"
+                      "urn:huerise:problem/scene_room_mismatch": "#/components/schemas/SceneRoomMismatchProblem",
+                      "urn:huerise:problem/configuration_invalid": "#/components/schemas/ConfigurationInvalidProblem",
+                      "urn:huerise:problem/request_validation_error": "#/components/schemas/RequestValidationProblem"
                     }
                   }
                 }
@@ -607,6 +837,16 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/HueUnavailableProblem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalServerProblem"
                 }
               }
             }
@@ -662,6 +902,13 @@
                   "$ref": "#/components/schemas/AuthenticationRequiredProblem"
                 }
               }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string"
+                }
+              }
             }
           },
           "409": {
@@ -678,10 +925,10 @@
                     }
                   ],
                   "discriminator": {
-                    "propertyName": "code",
+                    "propertyName": "type",
                     "mapping": {
-                      "alarm_already_running": "#/components/schemas/AlarmAlreadyRunningProblem",
-                      "lighting_overridden": "#/components/schemas/LightingOverriddenProblem"
+                      "urn:huerise:problem/alarm_already_running": "#/components/schemas/AlarmAlreadyRunningProblem",
+                      "urn:huerise:problem/lighting_overridden": "#/components/schemas/LightingOverriddenProblem"
                     }
                   }
                 }
@@ -699,7 +946,7 @@
             }
           },
           "422": {
-            "description": "The YAML configuration is missing or invalid. Request validation failed.",
+            "description": "The YAML configuration is missing or invalid.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -731,6 +978,16 @@
                 }
               }
             }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalServerProblem"
+                }
+              }
+            }
           }
         },
         "security": [
@@ -757,6 +1014,23 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/AuthenticationRequiredProblem"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalServerProblem"
                 }
               }
             }
@@ -1166,25 +1440,11 @@
             "pattern": "^[a-z][a-z0-9_]{2,}$"
           },
           "detail": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "type": "string"
           },
           "instance": {
-            "format": "uri-reference",
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "type": "string",
+            "format": "uri-reference"
           }
         },
         "required": [
@@ -1193,7 +1453,8 @@
           "status",
           "code"
         ],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
       },
       "AuthenticationRequiredProblem": {
         "type": "object",
@@ -1208,10 +1469,7 @@
             ]
           },
           "title": {
-            "type": "string",
-            "enum": [
-              "Authentication required"
-            ]
+            "type": "string"
           },
           "status": {
             "type": "integer",
@@ -1226,25 +1484,11 @@
             ]
           },
           "detail": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "type": "string"
           },
           "instance": {
-            "format": "uri-reference",
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "type": "string",
+            "format": "uri-reference"
           }
         },
         "required": [
@@ -1253,7 +1497,52 @@
           "status",
           "code"
         ],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
+      },
+      "SceneNotFoundProblem": {
+        "type": "object",
+        "title": "SceneNotFoundProblem",
+        "description": "RFC 9457 Problem Details with a stable application code.",
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri-reference",
+            "enum": [
+              "urn:huerise:problem/scene_not_found"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "enum": [
+              404
+            ]
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "scene_not_found"
+            ]
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string",
+            "format": "uri-reference"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code"
+        ],
+        "additionalProperties": true,
+        "x-canon-problem": true
       },
       "ConfigurationInvalidProblem": {
         "type": "object",
@@ -1268,10 +1557,7 @@
             ]
           },
           "title": {
-            "type": "string",
-            "enum": [
-              "Invalid configuration"
-            ]
+            "type": "string"
           },
           "status": {
             "type": "integer",
@@ -1286,25 +1572,11 @@
             ]
           },
           "detail": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "type": "string"
           },
           "instance": {
-            "format": "uri-reference",
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "type": "string",
+            "format": "uri-reference"
           },
           "issues": {
             "items": {
@@ -1346,67 +1618,8 @@
             "title": "ConfigurationIssue",
             "type": "object"
           }
-        }
-      },
-      "SceneNotFoundProblem": {
-        "type": "object",
-        "title": "SceneNotFoundProblem",
-        "description": "RFC 9457 Problem Details with a stable application code.",
-        "properties": {
-          "type": {
-            "type": "string",
-            "format": "uri-reference",
-            "enum": [
-              "urn:huerise:problem/scene_not_found"
-            ]
-          },
-          "title": {
-            "type": "string",
-            "enum": [
-              "Scene not found"
-            ]
-          },
-          "status": {
-            "type": "integer",
-            "enum": [
-              404
-            ]
-          },
-          "code": {
-            "type": "string",
-            "enum": [
-              "scene_not_found"
-            ]
-          },
-          "detail": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "instance": {
-            "format": "uri-reference",
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
         },
-        "required": [
-          "type",
-          "title",
-          "status",
-          "code"
-        ],
-        "additionalProperties": true
+        "x-canon-problem": true
       },
       "HueUnavailableProblem": {
         "type": "object",
@@ -1421,10 +1634,7 @@
             ]
           },
           "title": {
-            "type": "string",
-            "enum": [
-              "Hue Bridge unavailable"
-            ]
+            "type": "string"
           },
           "status": {
             "type": "integer",
@@ -1439,25 +1649,11 @@
             ]
           },
           "detail": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "type": "string"
           },
           "instance": {
-            "format": "uri-reference",
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "type": "string",
+            "format": "uri-reference"
           }
         },
         "required": [
@@ -1466,7 +1662,8 @@
           "status",
           "code"
         ],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
       },
       "NotReadyProblem": {
         "type": "object",
@@ -1481,10 +1678,7 @@
             ]
           },
           "title": {
-            "type": "string",
-            "enum": [
-              "Service not ready"
-            ]
+            "type": "string"
           },
           "status": {
             "type": "integer",
@@ -1499,25 +1693,11 @@
             ]
           },
           "detail": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "type": "string"
           },
           "instance": {
-            "format": "uri-reference",
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "type": "string",
+            "format": "uri-reference"
           }
         },
         "required": [
@@ -1526,7 +1706,8 @@
           "status",
           "code"
         ],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
       },
       "BridgeNotFoundProblem": {
         "type": "object",
@@ -1541,10 +1722,7 @@
             ]
           },
           "title": {
-            "type": "string",
-            "enum": [
-              "Bridge not found"
-            ]
+            "type": "string"
           },
           "status": {
             "type": "integer",
@@ -1559,25 +1737,11 @@
             ]
           },
           "detail": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "type": "string"
           },
           "instance": {
-            "format": "uri-reference",
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "type": "string",
+            "format": "uri-reference"
           }
         },
         "required": [
@@ -1586,127 +1750,8 @@
           "status",
           "code"
         ],
-        "additionalProperties": true
-      },
-      "BridgeNotSelectedProblem": {
-        "type": "object",
-        "title": "BridgeNotSelectedProblem",
-        "description": "RFC 9457 Problem Details with a stable application code.",
-        "properties": {
-          "type": {
-            "type": "string",
-            "format": "uri-reference",
-            "enum": [
-              "urn:huerise:problem/bridge_not_selected"
-            ]
-          },
-          "title": {
-            "type": "string",
-            "enum": [
-              "Bridge not selected"
-            ]
-          },
-          "status": {
-            "type": "integer",
-            "enum": [
-              409
-            ]
-          },
-          "code": {
-            "type": "string",
-            "enum": [
-              "bridge_not_selected"
-            ]
-          },
-          "detail": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "instance": {
-            "format": "uri-reference",
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "type",
-          "title",
-          "status",
-          "code"
-        ],
-        "additionalProperties": true
-      },
-      "LinkButtonTimeoutProblem": {
-        "type": "object",
-        "title": "LinkButtonTimeoutProblem",
-        "description": "RFC 9457 Problem Details with a stable application code.",
-        "properties": {
-          "type": {
-            "type": "string",
-            "format": "uri-reference",
-            "enum": [
-              "urn:huerise:problem/link_button_timeout"
-            ]
-          },
-          "title": {
-            "type": "string",
-            "enum": [
-              "Link button timeout"
-            ]
-          },
-          "status": {
-            "type": "integer",
-            "enum": [
-              409
-            ]
-          },
-          "code": {
-            "type": "string",
-            "enum": [
-              "link_button_timeout"
-            ]
-          },
-          "detail": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "instance": {
-            "format": "uri-reference",
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "type",
-          "title",
-          "status",
-          "code"
-        ],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
       },
       "OnboardingReadOnlyProblem": {
         "type": "object",
@@ -1721,10 +1766,7 @@
             ]
           },
           "title": {
-            "type": "string",
-            "enum": [
-              "Onboarding is read-only"
-            ]
+            "type": "string"
           },
           "status": {
             "type": "integer",
@@ -1739,25 +1781,11 @@
             ]
           },
           "detail": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "type": "string"
           },
           "instance": {
-            "format": "uri-reference",
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "type": "string",
+            "format": "uri-reference"
           }
         },
         "required": [
@@ -1766,25 +1794,23 @@
           "status",
           "code"
         ],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
       },
-      "AlarmAlreadyRunningProblem": {
+      "BridgeNotSelectedProblem": {
         "type": "object",
-        "title": "AlarmAlreadyRunningProblem",
+        "title": "BridgeNotSelectedProblem",
         "description": "RFC 9457 Problem Details with a stable application code.",
         "properties": {
           "type": {
             "type": "string",
             "format": "uri-reference",
             "enum": [
-              "urn:huerise:problem/alarm_already_running"
+              "urn:huerise:problem/bridge_not_selected"
             ]
           },
           "title": {
-            "type": "string",
-            "enum": [
-              "Alarm already running"
-            ]
+            "type": "string"
           },
           "status": {
             "type": "integer",
@@ -1795,29 +1821,15 @@
           "code": {
             "type": "string",
             "enum": [
-              "alarm_already_running"
+              "bridge_not_selected"
             ]
           },
           "detail": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "type": "string"
           },
           "instance": {
-            "format": "uri-reference",
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "type": "string",
+            "format": "uri-reference"
           }
         },
         "required": [
@@ -1826,7 +1838,52 @@
           "status",
           "code"
         ],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
+      },
+      "LinkButtonTimeoutProblem": {
+        "type": "object",
+        "title": "LinkButtonTimeoutProblem",
+        "description": "RFC 9457 Problem Details with a stable application code.",
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri-reference",
+            "enum": [
+              "urn:huerise:problem/link_button_timeout"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "enum": [
+              409
+            ]
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "link_button_timeout"
+            ]
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string",
+            "format": "uri-reference"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code"
+        ],
+        "additionalProperties": true,
+        "x-canon-problem": true
       },
       "SceneRoomMismatchProblem": {
         "type": "object",
@@ -1841,10 +1898,7 @@
             ]
           },
           "title": {
-            "type": "string",
-            "enum": [
-              "Scene does not belong to room"
-            ]
+            "type": "string"
           },
           "status": {
             "type": "integer",
@@ -1859,25 +1913,11 @@
             ]
           },
           "detail": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "type": "string"
           },
           "instance": {
-            "format": "uri-reference",
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "type": "string",
+            "format": "uri-reference"
           }
         },
         "required": [
@@ -1886,7 +1926,52 @@
           "status",
           "code"
         ],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
+      },
+      "AlarmAlreadyRunningProblem": {
+        "type": "object",
+        "title": "AlarmAlreadyRunningProblem",
+        "description": "RFC 9457 Problem Details with a stable application code.",
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri-reference",
+            "enum": [
+              "urn:huerise:problem/alarm_already_running"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "enum": [
+              409
+            ]
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "alarm_already_running"
+            ]
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string",
+            "format": "uri-reference"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code"
+        ],
+        "additionalProperties": true,
+        "x-canon-problem": true
       },
       "LightingOverriddenProblem": {
         "type": "object",
@@ -1901,10 +1986,7 @@
             ]
           },
           "title": {
-            "type": "string",
-            "enum": [
-              "Lights controlled elsewhere"
-            ]
+            "type": "string"
           },
           "status": {
             "type": "integer",
@@ -1919,25 +2001,11 @@
             ]
           },
           "detail": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "type": "string"
           },
           "instance": {
-            "format": "uri-reference",
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "type": "string",
+            "format": "uri-reference"
           }
         },
         "required": [
@@ -1946,7 +2014,8 @@
           "status",
           "code"
         ],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
       },
       "RequestValidationProblem": {
         "type": "object",
@@ -1961,10 +2030,7 @@
             ]
           },
           "title": {
-            "type": "string",
-            "enum": [
-              "Request validation failed"
-            ]
+            "type": "string"
           },
           "status": {
             "type": "integer",
@@ -1979,25 +2045,11 @@
             ]
           },
           "detail": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "type": "string"
           },
           "instance": {
-            "format": "uri-reference",
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "type": "string",
+            "format": "uri-reference"
           },
           "errors": {
             "type": "array",
@@ -2041,7 +2093,52 @@
           "code",
           "errors"
         ],
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-canon-problem": true
+      },
+      "InternalServerProblem": {
+        "type": "object",
+        "title": "InternalServerProblem",
+        "description": "RFC 9457 Problem Details with a stable application code.",
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri-reference",
+            "enum": [
+              "urn:huerise:problem/internal_server_error"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "enum": [
+              500
+            ]
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "internal_server_error"
+            ]
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string",
+            "format": "uri-reference"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code"
+        ],
+        "additionalProperties": true,
+        "x-canon-problem": true
       }
     },
     "securitySchemes": {

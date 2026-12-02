@@ -9,6 +9,10 @@ type GetDaylightAlarmConfigurationRes interface {
 	getDaylightAlarmConfigurationRes()
 }
 
+type GetHealthRes interface {
+	getHealthRes()
+}
+
 type GetHueBridgeRes interface {
 	getHueBridgeRes()
 }
