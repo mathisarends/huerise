@@ -118,33 +118,39 @@ HUERISE_PORT=8000
 `HUERISE_PORT` controls the port published on the host. The application keeps
 listening on port 8000 inside the container.
 
-The alarm is fully described by `data/huerise.yml`:
+Use `huerise scenes --json` to find scene IDs. An agent can write a profile file locally
+and send it to the server:
 
 ```yaml
-daylight_alarm:
-  room:
-    id: "00000000-0000-0000-0000-000000000000"
-    name: Bedroom
-  scene:
-    id: "00000000-0000-0000-0000-000000000000"
-    name: Sunrise
-  duration_seconds: 1800
-  after_alarm:
-    room:
-      id: "00000000-0000-0000-0000-000000000000"
-      name: Bedroom
-    scene:
-      id: "00000000-0000-0000-0000-000000000000"
-      name: Evening
-    delay_seconds: 600
+version: 1
+profiles:
+  gentle:
+    scene_id: "00000000-0000-0000-0000-000000000001"
+    duration_seconds: 1800
+    after_alarm:
+      scene_id: "00000000-0000-0000-0000-000000000002"
+      delay_seconds: 600
 ```
 
-Hue onboarding writes the selected bridge and application key into the optional
-`hue` section of the same file. As a read-only deployment alternative, set
-`HUE_BRIDGE_IP` and `HUE_APP_KEY` together in `.env`.
+```bash
+huerise configuration validate -f profiles.yml --json
+huerise configuration apply -f profiles.yml --json
+huerise start --profile gentle --request-id 00000000-0000-4000-8000-000000000003 --json
+huerise runs get 00000000-0000-4000-8000-000000000003 --json
+```
 
-The YAML file is read on every alarm start and Doctor check. A running alarm
-continues with the snapshot it started with.
+Validation checks every scene against the bridge. Apply repeats the checks and
+atomically replaces the complete profile document. Both return the revision.
+A single profile becomes the default. With several profiles, name one
+`default`. The optional `after_alarm` selects a scene after the fade and delay.
+Editing the active file also takes effect on the next start. Use apply when
+the previous file should survive a validation failure.
+
+Existing `daylight_alarm` files continue to work as the default. Onboarding
+saves credentials beside the configuration in `huerise.yml.hue`. The first
+apply migrates an existing inline `hue` section before replacing the file.
+For installations using environment credentials, set `HUE_BRIDGE_IP` and
+`HUE_APP_KEY` together.
 
 ## Run with Docker
 
@@ -154,8 +160,7 @@ docker compose up --build -d
 
 With the default `HUERISE_PORT`, the API and Swagger UI are available at
 `http://localhost:8000` and `http://localhost:8000/docs`. Compose mounts
-`./data` at `/config`; this YAML file is the application's only persistent
-storage.
+`./data` at `/config` to persist profiles and bridge credentials.
 
 ## API
 
@@ -177,6 +182,9 @@ CLI should be upgraded together from `0.1.x`; see [the changelog](CHANGELOG.md).
 | `POST` | `/daylight-alarm/stop` | Stop it without changing the current light state |
 | `GET` | `/daylight-alarm/configuration` | Read the human-readable alarm configuration |
 | `PUT` | `/daylight-alarm/configuration` | Save the selected room, scene, and duration |
+| `POST` | `/daylight-alarm/configuration/validate` | Validate a YAML document supplied in `contents` |
+| `PUT` | `/daylight-alarm/profiles` | Apply a validated YAML document supplied in `contents` |
+| `GET` | `/daylight-alarm/runs/{run_id}` | Read the observed run state |
 | `GET` | `/hue/rooms` | List rooms with their scenes and reference brightness |
 | `GET` | `/hue/bridges` | Discover Hue Bridges |
 | `GET` | `/hue/bridge` | Read onboarding state |

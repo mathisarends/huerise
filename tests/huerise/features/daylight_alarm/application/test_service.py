@@ -66,10 +66,11 @@ async def test_runs_from_one_percent_to_the_scenes_brightness() -> None:
     client = FakeHueClient(DEFAULT_ROOMS)
     alarm = make_alarm(client, sleep=immediate_sleep)
 
-    await alarm.start()
+    run = await alarm.start()
     assert alarm._task is not None
     await alarm._task
 
+    assert run.state == "completed"
     assert client.commands == [
         ("activate", SCENE_ID, 1),
         ("brightness", ROOM_ID, 15.5),
@@ -194,7 +195,7 @@ async def test_overrides_only_the_duration_for_one_run() -> None:
     assert alarm._task is not None
     await alarm._task
 
-    assert duration == 10
+    assert duration.duration_seconds == 10
     assert client.commands[0] == ("activate", SCENE_ID, 1)
     assert client.commands[-1] == ("brightness", ROOM_ID, 30)
     assert len(client.commands) == 11
@@ -291,12 +292,13 @@ async def test_logs_runtime_and_cleanup_failures(
     alarm = make_alarm(client, sleep=immediate_sleep)
 
     with caplog.at_level(logging.WARNING):
-        await alarm.start()
+        run = await alarm.start()
         assert alarm._task is not None
         await alarm._task
 
     assert "Daylight alarm failed during execution" in caplog.text
     assert "Could not close Hue client" in caplog.text
+    assert run.state == "failed"
     assert client.closed is True
 
 
@@ -357,13 +359,14 @@ async def test_external_control_cancels_the_after_alarm_scene() -> None:
     )
     client = FakeHueClient(DEFAULT_ROOMS)
     alarm = make_alarm(client, sleep=controlled_sleep, after_alarm=after_alarm)
-    await alarm.start()
+    run = await alarm.start()
     await waiting.wait()
     commands = list(client.commands)
     client.overridden.set()
     assert alarm._task is not None
     await alarm._task
 
+    assert run.state == "overridden"
     assert client.commands == commands
     assert client.commands[-1] == ("brightness", ROOM_ID, 30)
     assert client.closed

@@ -50,7 +50,7 @@ func TestWatchLeavesTheAlarmRunningWhenInterrupted(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
 		writer.Header().Set("Content-Type", "application/json")
 		writer.WriteHeader(http.StatusAccepted)
-		_, _ = writer.Write([]byte(`{"status":"started","duration_seconds":600}`))
+		_, _ = writer.Write([]byte(`{"run_id":"00000000-0000-4000-8000-000000000001","status":"started","duration_seconds":600}`))
 	}))
 	defer server.Close()
 

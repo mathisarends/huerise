@@ -148,6 +148,9 @@ def test_operation_ids_are_explicit_and_stable(client: TestClient) -> None:
     }
 
     assert operations == {
+        "getAlarmRun",
+        "applyProfiles",
+        "validateProfiles",
         "doctor",
         "getHealth",
         "getReadiness",
@@ -176,14 +179,18 @@ def test_errors_are_documented_on_their_routes(client: TestClient) -> None:
 
     assert responses["404"]["description"] == ("The selected Hue scene does not exist.")
     conflict = responses["409"]["content"]["application/problem+json"]["schema"]
+    base = "urn:huerise:problem"
+    schemas = "#/components/schemas"
     assert conflict["discriminator"]["mapping"] == {
-        "alarm_already_running": "#/components/schemas/AlarmAlreadyRunningProblem",
-        "lighting_overridden": "#/components/schemas/LightingOverriddenProblem",
+        f"{base}/request_id_conflict": f"{schemas}/RequestIdConflictProblem",
+        f"{base}/alarm_already_running": f"{schemas}/AlarmAlreadyRunningProblem",
+        f"{base}/lighting_overridden": "#/components/schemas/LightingOverriddenProblem",
     }
     schema = responses["422"]["content"]["application/problem+json"]["schema"]
-    assert schema["discriminator"]["mapping"] == {
-        "configuration_invalid": "#/components/schemas/ConfigurationInvalidProblem",
-        "request_validation_error": "#/components/schemas/RequestValidationProblem",
+    assert set(schema["discriminator"]["mapping"].values()) == {
+        f"{schemas}/ConfigurationInvalidProblem",
+        f"{schemas}/SceneRoomMismatchProblem",
+        f"{schemas}/RequestValidationProblem",
     }
     assert responses["503"]["description"] == (
         "The Hue Bridge is not configured, reachable, or authenticated."
@@ -203,6 +210,9 @@ def test_errors_are_documented_on_their_routes(client: TestClient) -> None:
         ("GET", "/daylight-alarm/configuration"),
         ("PUT", "/daylight-alarm/configuration"),
         ("POST", "/daylight-alarm/start"),
+        ("GET", f"/daylight-alarm/runs/{ROOM_ID}"),
+        ("POST", "/daylight-alarm/configuration/validate"),
+        ("PUT", "/daylight-alarm/profiles"),
         ("POST", "/daylight-alarm/stop"),
     ],
 )
@@ -425,7 +435,12 @@ def test_starts_and_stops_daylight_alarm(
     stopped = client.post("/daylight-alarm/stop", headers=AUTH)
 
     assert started.status_code == 202
-    assert started.json() == {"status": "started", "duration_seconds": 1800}
+    assert UUID(started.json()["run_id"])
+    assert started.json() == {
+        "run_id": started.json()["run_id"],
+        "status": "started",
+        "duration_seconds": 1800,
+    }
     assert stopped.status_code == 204
     assert hue_client.commands == [("activate", SCENE_ID, 1)]
 
@@ -439,7 +454,12 @@ def test_overrides_duration_for_one_run(client: TestClient) -> None:
     stopped = client.post("/daylight-alarm/stop", headers=AUTH)
 
     assert started.status_code == 202
-    assert started.json() == {"status": "started", "duration_seconds": 10}
+    assert UUID(started.json()["run_id"])
+    assert started.json() == {
+        "run_id": started.json()["run_id"],
+        "status": "started",
+        "duration_seconds": 10,
+    }
     assert stopped.status_code == 204
 
 
@@ -524,3 +544,131 @@ def test_supports_complete_client_onboarding_flow(client: TestClient) -> None:
     ]
     assert selected.json()["state"] == "link_button_required"
     assert registered.json()["state"] == "ready"
+
+
+def test_apply_validate_reload_and_retry(
+    client: TestClient, tmp_path: Path, hue_client: FakeHueClient
+) -> None:
+    document = f"""version: 1
+profiles:
+  gentle:
+    scene_id: {SCENE_ID}
+    duration_seconds: 900
+"""
+    path = tmp_path / "huerise.yml"
+    previous = path.read_bytes()
+    validate = client.post(
+        "/daylight-alarm/configuration/validate",
+        headers=AUTH,
+        json={"contents": document},
+    )
+    assert validate.status_code == 200
+    assert path.read_bytes() == previous
+    apply = client.put(
+        "/daylight-alarm/profiles", headers=AUTH, json={"contents": document}
+    )
+    assert apply.status_code == 200
+    assert apply.json() == validate.json()
+    assert "app_key" not in path.read_text()
+    assert client.get("/readiness").status_code == 200
+    assert (
+        client.get("/daylight-alarm/configuration", headers=AUTH).json()[
+            "duration_seconds"
+        ]
+        == 900
+    )
+
+    active = path.read_bytes()
+    for invalid in [
+        document.replace("900", "-1"),
+        document.replace(str(SCENE_ID), str(OTHER_SCENE_ID)),
+    ]:
+        response = client.put(
+            "/daylight-alarm/profiles", headers=AUTH, json={"contents": invalid}
+        )
+        assert response.status_code in (404, 422)
+        assert path.read_bytes() == active
+    assert hue_client.commands == []
+    request_id = str(UUID(int=20))
+    body = {"profile": "gentle", "request_id": request_id}
+
+    def start(body):
+        return client.post("/daylight-alarm/start", headers=AUTH, json=body)
+
+    run = start(body)
+    assert run.status_code == 202
+    path.write_text(document.replace("900", "600"), encoding="utf-8")
+    assert start(body).json() == run.json()
+    assert (
+        start({**body, "duration_seconds": 2}).json()["code"] == "request_id_conflict"
+    )
+    url = f"/daylight-alarm/runs/{request_id}"
+    assert client.get(url, headers=AUTH).json()["state"] == "running"
+    client.post("/daylight-alarm/stop", headers=AUTH)
+    assert client.get(url, headers=AUTH).json()["state"] == "stopped"
+    assert start(body).json() == run.json()
+    assert len(hue_client.commands) == 1
+    assert start({"profile": "missing"}).status_code == 422
+    assert start({"profile": "gentle"}).json()["duration_seconds"] == 600
+    assert (
+        client.get(f"/daylight-alarm/runs/{OTHER_ROOM_ID}", headers=AUTH).status_code
+        == 404
+    )
+
+
+def test_setting_default_keeps_other_profiles(client: TestClient) -> None:
+    document = f"""version: 1
+profiles:
+  default:
+    scene_id: {SCENE_ID}
+    duration_seconds: 600
+  weekend:
+    scene_id: {SCENE_ID}
+    duration_seconds: 900
+    after_alarm:
+      scene_id: {SCENE_ID}
+      delay_seconds: 10
+"""
+    invalid = document.replace("  default:", "  weekday:")
+    response = client.put(
+        "/daylight-alarm/profiles", headers=AUTH, json={"contents": invalid}
+    )
+    assert response.status_code == 422
+    response = client.put(
+        "/daylight-alarm/profiles", headers=AUTH, json={"contents": document}
+    )
+    assert response.status_code == 200
+    updated = client.put(
+        "/daylight-alarm/configuration",
+        headers=AUTH,
+        json={
+            "room_id": str(ROOM_ID),
+            "scene_id": str(SCENE_ID),
+            "duration_seconds": 300,
+        },
+    )
+    assert updated.status_code == 200
+    assert (
+        client.get("/daylight-alarm/configuration", headers=AUTH).json()[
+            "duration_seconds"
+        ]
+        == 300
+    )
+    weekend = client.post(
+        "/daylight-alarm/start", headers=AUTH, json={"profile": "weekend"}
+    )
+    assert weekend.json()["duration_seconds"] == 900
+
+
+def test_direct_room_mismatch_prevents_start(
+    client: TestClient, hue_client: FakeHueClient, tmp_path: Path
+) -> None:
+    path = tmp_path / "huerise.yml"
+    path.write_text(
+        path.read_text().replace(str(ROOM_ID), str(OTHER_ROOM_ID)), encoding="utf-8"
+    )
+    response = client.post("/daylight-alarm/start", headers=AUTH)
+    assert response.status_code == 422
+    assert response.json()["code"] == "scene_room_mismatch"
+    assert client.get("/readiness").status_code == 503
+    assert hue_client.commands == []

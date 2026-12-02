@@ -1,11 +1,11 @@
-from fastapi_canon import Error, ErrorRegistry
+from fastapi_canon import Error
 
 from huerise.features.health.application import ServiceNotReadyError
 from huerise.features.lighting.presentation.errors import (
     HUE_UNAVAILABLE,
     SCENE_NOT_FOUND,
 )
-from huerise.platform.api.errors import CONFIGURATION_INVALID, api_errors
+from huerise.platform.api.errors import CONFIGURATION_INVALID
 
 NOT_READY = Error(
     ServiceNotReadyError,
@@ -22,10 +22,5 @@ NOT_READY = Error(
     },
 )
 
-health_errors = ErrorRegistry.merge(
-    api_errors,
-    ErrorRegistry(name="health", errors=[SCENE_NOT_FOUND, HUE_UNAVAILABLE, NOT_READY]),
-    name="health",
-)
 
 doctor_errors = [SCENE_NOT_FOUND, CONFIGURATION_INVALID, HUE_UNAVAILABLE]

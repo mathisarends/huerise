@@ -6,18 +6,12 @@ the same command tree.
 ## Command tree
 
 ```text
-huerise
-├── start
-├── stop
-├── rooms
-├── scenes
-├── bridge
-│   ├── list
-│   ├── status
-│   ├── select
-│   └── register
-├── doctor
-└── version
+huerise start | stop
+huerise runs get
+huerise scenes
+huerise configuration show | set | validate | apply
+huerise bridge list | status | select | register
+huerise doctor | version
 ```
 
 Run `huerise --help` or `huerise <command> --help` for arguments, flags, and
@@ -41,7 +35,18 @@ watching costs no further requests. Leaving the watch -- Ctrl-C, or closing the
 terminal -- does not stop the alarm; only `huerise stop` does. `--watch` is
 interactive output and is refused together with `--json` or `--fields`.
 
+Each accepted start returns a `run_id`. Use `huerise runs get <run-id> --json`
+to distinguish `running`, `completed`, `stopped`, `overridden` and `failed`.
+Pass `--profile <name>` to select a profile and `--request-id <uuid>` to retry
+the same start. Reusing an ID with different parameters returns HTTP 409.
+Run history and retry protection cover the last 256 accepted starts in the
+current server process. Run one server worker per bridge.
+
 ## Configuring the alarm
+
+`huerise configuration validate -f profiles.yml` checks a local file on the
+target server. `huerise configuration apply -f profiles.yml` replaces its
+active profiles after validation. Both support `--json`.
 
 `huerise configuration show` prints the saved room, scene, and duration.
 

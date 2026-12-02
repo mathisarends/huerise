@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/mathisarends/huerise/cli/internal/client"
 	"github.com/mathisarends/huerise/cli/internal/huerise"
 	"github.com/ogen-go/ogen/validate"
 )
@@ -40,6 +41,9 @@ type apiProblem struct {
 }
 
 func apiFailure(operation string, response any) error {
+	if unauthorized, ok := response.(*client.AuthenticationRequiredProblemHeaders); ok {
+		response = &unauthorized.Response
+	}
 	body, err := json.Marshal(response)
 	if err == nil {
 		if failure := problemFailure(body, 0); failure != nil {

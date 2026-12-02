@@ -1,12 +1,11 @@
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
 from fastapi import Depends
-from fastapi_canon import CanonRouter
+from fastapi_canon import APIRouter
 
 from huerise.features.lighting.application import HueOnboarding, SceneService
 from huerise.features.lighting.presentation.errors import (
     bridge_status_errors,
     discover_bridges_errors,
-    lighting_errors,
     register_bridge_errors,
     scene_errors,
     select_bridge_errors,
@@ -25,11 +24,10 @@ from huerise.features.lighting.presentation.schemas import (
 from huerise.platform.api.authentication import require_api_key
 from huerise.platform.api.errors import AUTHENTICATION_REQUIRED
 
-hue_router = CanonRouter(
+hue_router = APIRouter(
     prefix="/hue",
     tags=["hue"],
     route_class=DishkaRoute,
-    error_registry=lighting_errors,
     raises=[AUTHENTICATION_REQUIRED],
     dependencies=[Depends(require_api_key)],
 )

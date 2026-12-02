@@ -1,13 +1,15 @@
+from uuid import UUID
+
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
 from fastapi import Depends, status
-from fastapi_canon import CanonResponse, CanonRouter
+from fastapi_canon import APIRouter, CanonResponse
 
 from huerise.features.daylight_alarm.application import (
     DaylightAlarm,
     DaylightAlarmConfiguration,
 )
 from huerise.features.daylight_alarm.presentation.errors import (
-    alarm_errors,
+    RUN_NOT_FOUND,
     configuration_errors,
     start_alarm_errors,
 )
@@ -18,16 +20,18 @@ from huerise.features.daylight_alarm.presentation.schemas import (
     AlarmStatusResponse,
     DaylightAlarmConfigurationRequest,
     DaylightAlarmConfigurationResponse,
+    ProfileInput,
+    ProfileRevision,
+    RunResponse,
     StartRequest,
 )
 from huerise.platform.api.authentication import require_api_key
-from huerise.platform.api.errors import AUTHENTICATION_REQUIRED, CONFIGURATION_INVALID
+from huerise.platform.api.errors import AUTHENTICATION_REQUIRED
 
-router = CanonRouter(
+router = APIRouter(
     prefix="/daylight-alarm",
     tags=["daylight-alarm"],
     route_class=DishkaRoute,
-    error_registry=alarm_errors,
     raises=[AUTHENTICATION_REQUIRED],
     dependencies=[Depends(require_api_key)],
 )
@@ -38,12 +42,12 @@ router = CanonRouter(
     status_code=200,
     response_model=DaylightAlarmConfigurationResponse,
     operation_id="getDaylightAlarmConfiguration",
-    raises=[CONFIGURATION_INVALID],
+    raises=configuration_errors,
 )
 async def get_configuration(
     configuration: FromDishka[DaylightAlarmConfiguration],
 ) -> DaylightAlarmConfigurationResponse:
-    alarm_configuration = configuration.get()
+    alarm_configuration = await configuration.get()
     return to_configuration_response(alarm_configuration)
 
 
@@ -83,10 +87,43 @@ async def start(
     alarm: FromDishka[DaylightAlarm],
     body: StartRequest | None = None,
 ) -> AlarmStatusResponse:
-    duration_seconds = await alarm.start(
-        duration_seconds=body.duration_seconds if body is not None else None
+    request = body or StartRequest()
+    run = await alarm.start(
+        profile=request.profile,
+        duration_seconds=request.duration_seconds,
+        request_id=request.request_id,
     )
-    return AlarmStatusResponse(duration_seconds=duration_seconds)
+    return AlarmStatusResponse(run_id=run.run_id, duration_seconds=run.duration_seconds)
+
+
+@router.get("/runs/{run_id}", operation_id="getAlarmRun", raises=[RUN_NOT_FOUND])
+async def get_run(run_id: UUID, alarm: FromDishka[DaylightAlarm]) -> RunResponse:
+    run = alarm.get_run(run_id)
+    return RunResponse(
+        run_id=run.run_id, duration_seconds=run.duration_seconds, state=run.state
+    )
+
+
+@router.post(
+    "/configuration/validate",
+    operation_id="validateProfiles",
+    raises=configuration_errors,
+)
+async def validate_profiles(
+    body: ProfileInput, configuration: FromDishka[DaylightAlarmConfiguration]
+) -> ProfileRevision:
+    return ProfileRevision(
+        revision=await configuration.check_profiles(body.contents, apply=False)
+    )
+
+
+@router.put("/profiles", operation_id="applyProfiles", raises=configuration_errors)
+async def apply_profiles(
+    body: ProfileInput, configuration: FromDishka[DaylightAlarmConfiguration]
+) -> ProfileRevision:
+    return ProfileRevision(
+        revision=await configuration.check_profiles(body.contents, apply=True)
+    )
 
 
 @router.post(

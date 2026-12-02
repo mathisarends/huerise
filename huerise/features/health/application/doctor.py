@@ -2,14 +2,21 @@ from contextlib import suppress
 from dataclasses import dataclass
 from typing import Literal
 
+from huerise.features.daylight_alarm.application.configuration import (
+    SceneDoesNotBelongToRoomError,
+    resolve_profile,
+)
 from huerise.features.lighting.domain.models import (
     HueClientFactory,
     HueCredentialsSource,
     HueUnavailableError,
     SceneNotFoundError,
-    room_for_scene,
 )
-from huerise.platform.configuration import ConfigurationSource
+from huerise.platform.configuration import (
+    ConfigurationError,
+    ConfigurationSource,
+    HueriseConfig,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,8 +53,16 @@ class Doctor:
             ) from error
         try:
             rooms = await client.list_rooms()
-            room_for_scene(rooms, config.daylight_alarm.scene.id)
-        except SceneNotFoundError:
+            profiles = (
+                (config.daylight_alarm,)
+                if isinstance(config, HueriseConfig)
+                else config.profiles.values()
+            )
+            for profile in profiles:
+                resolve_profile(profile, rooms)
+        except SceneDoesNotBelongToRoomError as error:
+            raise ConfigurationError(str(error)) from error
+        except SceneNotFoundError, HueUnavailableError:
             raise
         except Exception as error:
             raise HueUnavailableError(

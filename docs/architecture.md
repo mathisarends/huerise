@@ -1,7 +1,7 @@
 # Architecture
 
 Huerise follows [Canon](https://github.com/mathisarends/canon)'s feature slices
-and uses `fastapi-canon` 0.7 for application composition, Dishka lifetimes, and
+and uses `fastapi-canon` 0.31 for application composition, Dishka lifetimes, and
 HTTP contracts. The composition and platform layout follow Maximus Trading's
 separation of shared mechanisms from business features.
 
@@ -71,9 +71,9 @@ after-alarm scene; both tasks are drained before the client is closed.
 ## HTTP contracts
 
 Every route declares a stable operation ID, success response, and relevant
-failures. Protected `CanonRouter` instances apply the shared authentication
+failures. Protected `APIRouter` instances apply the shared authentication
 dependency and declare its problem alongside operation-specific errors.
-`Composition` merges the registries and installs their runtime handlers.
+`Composition` collects the declared errors and installs their runtime handlers.
 
 The health feature owns the protected `/doctor` diagnostics and the public
 `/health` and `/readiness` probes. Liveness touches no configuration or external
@@ -88,15 +88,12 @@ with JSON pointers. Multiple problems with the same HTTP status use a
 discriminated `oneOf`. Unhandled exceptions return a generic problem, and raw
 YAML parser messages stay out of public responses.
 
-Canon 0.7 does not add request validation to an explicit domain-error 422
-response. `platform/api/openapi.py` adds that alternative for operations with
-inputs. `scripts/export_openapi.py` expresses `const` as a single-value `enum`
+Canon includes request validation in its HTTP contracts. `scripts/export_openapi.py` expresses `const` as a single-value `enum`
 and type arrays as `anyOf`, preserving their meaning for ogen. The runtime
 document retains the canonical OpenAPI 3.1 schemas. The Go client is generated
 from the checked-in export; regenerate it with `uv run --locked poe codegen`.
 
-Further Canon transports compose through the same feature descriptors and
-registries. Add the corresponding Streams, RPC, or WebRTC package when adding
+Further Canon transports compose through the same feature descriptors. Add the corresponding Streams, RPC, or WebRTC package when adding
 an actual stream, socket protocol, or media-session contract.
 
 ## Checks

@@ -60,17 +60,6 @@ func (s *AlarmAlreadyRunningProblem) Validate() error {
 		})
 	}
 	if err := func() error {
-		if err := s.Title.Validate(); err != nil {
-			return err
-		}
-		return nil
-	}(); err != nil {
-		failures = append(failures, validate.FieldError{
-			Name:  "title",
-			Error: err,
-		})
-	}
-	if err := func() error {
 		if err := s.Status.Validate(); err != nil {
 			return err
 		}
@@ -110,15 +99,6 @@ func (s AlarmAlreadyRunningProblemCode) Validate() error {
 func (s AlarmAlreadyRunningProblemStatus) Validate() error {
 	switch s {
 	case 409:
-		return nil
-	default:
-		return errors.Errorf("invalid value: %v", s)
-	}
-}
-
-func (s AlarmAlreadyRunningProblemTitle) Validate() error {
-	switch s {
-	case "Alarm already running":
 		return nil
 	default:
 		return errors.Errorf("invalid value: %v", s)
@@ -173,6 +153,28 @@ func (s AlarmStatusResponseStatus) Validate() error {
 	}
 }
 
+func (s ApplyProfilesUnprocessableEntity) Validate() error {
+	switch s.Type {
+	case SceneRoomMismatchProblemApplyProfilesUnprocessableEntity:
+		if err := s.SceneRoomMismatchProblem.Validate(); err != nil {
+			return err
+		}
+		return nil
+	case ConfigurationInvalidProblemApplyProfilesUnprocessableEntity:
+		if err := s.ConfigurationInvalidProblem.Validate(); err != nil {
+			return err
+		}
+		return nil
+	case RequestValidationProblemApplyProfilesUnprocessableEntity:
+		if err := s.RequestValidationProblem.Validate(); err != nil {
+			return err
+		}
+		return nil
+	default:
+		return errors.Errorf("invalid type %q", s.Type)
+	}
+}
+
 func (s *AuthenticationRequiredProblem) Validate() error {
 	if s == nil {
 		return validate.ErrNilPointer
@@ -187,17 +189,6 @@ func (s *AuthenticationRequiredProblem) Validate() error {
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
 			Name:  "type",
-			Error: err,
-		})
-	}
-	if err := func() error {
-		if err := s.Title.Validate(); err != nil {
-			return err
-		}
-		return nil
-	}(); err != nil {
-		failures = append(failures, validate.FieldError{
-			Name:  "title",
 			Error: err,
 		})
 	}
@@ -238,18 +229,32 @@ func (s AuthenticationRequiredProblemCode) Validate() error {
 	}
 }
 
+func (s *AuthenticationRequiredProblemHeaders) Validate() error {
+	if s == nil {
+		return validate.ErrNilPointer
+	}
+
+	var failures []validate.FieldError
+	if err := func() error {
+		if err := s.Response.Validate(); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "Response",
+			Error: err,
+		})
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+	return nil
+}
+
 func (s AuthenticationRequiredProblemStatus) Validate() error {
 	switch s {
 	case 401:
-		return nil
-	default:
-		return errors.Errorf("invalid value: %v", s)
-	}
-}
-
-func (s AuthenticationRequiredProblemTitle) Validate() error {
-	switch s {
-	case "Authentication required":
 		return nil
 	default:
 		return errors.Errorf("invalid value: %v", s)
@@ -279,17 +284,6 @@ func (s *BridgeNotFoundProblem) Validate() error {
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
 			Name:  "type",
-			Error: err,
-		})
-	}
-	if err := func() error {
-		if err := s.Title.Validate(); err != nil {
-			return err
-		}
-		return nil
-	}(); err != nil {
-		failures = append(failures, validate.FieldError{
-			Name:  "title",
 			Error: err,
 		})
 	}
@@ -339,15 +333,6 @@ func (s BridgeNotFoundProblemStatus) Validate() error {
 	}
 }
 
-func (s BridgeNotFoundProblemTitle) Validate() error {
-	switch s {
-	case "Bridge not found":
-		return nil
-	default:
-		return errors.Errorf("invalid value: %v", s)
-	}
-}
-
 func (s BridgeNotFoundProblemType) Validate() error {
 	switch s {
 	case "urn:huerise:problem/bridge_not_found":
@@ -371,17 +356,6 @@ func (s *BridgeNotSelectedProblem) Validate() error {
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
 			Name:  "type",
-			Error: err,
-		})
-	}
-	if err := func() error {
-		if err := s.Title.Validate(); err != nil {
-			return err
-		}
-		return nil
-	}(); err != nil {
-		failures = append(failures, validate.FieldError{
-			Name:  "title",
 			Error: err,
 		})
 	}
@@ -425,15 +399,6 @@ func (s BridgeNotSelectedProblemCode) Validate() error {
 func (s BridgeNotSelectedProblemStatus) Validate() error {
 	switch s {
 	case 409:
-		return nil
-	default:
-		return errors.Errorf("invalid value: %v", s)
-	}
-}
-
-func (s BridgeNotSelectedProblemTitle) Validate() error {
-	switch s {
-	case "Bridge not selected":
 		return nil
 	default:
 		return errors.Errorf("invalid value: %v", s)
@@ -502,17 +467,6 @@ func (s *ConfigurationInvalidProblem) Validate() error {
 		})
 	}
 	if err := func() error {
-		if err := s.Title.Validate(); err != nil {
-			return err
-		}
-		return nil
-	}(); err != nil {
-		failures = append(failures, validate.FieldError{
-			Name:  "title",
-			Error: err,
-		})
-	}
-	if err := func() error {
 		if err := s.Status.Validate(); err != nil {
 			return err
 		}
@@ -563,15 +517,6 @@ func (s ConfigurationInvalidProblemCode) Validate() error {
 func (s ConfigurationInvalidProblemStatus) Validate() error {
 	switch s {
 	case 422:
-		return nil
-	default:
-		return errors.Errorf("invalid value: %v", s)
-	}
-}
-
-func (s ConfigurationInvalidProblemTitle) Validate() error {
-	switch s {
-	case "Invalid configuration":
 		return nil
 	default:
 		return errors.Errorf("invalid value: %v", s)
@@ -730,6 +675,62 @@ func (s DoctorResponseStatus) Validate() error {
 	}
 }
 
+func (s DoctorUnprocessableEntity) Validate() error {
+	switch s.Type {
+	case ConfigurationInvalidProblemDoctorUnprocessableEntity:
+		if err := s.ConfigurationInvalidProblem.Validate(); err != nil {
+			return err
+		}
+		return nil
+	case RequestValidationProblemDoctorUnprocessableEntity:
+		if err := s.RequestValidationProblem.Validate(); err != nil {
+			return err
+		}
+		return nil
+	default:
+		return errors.Errorf("invalid type %q", s.Type)
+	}
+}
+
+func (s GetDaylightAlarmConfigurationUnprocessableEntity) Validate() error {
+	switch s.Type {
+	case SceneRoomMismatchProblemGetDaylightAlarmConfigurationUnprocessableEntity:
+		if err := s.SceneRoomMismatchProblem.Validate(); err != nil {
+			return err
+		}
+		return nil
+	case ConfigurationInvalidProblemGetDaylightAlarmConfigurationUnprocessableEntity:
+		if err := s.ConfigurationInvalidProblem.Validate(); err != nil {
+			return err
+		}
+		return nil
+	case RequestValidationProblemGetDaylightAlarmConfigurationUnprocessableEntity:
+		if err := s.RequestValidationProblem.Validate(); err != nil {
+			return err
+		}
+		return nil
+	default:
+		return errors.Errorf("invalid type %q", s.Type)
+	}
+}
+
+func (s GetHueBridgeUnprocessableEntity) Validate() error {
+	switch s.Type {
+	case ConfigurationInvalidProblemGetHueBridgeUnprocessableEntity:
+		if err := s.ConfigurationInvalidProblem.Validate(); err != nil {
+			return err
+		}
+		return nil
+	case RequestValidationProblemGetHueBridgeUnprocessableEntity:
+		if err := s.RequestValidationProblem.Validate(); err != nil {
+			return err
+		}
+		return nil
+	default:
+		return errors.Errorf("invalid type %q", s.Type)
+	}
+}
+
 func (s *HealthResponse) Validate() error {
 	if s == nil {
 		return validate.ErrNilPointer
@@ -787,17 +788,6 @@ func (s *HueUnavailableProblem) Validate() error {
 		})
 	}
 	if err := func() error {
-		if err := s.Title.Validate(); err != nil {
-			return err
-		}
-		return nil
-	}(); err != nil {
-		failures = append(failures, validate.FieldError{
-			Name:  "title",
-			Error: err,
-		})
-	}
-	if err := func() error {
 		if err := s.Status.Validate(); err != nil {
 			return err
 		}
@@ -843,18 +833,81 @@ func (s HueUnavailableProblemStatus) Validate() error {
 	}
 }
 
-func (s HueUnavailableProblemTitle) Validate() error {
+func (s HueUnavailableProblemType) Validate() error {
 	switch s {
-	case "Hue Bridge unavailable":
+	case "urn:huerise:problem/hue_unavailable":
 		return nil
 	default:
 		return errors.Errorf("invalid value: %v", s)
 	}
 }
 
-func (s HueUnavailableProblemType) Validate() error {
+func (s *InternalServerProblem) Validate() error {
+	if s == nil {
+		return validate.ErrNilPointer
+	}
+
+	var failures []validate.FieldError
+	if err := func() error {
+		if err := s.Type.Validate(); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "type",
+			Error: err,
+		})
+	}
+	if err := func() error {
+		if err := s.Status.Validate(); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "status",
+			Error: err,
+		})
+	}
+	if err := func() error {
+		if err := s.Code.Validate(); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "code",
+			Error: err,
+		})
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+	return nil
+}
+
+func (s InternalServerProblemCode) Validate() error {
 	switch s {
-	case "urn:huerise:problem/hue_unavailable":
+	case "internal_server_error":
+		return nil
+	default:
+		return errors.Errorf("invalid value: %v", s)
+	}
+}
+
+func (s InternalServerProblemStatus) Validate() error {
+	switch s {
+	case 500:
+		return nil
+	default:
+		return errors.Errorf("invalid value: %v", s)
+	}
+}
+
+func (s InternalServerProblemType) Validate() error {
+	switch s {
+	case "urn:huerise:problem/internal_server_error":
 		return nil
 	default:
 		return errors.Errorf("invalid value: %v", s)
@@ -875,17 +928,6 @@ func (s *LightingOverriddenProblem) Validate() error {
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
 			Name:  "type",
-			Error: err,
-		})
-	}
-	if err := func() error {
-		if err := s.Title.Validate(); err != nil {
-			return err
-		}
-		return nil
-	}(); err != nil {
-		failures = append(failures, validate.FieldError{
-			Name:  "title",
 			Error: err,
 		})
 	}
@@ -935,15 +977,6 @@ func (s LightingOverriddenProblemStatus) Validate() error {
 	}
 }
 
-func (s LightingOverriddenProblemTitle) Validate() error {
-	switch s {
-	case "Lights controlled elsewhere":
-		return nil
-	default:
-		return errors.Errorf("invalid value: %v", s)
-	}
-}
-
 func (s LightingOverriddenProblemType) Validate() error {
 	switch s {
 	case "urn:huerise:problem/lighting_overridden":
@@ -967,17 +1000,6 @@ func (s *LinkButtonTimeoutProblem) Validate() error {
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
 			Name:  "type",
-			Error: err,
-		})
-	}
-	if err := func() error {
-		if err := s.Title.Validate(); err != nil {
-			return err
-		}
-		return nil
-	}(); err != nil {
-		failures = append(failures, validate.FieldError{
-			Name:  "title",
 			Error: err,
 		})
 	}
@@ -1027,15 +1049,6 @@ func (s LinkButtonTimeoutProblemStatus) Validate() error {
 	}
 }
 
-func (s LinkButtonTimeoutProblemTitle) Validate() error {
-	switch s {
-	case "Link button timeout":
-		return nil
-	default:
-		return errors.Errorf("invalid value: %v", s)
-	}
-}
-
 func (s LinkButtonTimeoutProblemType) Validate() error {
 	switch s {
 	case "urn:huerise:problem/link_button_timeout":
@@ -1051,6 +1064,23 @@ func (s ListHueBridgesOKApplicationJSON) Validate() error {
 		return errors.New("nil is invalid value")
 	}
 	return nil
+}
+
+func (s ListHueBridgesUnprocessableEntity) Validate() error {
+	switch s.Type {
+	case ConfigurationInvalidProblemListHueBridgesUnprocessableEntity:
+		if err := s.ConfigurationInvalidProblem.Validate(); err != nil {
+			return err
+		}
+		return nil
+	case RequestValidationProblemListHueBridgesUnprocessableEntity:
+		if err := s.RequestValidationProblem.Validate(); err != nil {
+			return err
+		}
+		return nil
+	default:
+		return errors.Errorf("invalid type %q", s.Type)
+	}
 }
 
 func (s ListRoomsOKApplicationJSON) Validate() error {
@@ -1078,6 +1108,23 @@ func (s ListRoomsOKApplicationJSON) Validate() error {
 	return nil
 }
 
+func (s ListRoomsUnprocessableEntity) Validate() error {
+	switch s.Type {
+	case ConfigurationInvalidProblemListRoomsUnprocessableEntity:
+		if err := s.ConfigurationInvalidProblem.Validate(); err != nil {
+			return err
+		}
+		return nil
+	case RequestValidationProblemListRoomsUnprocessableEntity:
+		if err := s.RequestValidationProblem.Validate(); err != nil {
+			return err
+		}
+		return nil
+	default:
+		return errors.Errorf("invalid type %q", s.Type)
+	}
+}
+
 func (s *NotReadyProblem) Validate() error {
 	if s == nil {
 		return validate.ErrNilPointer
@@ -1092,17 +1139,6 @@ func (s *NotReadyProblem) Validate() error {
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
 			Name:  "type",
-			Error: err,
-		})
-	}
-	if err := func() error {
-		if err := s.Title.Validate(); err != nil {
-			return err
-		}
-		return nil
-	}(); err != nil {
-		failures = append(failures, validate.FieldError{
-			Name:  "title",
 			Error: err,
 		})
 	}
@@ -1203,15 +1239,6 @@ func (s NotReadyProblemStatus) Validate() error {
 	}
 }
 
-func (s NotReadyProblemTitle) Validate() error {
-	switch s {
-	case "Service not ready":
-		return nil
-	default:
-		return errors.Errorf("invalid value: %v", s)
-	}
-}
-
 func (s NotReadyProblemType) Validate() error {
 	switch s {
 	case "urn:huerise:problem/not_ready":
@@ -1235,17 +1262,6 @@ func (s *OnboardingReadOnlyProblem) Validate() error {
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
 			Name:  "type",
-			Error: err,
-		})
-	}
-	if err := func() error {
-		if err := s.Title.Validate(); err != nil {
-			return err
-		}
-		return nil
-	}(); err != nil {
-		failures = append(failures, validate.FieldError{
-			Name:  "title",
 			Error: err,
 		})
 	}
@@ -1289,15 +1305,6 @@ func (s OnboardingReadOnlyProblemCode) Validate() error {
 func (s OnboardingReadOnlyProblemStatus) Validate() error {
 	switch s {
 	case 409:
-		return nil
-	default:
-		return errors.Errorf("invalid value: %v", s)
-	}
-}
-
-func (s OnboardingReadOnlyProblemTitle) Validate() error {
-	switch s {
-	case "Onboarding is read-only":
 		return nil
 	default:
 		return errors.Errorf("invalid value: %v", s)
@@ -1371,7 +1378,24 @@ func (s RegisterHueBridgeConflict) Validate() error {
 	}
 }
 
-func (s *RequestValidationProblem) Validate() error {
+func (s RegisterHueBridgeUnprocessableEntity) Validate() error {
+	switch s.Type {
+	case ConfigurationInvalidProblemRegisterHueBridgeUnprocessableEntity:
+		if err := s.ConfigurationInvalidProblem.Validate(); err != nil {
+			return err
+		}
+		return nil
+	case RequestValidationProblemRegisterHueBridgeUnprocessableEntity:
+		if err := s.RequestValidationProblem.Validate(); err != nil {
+			return err
+		}
+		return nil
+	default:
+		return errors.Errorf("invalid type %q", s.Type)
+	}
+}
+
+func (s *RequestIdConflictProblem) Validate() error {
 	if s == nil {
 		return validate.ErrNilPointer
 	}
@@ -1389,13 +1413,74 @@ func (s *RequestValidationProblem) Validate() error {
 		})
 	}
 	if err := func() error {
-		if err := s.Title.Validate(); err != nil {
+		if err := s.Status.Validate(); err != nil {
 			return err
 		}
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
-			Name:  "title",
+			Name:  "status",
+			Error: err,
+		})
+	}
+	if err := func() error {
+		if err := s.Code.Validate(); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "code",
+			Error: err,
+		})
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+	return nil
+}
+
+func (s RequestIdConflictProblemCode) Validate() error {
+	switch s {
+	case "request_id_conflict":
+		return nil
+	default:
+		return errors.Errorf("invalid value: %v", s)
+	}
+}
+
+func (s RequestIdConflictProblemStatus) Validate() error {
+	switch s {
+	case 409:
+		return nil
+	default:
+		return errors.Errorf("invalid value: %v", s)
+	}
+}
+
+func (s RequestIdConflictProblemType) Validate() error {
+	switch s {
+	case "urn:huerise:problem/request_id_conflict":
+		return nil
+	default:
+		return errors.Errorf("invalid value: %v", s)
+	}
+}
+
+func (s *RequestValidationProblem) Validate() error {
+	if s == nil {
+		return validate.ErrNilPointer
+	}
+
+	var failures []validate.FieldError
+	if err := func() error {
+		if err := s.Type.Validate(); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "type",
 			Error: err,
 		})
 	}
@@ -1518,15 +1603,6 @@ func (s RequestValidationProblemStatus) Validate() error {
 	}
 }
 
-func (s RequestValidationProblemTitle) Validate() error {
-	switch s {
-	case "Request validation failed":
-		return nil
-	default:
-		return errors.Errorf("invalid value: %v", s)
-	}
-}
-
 func (s RequestValidationProblemType) Validate() error {
 	switch s {
 	case "urn:huerise:problem/request_validation_error":
@@ -1576,7 +1652,7 @@ func (s *RoomResponse) Validate() error {
 	return nil
 }
 
-func (s *SceneNotFoundProblem) Validate() error {
+func (s *RunNotFoundProblem) Validate() error {
 	if s == nil {
 		return validate.ErrNilPointer
 	}
@@ -1594,13 +1670,114 @@ func (s *SceneNotFoundProblem) Validate() error {
 		})
 	}
 	if err := func() error {
-		if err := s.Title.Validate(); err != nil {
+		if err := s.Status.Validate(); err != nil {
 			return err
 		}
 		return nil
 	}(); err != nil {
 		failures = append(failures, validate.FieldError{
-			Name:  "title",
+			Name:  "status",
+			Error: err,
+		})
+	}
+	if err := func() error {
+		if err := s.Code.Validate(); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "code",
+			Error: err,
+		})
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+	return nil
+}
+
+func (s RunNotFoundProblemCode) Validate() error {
+	switch s {
+	case "run_not_found":
+		return nil
+	default:
+		return errors.Errorf("invalid value: %v", s)
+	}
+}
+
+func (s RunNotFoundProblemStatus) Validate() error {
+	switch s {
+	case 404:
+		return nil
+	default:
+		return errors.Errorf("invalid value: %v", s)
+	}
+}
+
+func (s RunNotFoundProblemType) Validate() error {
+	switch s {
+	case "urn:huerise:problem/run_not_found":
+		return nil
+	default:
+		return errors.Errorf("invalid value: %v", s)
+	}
+}
+
+func (s *RunResponse) Validate() error {
+	if s == nil {
+		return validate.ErrNilPointer
+	}
+
+	var failures []validate.FieldError
+	if err := func() error {
+		if err := s.State.Validate(); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "state",
+			Error: err,
+		})
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+	return nil
+}
+
+func (s RunState) Validate() error {
+	switch s {
+	case "running":
+		return nil
+	case "completed":
+		return nil
+	case "stopped":
+		return nil
+	case "overridden":
+		return nil
+	case "failed":
+		return nil
+	default:
+		return errors.Errorf("invalid value: %v", s)
+	}
+}
+
+func (s *SceneNotFoundProblem) Validate() error {
+	if s == nil {
+		return validate.ErrNilPointer
+	}
+
+	var failures []validate.FieldError
+	if err := func() error {
+		if err := s.Type.Validate(); err != nil {
+			return err
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "type",
 			Error: err,
 		})
 	}
@@ -1644,15 +1821,6 @@ func (s SceneNotFoundProblemCode) Validate() error {
 func (s SceneNotFoundProblemStatus) Validate() error {
 	switch s {
 	case 404:
-		return nil
-	default:
-		return errors.Errorf("invalid value: %v", s)
-	}
-}
-
-func (s SceneNotFoundProblemTitle) Validate() error {
-	switch s {
-	case "Scene not found":
 		return nil
 	default:
 		return errors.Errorf("invalid value: %v", s)
@@ -1716,17 +1884,6 @@ func (s *SceneRoomMismatchProblem) Validate() error {
 		})
 	}
 	if err := func() error {
-		if err := s.Title.Validate(); err != nil {
-			return err
-		}
-		return nil
-	}(); err != nil {
-		failures = append(failures, validate.FieldError{
-			Name:  "title",
-			Error: err,
-		})
-	}
-	if err := func() error {
 		if err := s.Status.Validate(); err != nil {
 			return err
 		}
@@ -1766,15 +1923,6 @@ func (s SceneRoomMismatchProblemCode) Validate() error {
 func (s SceneRoomMismatchProblemStatus) Validate() error {
 	switch s {
 	case 422:
-		return nil
-	default:
-		return errors.Errorf("invalid value: %v", s)
-	}
-}
-
-func (s SceneRoomMismatchProblemTitle) Validate() error {
-	switch s {
-	case "Scene does not belong to room":
 		return nil
 	default:
 		return errors.Errorf("invalid value: %v", s)
@@ -1831,6 +1979,11 @@ func (s SetDaylightAlarmConfigurationUnprocessableEntity) Validate() error {
 
 func (s StartDaylightAlarmConflict) Validate() error {
 	switch s.Type {
+	case RequestIdConflictProblemStartDaylightAlarmConflict:
+		if err := s.RequestIdConflictProblem.Validate(); err != nil {
+			return err
+		}
+		return nil
 	case AlarmAlreadyRunningProblemStartDaylightAlarmConflict:
 		if err := s.AlarmAlreadyRunningProblem.Validate(); err != nil {
 			return err
@@ -1848,6 +2001,11 @@ func (s StartDaylightAlarmConflict) Validate() error {
 
 func (s StartDaylightAlarmUnprocessableEntity) Validate() error {
 	switch s.Type {
+	case SceneRoomMismatchProblemStartDaylightAlarmUnprocessableEntity:
+		if err := s.SceneRoomMismatchProblem.Validate(); err != nil {
+			return err
+		}
+		return nil
 	case ConfigurationInvalidProblemStartDaylightAlarmUnprocessableEntity:
 		if err := s.ConfigurationInvalidProblem.Validate(); err != nil {
 			return err
@@ -1870,18 +2028,25 @@ func (s *StartRequest) Validate() error {
 
 	var failures []validate.FieldError
 	if err := func() error {
-		if err := (validate.Int{
-			MinSet:        true,
-			Min:           1,
-			MaxSet:        false,
-			Max:           0,
-			MinExclusive:  false,
-			MaxExclusive:  false,
-			MultipleOfSet: false,
-			MultipleOf:    0,
-			Pattern:       nil,
-		}).Validate(int64(s.DurationSeconds)); err != nil {
-			return errors.Wrap(err, "int")
+		if value, ok := s.DurationSeconds.Get(); ok {
+			if err := func() error {
+				if err := (validate.Int{
+					MinSet:        true,
+					Min:           1,
+					MaxSet:        false,
+					Max:           0,
+					MinExclusive:  false,
+					MaxExclusive:  false,
+					MultipleOfSet: false,
+					MultipleOf:    0,
+					Pattern:       nil,
+				}).Validate(int64(value)); err != nil {
+					return errors.Wrap(err, "int")
+				}
+				return nil
+			}(); err != nil {
+				return err
+			}
 		}
 		return nil
 	}(); err != nil {
@@ -1890,8 +2055,60 @@ func (s *StartRequest) Validate() error {
 			Error: err,
 		})
 	}
+	if err := func() error {
+		if value, ok := s.Profile.Get(); ok {
+			if err := func() error {
+				if err := (validate.String{
+					MinLength:     1,
+					MinLengthSet:  true,
+					MaxLength:     0,
+					MaxLengthSet:  false,
+					Email:         false,
+					Hostname:      false,
+					Regex:         nil,
+					MinNumeric:    0,
+					MinNumericSet: false,
+					MaxNumeric:    0,
+					MaxNumericSet: false,
+				}).Validate(string(value)); err != nil {
+					return errors.Wrap(err, "string")
+				}
+				return nil
+			}(); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		failures = append(failures, validate.FieldError{
+			Name:  "profile",
+			Error: err,
+		})
+	}
 	if len(failures) > 0 {
 		return &validate.Error{Fields: failures}
 	}
 	return nil
+}
+
+func (s ValidateProfilesUnprocessableEntity) Validate() error {
+	switch s.Type {
+	case SceneRoomMismatchProblemValidateProfilesUnprocessableEntity:
+		if err := s.SceneRoomMismatchProblem.Validate(); err != nil {
+			return err
+		}
+		return nil
+	case ConfigurationInvalidProblemValidateProfilesUnprocessableEntity:
+		if err := s.ConfigurationInvalidProblem.Validate(); err != nil {
+			return err
+		}
+		return nil
+	case RequestValidationProblemValidateProfilesUnprocessableEntity:
+		if err := s.RequestValidationProblem.Validate(); err != nil {
+			return err
+		}
+		return nil
+	default:
+		return errors.Errorf("invalid type %q", s.Type)
+	}
 }

@@ -101,6 +101,8 @@ bandit-report.json
 *.db-journal
 *.db-wal
 data/
+*.yml.hue
+*.yaml.hue
 
 # Claude Code local settings
 .claude/settings.local.json

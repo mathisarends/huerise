@@ -8,6 +8,7 @@ import (
 
 	"github.com/go-faster/errors"
 	"github.com/go-faster/jx"
+	"github.com/google/uuid"
 	"github.com/ogen-go/ogen/json"
 	"github.com/ogen-go/ogen/validate"
 )
@@ -283,7 +284,7 @@ func (s *AlarmAlreadyRunningProblem) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("title")
-		s.Title.Encode(e)
+		e.Str(s.Title)
 	}
 	{
 		e.FieldStart("status")
@@ -346,7 +347,9 @@ func (s *AlarmAlreadyRunningProblem) Decode(d *jx.Decoder) error {
 		case "title":
 			requiredBitSet[0] |= 1 << 1
 			if err := func() error {
-				if err := s.Title.Decode(d); err != nil {
+				v, err := d.Str()
+				s.Title = string(v)
+				if err != nil {
 					return err
 				}
 				return nil
@@ -588,44 +591,6 @@ func (s *AlarmAlreadyRunningProblemStatus) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
-// Encode encodes AlarmAlreadyRunningProblemTitle as json.
-func (s AlarmAlreadyRunningProblemTitle) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes AlarmAlreadyRunningProblemTitle from json.
-func (s *AlarmAlreadyRunningProblemTitle) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode AlarmAlreadyRunningProblemTitle to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch AlarmAlreadyRunningProblemTitle(v) {
-	case AlarmAlreadyRunningProblemTitleAlarmAlreadyRunning:
-		*s = AlarmAlreadyRunningProblemTitleAlarmAlreadyRunning
-	default:
-		*s = AlarmAlreadyRunningProblemTitle(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s AlarmAlreadyRunningProblemTitle) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *AlarmAlreadyRunningProblemTitle) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
 // Encode encodes AlarmAlreadyRunningProblemType as json.
 func (s AlarmAlreadyRunningProblemType) Encode(e *jx.Encoder) {
 	e.Str(string(s))
@@ -683,11 +648,16 @@ func (s *AlarmStatusResponse) encodeFields(e *jx.Encoder) {
 		e.FieldStart("duration_seconds")
 		e.Int(s.DurationSeconds)
 	}
+	{
+		e.FieldStart("run_id")
+		json.EncodeUUID(e, s.RunID)
+	}
 }
 
-var jsonFieldsNameOfAlarmStatusResponse = [2]string{
+var jsonFieldsNameOfAlarmStatusResponse = [3]string{
 	0: "status",
 	1: "duration_seconds",
+	2: "run_id",
 }
 
 // Decode decodes AlarmStatusResponse from json.
@@ -722,6 +692,18 @@ func (s *AlarmStatusResponse) Decode(d *jx.Decoder) error {
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"duration_seconds\"")
 			}
+		case "run_id":
+			requiredBitSet[0] |= 1 << 2
+			if err := func() error {
+				v, err := json.DecodeUUID(d)
+				s.RunID = v
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"run_id\"")
+			}
 		default:
 			return d.Skip()
 		}
@@ -732,7 +714,7 @@ func (s *AlarmStatusResponse) Decode(d *jx.Decoder) error {
 	// Validate required fields.
 	var failures []validate.FieldError
 	for i, mask := range [1]uint8{
-		0b00000010,
+		0b00000110,
 	} {
 		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
 			// Mask only required fields and check equality to mask using XOR.
@@ -816,6 +798,222 @@ func (s *AlarmStatusResponseStatus) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
+// Encode encodes ApplyProfilesUnprocessableEntity as json.
+func (s ApplyProfilesUnprocessableEntity) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+func (s ApplyProfilesUnprocessableEntity) encodeFields(e *jx.Encoder) {
+	switch s.Type {
+	case SceneRoomMismatchProblemApplyProfilesUnprocessableEntity:
+		e.FieldStart("type")
+		e.Str("urn:huerise:problem/scene_room_mismatch")
+		{
+			s := s.SceneRoomMismatchProblem
+			{
+				e.FieldStart("title")
+				e.Str(s.Title)
+			}
+			{
+				e.FieldStart("status")
+				s.Status.Encode(e)
+			}
+			{
+				e.FieldStart("code")
+				s.Code.Encode(e)
+			}
+			{
+				if s.Detail.Set {
+					e.FieldStart("detail")
+					s.Detail.Encode(e)
+				}
+			}
+			{
+				if s.Instance.Set {
+					e.FieldStart("instance")
+					s.Instance.Encode(e)
+				}
+			}
+			for k, elem := range s.AdditionalProps {
+				e.FieldStart(k)
+
+				if len(elem) != 0 {
+					e.Raw(elem)
+				}
+			}
+		}
+	case ConfigurationInvalidProblemApplyProfilesUnprocessableEntity:
+		e.FieldStart("type")
+		e.Str("urn:huerise:problem/configuration_invalid")
+		{
+			s := s.ConfigurationInvalidProblem
+			{
+				e.FieldStart("title")
+				e.Str(s.Title)
+			}
+			{
+				e.FieldStart("status")
+				s.Status.Encode(e)
+			}
+			{
+				e.FieldStart("code")
+				s.Code.Encode(e)
+			}
+			{
+				if s.Detail.Set {
+					e.FieldStart("detail")
+					s.Detail.Encode(e)
+				}
+			}
+			{
+				if s.Instance.Set {
+					e.FieldStart("instance")
+					s.Instance.Encode(e)
+				}
+			}
+			{
+				e.FieldStart("issues")
+				e.ArrStart()
+				for _, elem := range s.Issues {
+					elem.Encode(e)
+				}
+				e.ArrEnd()
+			}
+			for k, elem := range s.AdditionalProps {
+				e.FieldStart(k)
+
+				if len(elem) != 0 {
+					e.Raw(elem)
+				}
+			}
+		}
+	case RequestValidationProblemApplyProfilesUnprocessableEntity:
+		e.FieldStart("type")
+		e.Str("urn:huerise:problem/request_validation_error")
+		{
+			s := s.RequestValidationProblem
+			{
+				e.FieldStart("title")
+				e.Str(s.Title)
+			}
+			{
+				e.FieldStart("status")
+				s.Status.Encode(e)
+			}
+			{
+				e.FieldStart("code")
+				s.Code.Encode(e)
+			}
+			{
+				if s.Detail.Set {
+					e.FieldStart("detail")
+					s.Detail.Encode(e)
+				}
+			}
+			{
+				if s.Instance.Set {
+					e.FieldStart("instance")
+					s.Instance.Encode(e)
+				}
+			}
+			{
+				e.FieldStart("errors")
+				e.ArrStart()
+				for _, elem := range s.Errors {
+					elem.Encode(e)
+				}
+				e.ArrEnd()
+			}
+			for k, elem := range s.AdditionalProps {
+				e.FieldStart(k)
+
+				if len(elem) != 0 {
+					e.Raw(elem)
+				}
+			}
+		}
+	}
+}
+
+// Decode decodes ApplyProfilesUnprocessableEntity from json.
+func (s *ApplyProfilesUnprocessableEntity) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ApplyProfilesUnprocessableEntity to nil")
+	}
+	// Sum type discriminator.
+	if typ := d.Next(); typ != jx.Object {
+		return errors.Errorf("unexpected json type %q", typ)
+	}
+
+	var found bool
+	if err := d.Capture(func(d *jx.Decoder) error {
+		return d.ObjBytes(func(d *jx.Decoder, key []byte) error {
+			if found {
+				return d.Skip()
+			}
+			switch string(key) {
+			case "type":
+				typ, err := d.Str()
+				if err != nil {
+					return err
+				}
+				switch typ {
+				case "urn:huerise:problem/scene_room_mismatch":
+					s.Type = SceneRoomMismatchProblemApplyProfilesUnprocessableEntity
+					found = true
+				case "urn:huerise:problem/configuration_invalid":
+					s.Type = ConfigurationInvalidProblemApplyProfilesUnprocessableEntity
+					found = true
+				case "urn:huerise:problem/request_validation_error":
+					s.Type = RequestValidationProblemApplyProfilesUnprocessableEntity
+					found = true
+				default:
+					return errors.Errorf("unknown type %s", typ)
+				}
+				return nil
+			}
+			return d.Skip()
+		})
+	}); err != nil {
+		return errors.Wrap(err, "capture")
+	}
+	if !found {
+		return errors.New("unable to detect sum type variant")
+	}
+	switch s.Type {
+	case SceneRoomMismatchProblemApplyProfilesUnprocessableEntity:
+		if err := s.SceneRoomMismatchProblem.Decode(d); err != nil {
+			return err
+		}
+	case ConfigurationInvalidProblemApplyProfilesUnprocessableEntity:
+		if err := s.ConfigurationInvalidProblem.Decode(d); err != nil {
+			return err
+		}
+	case RequestValidationProblemApplyProfilesUnprocessableEntity:
+		if err := s.RequestValidationProblem.Decode(d); err != nil {
+			return err
+		}
+	default:
+		return errors.Errorf("inferred invalid type: %s", s.Type)
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s ApplyProfilesUnprocessableEntity) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ApplyProfilesUnprocessableEntity) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
 // Encode implements json.Marshaler.
 func (s *AuthenticationRequiredProblem) Encode(e *jx.Encoder) {
 	e.ObjStart()
@@ -831,7 +1029,7 @@ func (s *AuthenticationRequiredProblem) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("title")
-		s.Title.Encode(e)
+		e.Str(s.Title)
 	}
 	{
 		e.FieldStart("status")
@@ -894,7 +1092,9 @@ func (s *AuthenticationRequiredProblem) Decode(d *jx.Decoder) error {
 		case "title":
 			requiredBitSet[0] |= 1 << 1
 			if err := func() error {
-				if err := s.Title.Decode(d); err != nil {
+				v, err := d.Str()
+				s.Title = string(v)
+				if err != nil {
 					return err
 				}
 				return nil
@@ -1136,44 +1336,6 @@ func (s *AuthenticationRequiredProblemStatus) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
-// Encode encodes AuthenticationRequiredProblemTitle as json.
-func (s AuthenticationRequiredProblemTitle) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes AuthenticationRequiredProblemTitle from json.
-func (s *AuthenticationRequiredProblemTitle) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode AuthenticationRequiredProblemTitle to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch AuthenticationRequiredProblemTitle(v) {
-	case AuthenticationRequiredProblemTitleAuthenticationRequired:
-		*s = AuthenticationRequiredProblemTitleAuthenticationRequired
-	default:
-		*s = AuthenticationRequiredProblemTitle(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s AuthenticationRequiredProblemTitle) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *AuthenticationRequiredProblemTitle) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
 // Encode encodes AuthenticationRequiredProblemType as json.
 func (s AuthenticationRequiredProblemType) Encode(e *jx.Encoder) {
 	e.Str(string(s))
@@ -1227,7 +1389,7 @@ func (s *BridgeNotFoundProblem) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("title")
-		s.Title.Encode(e)
+		e.Str(s.Title)
 	}
 	{
 		e.FieldStart("status")
@@ -1290,7 +1452,9 @@ func (s *BridgeNotFoundProblem) Decode(d *jx.Decoder) error {
 		case "title":
 			requiredBitSet[0] |= 1 << 1
 			if err := func() error {
-				if err := s.Title.Decode(d); err != nil {
+				v, err := d.Str()
+				s.Title = string(v)
+				if err != nil {
 					return err
 				}
 				return nil
@@ -1532,44 +1696,6 @@ func (s *BridgeNotFoundProblemStatus) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
-// Encode encodes BridgeNotFoundProblemTitle as json.
-func (s BridgeNotFoundProblemTitle) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes BridgeNotFoundProblemTitle from json.
-func (s *BridgeNotFoundProblemTitle) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode BridgeNotFoundProblemTitle to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch BridgeNotFoundProblemTitle(v) {
-	case BridgeNotFoundProblemTitleBridgeNotFound:
-		*s = BridgeNotFoundProblemTitleBridgeNotFound
-	default:
-		*s = BridgeNotFoundProblemTitle(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s BridgeNotFoundProblemTitle) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *BridgeNotFoundProblemTitle) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
 // Encode encodes BridgeNotFoundProblemType as json.
 func (s BridgeNotFoundProblemType) Encode(e *jx.Encoder) {
 	e.Str(string(s))
@@ -1623,7 +1749,7 @@ func (s *BridgeNotSelectedProblem) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("title")
-		s.Title.Encode(e)
+		e.Str(s.Title)
 	}
 	{
 		e.FieldStart("status")
@@ -1686,7 +1812,9 @@ func (s *BridgeNotSelectedProblem) Decode(d *jx.Decoder) error {
 		case "title":
 			requiredBitSet[0] |= 1 << 1
 			if err := func() error {
-				if err := s.Title.Decode(d); err != nil {
+				v, err := d.Str()
+				s.Title = string(v)
+				if err != nil {
 					return err
 				}
 				return nil
@@ -1924,44 +2052,6 @@ func (s BridgeNotSelectedProblemStatus) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *BridgeNotSelectedProblemStatus) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes BridgeNotSelectedProblemTitle as json.
-func (s BridgeNotSelectedProblemTitle) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes BridgeNotSelectedProblemTitle from json.
-func (s *BridgeNotSelectedProblemTitle) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode BridgeNotSelectedProblemTitle to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch BridgeNotSelectedProblemTitle(v) {
-	case BridgeNotSelectedProblemTitleBridgeNotSelected:
-		*s = BridgeNotSelectedProblemTitleBridgeNotSelected
-	default:
-		*s = BridgeNotSelectedProblemTitle(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s BridgeNotSelectedProblemTitle) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *BridgeNotSelectedProblemTitle) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -2245,7 +2335,7 @@ func (s *ConfigurationInvalidProblem) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("title")
-		s.Title.Encode(e)
+		e.Str(s.Title)
 	}
 	{
 		e.FieldStart("status")
@@ -2317,7 +2407,9 @@ func (s *ConfigurationInvalidProblem) Decode(d *jx.Decoder) error {
 		case "title":
 			requiredBitSet[0] |= 1 << 1
 			if err := func() error {
-				if err := s.Title.Decode(d); err != nil {
+				v, err := d.Str()
+				s.Title = string(v)
+				if err != nil {
 					return err
 				}
 				return nil
@@ -2573,44 +2665,6 @@ func (s ConfigurationInvalidProblemStatus) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *ConfigurationInvalidProblemStatus) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes ConfigurationInvalidProblemTitle as json.
-func (s ConfigurationInvalidProblemTitle) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes ConfigurationInvalidProblemTitle from json.
-func (s *ConfigurationInvalidProblemTitle) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode ConfigurationInvalidProblemTitle to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch ConfigurationInvalidProblemTitle(v) {
-	case ConfigurationInvalidProblemTitleInvalidConfiguration:
-		*s = ConfigurationInvalidProblemTitleInvalidConfiguration
-	default:
-		*s = ConfigurationInvalidProblemTitle(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s ConfigurationInvalidProblemTitle) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *ConfigurationInvalidProblemTitle) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -3381,6 +3435,566 @@ func (s *DoctorResponseStatus) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
+// Encode encodes DoctorUnprocessableEntity as json.
+func (s DoctorUnprocessableEntity) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+func (s DoctorUnprocessableEntity) encodeFields(e *jx.Encoder) {
+	switch s.Type {
+	case ConfigurationInvalidProblemDoctorUnprocessableEntity:
+		e.FieldStart("code")
+		e.Str("configuration_invalid")
+		{
+			s := s.ConfigurationInvalidProblem
+			{
+				e.FieldStart("type")
+				s.Type.Encode(e)
+			}
+			{
+				e.FieldStart("title")
+				e.Str(s.Title)
+			}
+			{
+				e.FieldStart("status")
+				s.Status.Encode(e)
+			}
+			{
+				if s.Detail.Set {
+					e.FieldStart("detail")
+					s.Detail.Encode(e)
+				}
+			}
+			{
+				if s.Instance.Set {
+					e.FieldStart("instance")
+					s.Instance.Encode(e)
+				}
+			}
+			{
+				e.FieldStart("issues")
+				e.ArrStart()
+				for _, elem := range s.Issues {
+					elem.Encode(e)
+				}
+				e.ArrEnd()
+			}
+			for k, elem := range s.AdditionalProps {
+				e.FieldStart(k)
+
+				if len(elem) != 0 {
+					e.Raw(elem)
+				}
+			}
+		}
+	case RequestValidationProblemDoctorUnprocessableEntity:
+		e.FieldStart("code")
+		e.Str("request_validation_error")
+		{
+			s := s.RequestValidationProblem
+			{
+				e.FieldStart("type")
+				s.Type.Encode(e)
+			}
+			{
+				e.FieldStart("title")
+				e.Str(s.Title)
+			}
+			{
+				e.FieldStart("status")
+				s.Status.Encode(e)
+			}
+			{
+				if s.Detail.Set {
+					e.FieldStart("detail")
+					s.Detail.Encode(e)
+				}
+			}
+			{
+				if s.Instance.Set {
+					e.FieldStart("instance")
+					s.Instance.Encode(e)
+				}
+			}
+			{
+				e.FieldStart("errors")
+				e.ArrStart()
+				for _, elem := range s.Errors {
+					elem.Encode(e)
+				}
+				e.ArrEnd()
+			}
+			for k, elem := range s.AdditionalProps {
+				e.FieldStart(k)
+
+				if len(elem) != 0 {
+					e.Raw(elem)
+				}
+			}
+		}
+	}
+}
+
+// Decode decodes DoctorUnprocessableEntity from json.
+func (s *DoctorUnprocessableEntity) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode DoctorUnprocessableEntity to nil")
+	}
+	// Sum type discriminator.
+	if typ := d.Next(); typ != jx.Object {
+		return errors.Errorf("unexpected json type %q", typ)
+	}
+
+	var found bool
+	if err := d.Capture(func(d *jx.Decoder) error {
+		return d.ObjBytes(func(d *jx.Decoder, key []byte) error {
+			if found {
+				return d.Skip()
+			}
+			switch string(key) {
+			case "code":
+				typ, err := d.Str()
+				if err != nil {
+					return err
+				}
+				switch typ {
+				case "configuration_invalid":
+					s.Type = ConfigurationInvalidProblemDoctorUnprocessableEntity
+					found = true
+				case "request_validation_error":
+					s.Type = RequestValidationProblemDoctorUnprocessableEntity
+					found = true
+				default:
+					return errors.Errorf("unknown type %s", typ)
+				}
+				return nil
+			}
+			return d.Skip()
+		})
+	}); err != nil {
+		return errors.Wrap(err, "capture")
+	}
+	if !found {
+		return errors.New("unable to detect sum type variant")
+	}
+	switch s.Type {
+	case ConfigurationInvalidProblemDoctorUnprocessableEntity:
+		if err := s.ConfigurationInvalidProblem.Decode(d); err != nil {
+			return err
+		}
+	case RequestValidationProblemDoctorUnprocessableEntity:
+		if err := s.RequestValidationProblem.Decode(d); err != nil {
+			return err
+		}
+	default:
+		return errors.Errorf("inferred invalid type: %s", s.Type)
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s DoctorUnprocessableEntity) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *DoctorUnprocessableEntity) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes GetDaylightAlarmConfigurationUnprocessableEntity as json.
+func (s GetDaylightAlarmConfigurationUnprocessableEntity) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+func (s GetDaylightAlarmConfigurationUnprocessableEntity) encodeFields(e *jx.Encoder) {
+	switch s.Type {
+	case SceneRoomMismatchProblemGetDaylightAlarmConfigurationUnprocessableEntity:
+		e.FieldStart("type")
+		e.Str("urn:huerise:problem/scene_room_mismatch")
+		{
+			s := s.SceneRoomMismatchProblem
+			{
+				e.FieldStart("title")
+				e.Str(s.Title)
+			}
+			{
+				e.FieldStart("status")
+				s.Status.Encode(e)
+			}
+			{
+				e.FieldStart("code")
+				s.Code.Encode(e)
+			}
+			{
+				if s.Detail.Set {
+					e.FieldStart("detail")
+					s.Detail.Encode(e)
+				}
+			}
+			{
+				if s.Instance.Set {
+					e.FieldStart("instance")
+					s.Instance.Encode(e)
+				}
+			}
+			for k, elem := range s.AdditionalProps {
+				e.FieldStart(k)
+
+				if len(elem) != 0 {
+					e.Raw(elem)
+				}
+			}
+		}
+	case ConfigurationInvalidProblemGetDaylightAlarmConfigurationUnprocessableEntity:
+		e.FieldStart("type")
+		e.Str("urn:huerise:problem/configuration_invalid")
+		{
+			s := s.ConfigurationInvalidProblem
+			{
+				e.FieldStart("title")
+				e.Str(s.Title)
+			}
+			{
+				e.FieldStart("status")
+				s.Status.Encode(e)
+			}
+			{
+				e.FieldStart("code")
+				s.Code.Encode(e)
+			}
+			{
+				if s.Detail.Set {
+					e.FieldStart("detail")
+					s.Detail.Encode(e)
+				}
+			}
+			{
+				if s.Instance.Set {
+					e.FieldStart("instance")
+					s.Instance.Encode(e)
+				}
+			}
+			{
+				e.FieldStart("issues")
+				e.ArrStart()
+				for _, elem := range s.Issues {
+					elem.Encode(e)
+				}
+				e.ArrEnd()
+			}
+			for k, elem := range s.AdditionalProps {
+				e.FieldStart(k)
+
+				if len(elem) != 0 {
+					e.Raw(elem)
+				}
+			}
+		}
+	case RequestValidationProblemGetDaylightAlarmConfigurationUnprocessableEntity:
+		e.FieldStart("type")
+		e.Str("urn:huerise:problem/request_validation_error")
+		{
+			s := s.RequestValidationProblem
+			{
+				e.FieldStart("title")
+				e.Str(s.Title)
+			}
+			{
+				e.FieldStart("status")
+				s.Status.Encode(e)
+			}
+			{
+				e.FieldStart("code")
+				s.Code.Encode(e)
+			}
+			{
+				if s.Detail.Set {
+					e.FieldStart("detail")
+					s.Detail.Encode(e)
+				}
+			}
+			{
+				if s.Instance.Set {
+					e.FieldStart("instance")
+					s.Instance.Encode(e)
+				}
+			}
+			{
+				e.FieldStart("errors")
+				e.ArrStart()
+				for _, elem := range s.Errors {
+					elem.Encode(e)
+				}
+				e.ArrEnd()
+			}
+			for k, elem := range s.AdditionalProps {
+				e.FieldStart(k)
+
+				if len(elem) != 0 {
+					e.Raw(elem)
+				}
+			}
+		}
+	}
+}
+
+// Decode decodes GetDaylightAlarmConfigurationUnprocessableEntity from json.
+func (s *GetDaylightAlarmConfigurationUnprocessableEntity) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode GetDaylightAlarmConfigurationUnprocessableEntity to nil")
+	}
+	// Sum type discriminator.
+	if typ := d.Next(); typ != jx.Object {
+		return errors.Errorf("unexpected json type %q", typ)
+	}
+
+	var found bool
+	if err := d.Capture(func(d *jx.Decoder) error {
+		return d.ObjBytes(func(d *jx.Decoder, key []byte) error {
+			if found {
+				return d.Skip()
+			}
+			switch string(key) {
+			case "type":
+				typ, err := d.Str()
+				if err != nil {
+					return err
+				}
+				switch typ {
+				case "urn:huerise:problem/scene_room_mismatch":
+					s.Type = SceneRoomMismatchProblemGetDaylightAlarmConfigurationUnprocessableEntity
+					found = true
+				case "urn:huerise:problem/configuration_invalid":
+					s.Type = ConfigurationInvalidProblemGetDaylightAlarmConfigurationUnprocessableEntity
+					found = true
+				case "urn:huerise:problem/request_validation_error":
+					s.Type = RequestValidationProblemGetDaylightAlarmConfigurationUnprocessableEntity
+					found = true
+				default:
+					return errors.Errorf("unknown type %s", typ)
+				}
+				return nil
+			}
+			return d.Skip()
+		})
+	}); err != nil {
+		return errors.Wrap(err, "capture")
+	}
+	if !found {
+		return errors.New("unable to detect sum type variant")
+	}
+	switch s.Type {
+	case SceneRoomMismatchProblemGetDaylightAlarmConfigurationUnprocessableEntity:
+		if err := s.SceneRoomMismatchProblem.Decode(d); err != nil {
+			return err
+		}
+	case ConfigurationInvalidProblemGetDaylightAlarmConfigurationUnprocessableEntity:
+		if err := s.ConfigurationInvalidProblem.Decode(d); err != nil {
+			return err
+		}
+	case RequestValidationProblemGetDaylightAlarmConfigurationUnprocessableEntity:
+		if err := s.RequestValidationProblem.Decode(d); err != nil {
+			return err
+		}
+	default:
+		return errors.Errorf("inferred invalid type: %s", s.Type)
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s GetDaylightAlarmConfigurationUnprocessableEntity) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *GetDaylightAlarmConfigurationUnprocessableEntity) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes GetHueBridgeUnprocessableEntity as json.
+func (s GetHueBridgeUnprocessableEntity) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+func (s GetHueBridgeUnprocessableEntity) encodeFields(e *jx.Encoder) {
+	switch s.Type {
+	case ConfigurationInvalidProblemGetHueBridgeUnprocessableEntity:
+		e.FieldStart("code")
+		e.Str("configuration_invalid")
+		{
+			s := s.ConfigurationInvalidProblem
+			{
+				e.FieldStart("type")
+				s.Type.Encode(e)
+			}
+			{
+				e.FieldStart("title")
+				e.Str(s.Title)
+			}
+			{
+				e.FieldStart("status")
+				s.Status.Encode(e)
+			}
+			{
+				if s.Detail.Set {
+					e.FieldStart("detail")
+					s.Detail.Encode(e)
+				}
+			}
+			{
+				if s.Instance.Set {
+					e.FieldStart("instance")
+					s.Instance.Encode(e)
+				}
+			}
+			{
+				e.FieldStart("issues")
+				e.ArrStart()
+				for _, elem := range s.Issues {
+					elem.Encode(e)
+				}
+				e.ArrEnd()
+			}
+			for k, elem := range s.AdditionalProps {
+				e.FieldStart(k)
+
+				if len(elem) != 0 {
+					e.Raw(elem)
+				}
+			}
+		}
+	case RequestValidationProblemGetHueBridgeUnprocessableEntity:
+		e.FieldStart("code")
+		e.Str("request_validation_error")
+		{
+			s := s.RequestValidationProblem
+			{
+				e.FieldStart("type")
+				s.Type.Encode(e)
+			}
+			{
+				e.FieldStart("title")
+				e.Str(s.Title)
+			}
+			{
+				e.FieldStart("status")
+				s.Status.Encode(e)
+			}
+			{
+				if s.Detail.Set {
+					e.FieldStart("detail")
+					s.Detail.Encode(e)
+				}
+			}
+			{
+				if s.Instance.Set {
+					e.FieldStart("instance")
+					s.Instance.Encode(e)
+				}
+			}
+			{
+				e.FieldStart("errors")
+				e.ArrStart()
+				for _, elem := range s.Errors {
+					elem.Encode(e)
+				}
+				e.ArrEnd()
+			}
+			for k, elem := range s.AdditionalProps {
+				e.FieldStart(k)
+
+				if len(elem) != 0 {
+					e.Raw(elem)
+				}
+			}
+		}
+	}
+}
+
+// Decode decodes GetHueBridgeUnprocessableEntity from json.
+func (s *GetHueBridgeUnprocessableEntity) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode GetHueBridgeUnprocessableEntity to nil")
+	}
+	// Sum type discriminator.
+	if typ := d.Next(); typ != jx.Object {
+		return errors.Errorf("unexpected json type %q", typ)
+	}
+
+	var found bool
+	if err := d.Capture(func(d *jx.Decoder) error {
+		return d.ObjBytes(func(d *jx.Decoder, key []byte) error {
+			if found {
+				return d.Skip()
+			}
+			switch string(key) {
+			case "code":
+				typ, err := d.Str()
+				if err != nil {
+					return err
+				}
+				switch typ {
+				case "configuration_invalid":
+					s.Type = ConfigurationInvalidProblemGetHueBridgeUnprocessableEntity
+					found = true
+				case "request_validation_error":
+					s.Type = RequestValidationProblemGetHueBridgeUnprocessableEntity
+					found = true
+				default:
+					return errors.Errorf("unknown type %s", typ)
+				}
+				return nil
+			}
+			return d.Skip()
+		})
+	}); err != nil {
+		return errors.Wrap(err, "capture")
+	}
+	if !found {
+		return errors.New("unable to detect sum type variant")
+	}
+	switch s.Type {
+	case ConfigurationInvalidProblemGetHueBridgeUnprocessableEntity:
+		if err := s.ConfigurationInvalidProblem.Decode(d); err != nil {
+			return err
+		}
+	case RequestValidationProblemGetHueBridgeUnprocessableEntity:
+		if err := s.RequestValidationProblem.Decode(d); err != nil {
+			return err
+		}
+	default:
+		return errors.Errorf("inferred invalid type: %s", s.Type)
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s GetHueBridgeUnprocessableEntity) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *GetHueBridgeUnprocessableEntity) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
 // Encode implements json.Marshaler.
 func (s *HealthResponse) Encode(e *jx.Encoder) {
 	e.ObjStart()
@@ -3498,7 +4112,7 @@ func (s *HueUnavailableProblem) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("title")
-		s.Title.Encode(e)
+		e.Str(s.Title)
 	}
 	{
 		e.FieldStart("status")
@@ -3561,7 +4175,9 @@ func (s *HueUnavailableProblem) Decode(d *jx.Decoder) error {
 		case "title":
 			requiredBitSet[0] |= 1 << 1
 			if err := func() error {
-				if err := s.Title.Decode(d); err != nil {
+				v, err := d.Str()
+				s.Title = string(v)
+				if err != nil {
 					return err
 				}
 				return nil
@@ -3803,44 +4419,6 @@ func (s *HueUnavailableProblemStatus) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
-// Encode encodes HueUnavailableProblemTitle as json.
-func (s HueUnavailableProblemTitle) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes HueUnavailableProblemTitle from json.
-func (s *HueUnavailableProblemTitle) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode HueUnavailableProblemTitle to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch HueUnavailableProblemTitle(v) {
-	case HueUnavailableProblemTitleHueBridgeUnavailable:
-		*s = HueUnavailableProblemTitleHueBridgeUnavailable
-	default:
-		*s = HueUnavailableProblemTitle(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s HueUnavailableProblemTitle) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *HueUnavailableProblemTitle) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
 // Encode encodes HueUnavailableProblemType as json.
 func (s HueUnavailableProblemType) Encode(e *jx.Encoder) {
 	e.Str(string(s))
@@ -3880,6 +4458,366 @@ func (s *HueUnavailableProblemType) UnmarshalJSON(data []byte) error {
 }
 
 // Encode implements json.Marshaler.
+func (s *InternalServerProblem) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *InternalServerProblem) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("type")
+		s.Type.Encode(e)
+	}
+	{
+		e.FieldStart("title")
+		e.Str(s.Title)
+	}
+	{
+		e.FieldStart("status")
+		s.Status.Encode(e)
+	}
+	{
+		e.FieldStart("code")
+		s.Code.Encode(e)
+	}
+	{
+		if s.Detail.Set {
+			e.FieldStart("detail")
+			s.Detail.Encode(e)
+		}
+	}
+	{
+		if s.Instance.Set {
+			e.FieldStart("instance")
+			s.Instance.Encode(e)
+		}
+	}
+	for k, elem := range s.AdditionalProps {
+		e.FieldStart(k)
+
+		if len(elem) != 0 {
+			e.Raw(elem)
+		}
+	}
+}
+
+var jsonFieldsNameOfInternalServerProblem = [6]string{
+	0: "type",
+	1: "title",
+	2: "status",
+	3: "code",
+	4: "detail",
+	5: "instance",
+}
+
+// Decode decodes InternalServerProblem from json.
+func (s *InternalServerProblem) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode InternalServerProblem to nil")
+	}
+	var requiredBitSet [1]uint8
+	s.AdditionalProps = map[string]jx.Raw{}
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "type":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				if err := s.Type.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"type\"")
+			}
+		case "title":
+			requiredBitSet[0] |= 1 << 1
+			if err := func() error {
+				v, err := d.Str()
+				s.Title = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"title\"")
+			}
+		case "status":
+			requiredBitSet[0] |= 1 << 2
+			if err := func() error {
+				if err := s.Status.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"status\"")
+			}
+		case "code":
+			requiredBitSet[0] |= 1 << 3
+			if err := func() error {
+				if err := s.Code.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"code\"")
+			}
+		case "detail":
+			if err := func() error {
+				s.Detail.Reset()
+				if err := s.Detail.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"detail\"")
+			}
+		case "instance":
+			if err := func() error {
+				s.Instance.Reset()
+				if err := s.Instance.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"instance\"")
+			}
+		default:
+			var elem jx.Raw
+			if err := func() error {
+				v, err := d.RawAppend(nil)
+				elem = jx.Raw(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrapf(err, "decode field %q", k)
+			}
+			s.AdditionalProps[string(k)] = elem
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode InternalServerProblem")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00001111,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfInternalServerProblem) {
+					name = jsonFieldsNameOfInternalServerProblem[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *InternalServerProblem) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *InternalServerProblem) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s InternalServerProblemAdditional) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields implements json.Marshaler.
+func (s InternalServerProblemAdditional) encodeFields(e *jx.Encoder) {
+	for k, elem := range s {
+		e.FieldStart(k)
+
+		if len(elem) != 0 {
+			e.Raw(elem)
+		}
+	}
+}
+
+// Decode decodes InternalServerProblemAdditional from json.
+func (s *InternalServerProblemAdditional) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode InternalServerProblemAdditional to nil")
+	}
+	m := s.init()
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		var elem jx.Raw
+		if err := func() error {
+			v, err := d.RawAppend(nil)
+			elem = jx.Raw(v)
+			if err != nil {
+				return err
+			}
+			return nil
+		}(); err != nil {
+			return errors.Wrapf(err, "decode field %q", k)
+		}
+		m[string(k)] = elem
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode InternalServerProblemAdditional")
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s InternalServerProblemAdditional) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *InternalServerProblemAdditional) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes InternalServerProblemCode as json.
+func (s InternalServerProblemCode) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes InternalServerProblemCode from json.
+func (s *InternalServerProblemCode) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode InternalServerProblemCode to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch InternalServerProblemCode(v) {
+	case InternalServerProblemCodeInternalServerError:
+		*s = InternalServerProblemCodeInternalServerError
+	default:
+		*s = InternalServerProblemCode(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s InternalServerProblemCode) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *InternalServerProblemCode) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes InternalServerProblemStatus as json.
+func (s InternalServerProblemStatus) Encode(e *jx.Encoder) {
+	e.Int(int(s))
+}
+
+// Decode decodes InternalServerProblemStatus from json.
+func (s *InternalServerProblemStatus) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode InternalServerProblemStatus to nil")
+	}
+	v, err := d.Int()
+	if err != nil {
+		return err
+	}
+	*s = InternalServerProblemStatus(v)
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s InternalServerProblemStatus) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *InternalServerProblemStatus) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes InternalServerProblemType as json.
+func (s InternalServerProblemType) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes InternalServerProblemType from json.
+func (s *InternalServerProblemType) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode InternalServerProblemType to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch InternalServerProblemType(v) {
+	case InternalServerProblemTypeUrnHueriseProblemInternalServerError:
+		*s = InternalServerProblemTypeUrnHueriseProblemInternalServerError
+	default:
+		*s = InternalServerProblemType(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s InternalServerProblemType) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *InternalServerProblemType) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
 func (s *LightingOverriddenProblem) Encode(e *jx.Encoder) {
 	e.ObjStart()
 	s.encodeFields(e)
@@ -3894,7 +4832,7 @@ func (s *LightingOverriddenProblem) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("title")
-		s.Title.Encode(e)
+		e.Str(s.Title)
 	}
 	{
 		e.FieldStart("status")
@@ -3957,7 +4895,9 @@ func (s *LightingOverriddenProblem) Decode(d *jx.Decoder) error {
 		case "title":
 			requiredBitSet[0] |= 1 << 1
 			if err := func() error {
-				if err := s.Title.Decode(d); err != nil {
+				v, err := d.Str()
+				s.Title = string(v)
+				if err != nil {
 					return err
 				}
 				return nil
@@ -4199,44 +5139,6 @@ func (s *LightingOverriddenProblemStatus) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
-// Encode encodes LightingOverriddenProblemTitle as json.
-func (s LightingOverriddenProblemTitle) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes LightingOverriddenProblemTitle from json.
-func (s *LightingOverriddenProblemTitle) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode LightingOverriddenProblemTitle to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch LightingOverriddenProblemTitle(v) {
-	case LightingOverriddenProblemTitleLightsControlledElsewhere:
-		*s = LightingOverriddenProblemTitleLightsControlledElsewhere
-	default:
-		*s = LightingOverriddenProblemTitle(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s LightingOverriddenProblemTitle) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *LightingOverriddenProblemTitle) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
 // Encode encodes LightingOverriddenProblemType as json.
 func (s LightingOverriddenProblemType) Encode(e *jx.Encoder) {
 	e.Str(string(s))
@@ -4290,7 +5192,7 @@ func (s *LinkButtonTimeoutProblem) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("title")
-		s.Title.Encode(e)
+		e.Str(s.Title)
 	}
 	{
 		e.FieldStart("status")
@@ -4353,7 +5255,9 @@ func (s *LinkButtonTimeoutProblem) Decode(d *jx.Decoder) error {
 		case "title":
 			requiredBitSet[0] |= 1 << 1
 			if err := func() error {
-				if err := s.Title.Decode(d); err != nil {
+				v, err := d.Str()
+				s.Title = string(v)
+				if err != nil {
 					return err
 				}
 				return nil
@@ -4595,44 +5499,6 @@ func (s *LinkButtonTimeoutProblemStatus) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
-// Encode encodes LinkButtonTimeoutProblemTitle as json.
-func (s LinkButtonTimeoutProblemTitle) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes LinkButtonTimeoutProblemTitle from json.
-func (s *LinkButtonTimeoutProblemTitle) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode LinkButtonTimeoutProblemTitle to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch LinkButtonTimeoutProblemTitle(v) {
-	case LinkButtonTimeoutProblemTitleLinkButtonTimeout:
-		*s = LinkButtonTimeoutProblemTitleLinkButtonTimeout
-	default:
-		*s = LinkButtonTimeoutProblemTitle(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s LinkButtonTimeoutProblemTitle) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *LinkButtonTimeoutProblemTitle) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
 // Encode encodes LinkButtonTimeoutProblemType as json.
 func (s LinkButtonTimeoutProblemType) Encode(e *jx.Encoder) {
 	e.Str(string(s))
@@ -4721,6 +5587,178 @@ func (s *ListHueBridgesOKApplicationJSON) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
+// Encode encodes ListHueBridgesUnprocessableEntity as json.
+func (s ListHueBridgesUnprocessableEntity) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+func (s ListHueBridgesUnprocessableEntity) encodeFields(e *jx.Encoder) {
+	switch s.Type {
+	case ConfigurationInvalidProblemListHueBridgesUnprocessableEntity:
+		e.FieldStart("code")
+		e.Str("configuration_invalid")
+		{
+			s := s.ConfigurationInvalidProblem
+			{
+				e.FieldStart("type")
+				s.Type.Encode(e)
+			}
+			{
+				e.FieldStart("title")
+				e.Str(s.Title)
+			}
+			{
+				e.FieldStart("status")
+				s.Status.Encode(e)
+			}
+			{
+				if s.Detail.Set {
+					e.FieldStart("detail")
+					s.Detail.Encode(e)
+				}
+			}
+			{
+				if s.Instance.Set {
+					e.FieldStart("instance")
+					s.Instance.Encode(e)
+				}
+			}
+			{
+				e.FieldStart("issues")
+				e.ArrStart()
+				for _, elem := range s.Issues {
+					elem.Encode(e)
+				}
+				e.ArrEnd()
+			}
+			for k, elem := range s.AdditionalProps {
+				e.FieldStart(k)
+
+				if len(elem) != 0 {
+					e.Raw(elem)
+				}
+			}
+		}
+	case RequestValidationProblemListHueBridgesUnprocessableEntity:
+		e.FieldStart("code")
+		e.Str("request_validation_error")
+		{
+			s := s.RequestValidationProblem
+			{
+				e.FieldStart("type")
+				s.Type.Encode(e)
+			}
+			{
+				e.FieldStart("title")
+				e.Str(s.Title)
+			}
+			{
+				e.FieldStart("status")
+				s.Status.Encode(e)
+			}
+			{
+				if s.Detail.Set {
+					e.FieldStart("detail")
+					s.Detail.Encode(e)
+				}
+			}
+			{
+				if s.Instance.Set {
+					e.FieldStart("instance")
+					s.Instance.Encode(e)
+				}
+			}
+			{
+				e.FieldStart("errors")
+				e.ArrStart()
+				for _, elem := range s.Errors {
+					elem.Encode(e)
+				}
+				e.ArrEnd()
+			}
+			for k, elem := range s.AdditionalProps {
+				e.FieldStart(k)
+
+				if len(elem) != 0 {
+					e.Raw(elem)
+				}
+			}
+		}
+	}
+}
+
+// Decode decodes ListHueBridgesUnprocessableEntity from json.
+func (s *ListHueBridgesUnprocessableEntity) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ListHueBridgesUnprocessableEntity to nil")
+	}
+	// Sum type discriminator.
+	if typ := d.Next(); typ != jx.Object {
+		return errors.Errorf("unexpected json type %q", typ)
+	}
+
+	var found bool
+	if err := d.Capture(func(d *jx.Decoder) error {
+		return d.ObjBytes(func(d *jx.Decoder, key []byte) error {
+			if found {
+				return d.Skip()
+			}
+			switch string(key) {
+			case "code":
+				typ, err := d.Str()
+				if err != nil {
+					return err
+				}
+				switch typ {
+				case "configuration_invalid":
+					s.Type = ConfigurationInvalidProblemListHueBridgesUnprocessableEntity
+					found = true
+				case "request_validation_error":
+					s.Type = RequestValidationProblemListHueBridgesUnprocessableEntity
+					found = true
+				default:
+					return errors.Errorf("unknown type %s", typ)
+				}
+				return nil
+			}
+			return d.Skip()
+		})
+	}); err != nil {
+		return errors.Wrap(err, "capture")
+	}
+	if !found {
+		return errors.New("unable to detect sum type variant")
+	}
+	switch s.Type {
+	case ConfigurationInvalidProblemListHueBridgesUnprocessableEntity:
+		if err := s.ConfigurationInvalidProblem.Decode(d); err != nil {
+			return err
+		}
+	case RequestValidationProblemListHueBridgesUnprocessableEntity:
+		if err := s.RequestValidationProblem.Decode(d); err != nil {
+			return err
+		}
+	default:
+		return errors.Errorf("inferred invalid type: %s", s.Type)
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s ListHueBridgesUnprocessableEntity) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ListHueBridgesUnprocessableEntity) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
 // Encode encodes ListRoomsOKApplicationJSON as json.
 func (s ListRoomsOKApplicationJSON) Encode(e *jx.Encoder) {
 	unwrapped := []RoomResponse(s)
@@ -4767,6 +5805,178 @@ func (s ListRoomsOKApplicationJSON) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *ListRoomsOKApplicationJSON) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ListRoomsUnprocessableEntity as json.
+func (s ListRoomsUnprocessableEntity) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+func (s ListRoomsUnprocessableEntity) encodeFields(e *jx.Encoder) {
+	switch s.Type {
+	case ConfigurationInvalidProblemListRoomsUnprocessableEntity:
+		e.FieldStart("code")
+		e.Str("configuration_invalid")
+		{
+			s := s.ConfigurationInvalidProblem
+			{
+				e.FieldStart("type")
+				s.Type.Encode(e)
+			}
+			{
+				e.FieldStart("title")
+				e.Str(s.Title)
+			}
+			{
+				e.FieldStart("status")
+				s.Status.Encode(e)
+			}
+			{
+				if s.Detail.Set {
+					e.FieldStart("detail")
+					s.Detail.Encode(e)
+				}
+			}
+			{
+				if s.Instance.Set {
+					e.FieldStart("instance")
+					s.Instance.Encode(e)
+				}
+			}
+			{
+				e.FieldStart("issues")
+				e.ArrStart()
+				for _, elem := range s.Issues {
+					elem.Encode(e)
+				}
+				e.ArrEnd()
+			}
+			for k, elem := range s.AdditionalProps {
+				e.FieldStart(k)
+
+				if len(elem) != 0 {
+					e.Raw(elem)
+				}
+			}
+		}
+	case RequestValidationProblemListRoomsUnprocessableEntity:
+		e.FieldStart("code")
+		e.Str("request_validation_error")
+		{
+			s := s.RequestValidationProblem
+			{
+				e.FieldStart("type")
+				s.Type.Encode(e)
+			}
+			{
+				e.FieldStart("title")
+				e.Str(s.Title)
+			}
+			{
+				e.FieldStart("status")
+				s.Status.Encode(e)
+			}
+			{
+				if s.Detail.Set {
+					e.FieldStart("detail")
+					s.Detail.Encode(e)
+				}
+			}
+			{
+				if s.Instance.Set {
+					e.FieldStart("instance")
+					s.Instance.Encode(e)
+				}
+			}
+			{
+				e.FieldStart("errors")
+				e.ArrStart()
+				for _, elem := range s.Errors {
+					elem.Encode(e)
+				}
+				e.ArrEnd()
+			}
+			for k, elem := range s.AdditionalProps {
+				e.FieldStart(k)
+
+				if len(elem) != 0 {
+					e.Raw(elem)
+				}
+			}
+		}
+	}
+}
+
+// Decode decodes ListRoomsUnprocessableEntity from json.
+func (s *ListRoomsUnprocessableEntity) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ListRoomsUnprocessableEntity to nil")
+	}
+	// Sum type discriminator.
+	if typ := d.Next(); typ != jx.Object {
+		return errors.Errorf("unexpected json type %q", typ)
+	}
+
+	var found bool
+	if err := d.Capture(func(d *jx.Decoder) error {
+		return d.ObjBytes(func(d *jx.Decoder, key []byte) error {
+			if found {
+				return d.Skip()
+			}
+			switch string(key) {
+			case "code":
+				typ, err := d.Str()
+				if err != nil {
+					return err
+				}
+				switch typ {
+				case "configuration_invalid":
+					s.Type = ConfigurationInvalidProblemListRoomsUnprocessableEntity
+					found = true
+				case "request_validation_error":
+					s.Type = RequestValidationProblemListRoomsUnprocessableEntity
+					found = true
+				default:
+					return errors.Errorf("unknown type %s", typ)
+				}
+				return nil
+			}
+			return d.Skip()
+		})
+	}); err != nil {
+		return errors.Wrap(err, "capture")
+	}
+	if !found {
+		return errors.New("unable to detect sum type variant")
+	}
+	switch s.Type {
+	case ConfigurationInvalidProblemListRoomsUnprocessableEntity:
+		if err := s.ConfigurationInvalidProblem.Decode(d); err != nil {
+			return err
+		}
+	case RequestValidationProblemListRoomsUnprocessableEntity:
+		if err := s.RequestValidationProblem.Decode(d); err != nil {
+			return err
+		}
+	default:
+		return errors.Errorf("inferred invalid type: %s", s.Type)
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s ListRoomsUnprocessableEntity) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ListRoomsUnprocessableEntity) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -4991,7 +6201,7 @@ func (s *NotReadyProblem) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("title")
-		s.Title.Encode(e)
+		e.Str(s.Title)
 	}
 	{
 		e.FieldStart("status")
@@ -5054,7 +6264,9 @@ func (s *NotReadyProblem) Decode(d *jx.Decoder) error {
 		case "title":
 			requiredBitSet[0] |= 1 << 1
 			if err := func() error {
-				if err := s.Title.Decode(d); err != nil {
+				v, err := d.Str()
+				s.Title = string(v)
+				if err != nil {
 					return err
 				}
 				return nil
@@ -5296,44 +6508,6 @@ func (s *NotReadyProblemStatus) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
-// Encode encodes NotReadyProblemTitle as json.
-func (s NotReadyProblemTitle) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes NotReadyProblemTitle from json.
-func (s *NotReadyProblemTitle) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode NotReadyProblemTitle to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch NotReadyProblemTitle(v) {
-	case NotReadyProblemTitleServiceNotReady:
-		*s = NotReadyProblemTitleServiceNotReady
-	default:
-		*s = NotReadyProblemTitle(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s NotReadyProblemTitle) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *NotReadyProblemTitle) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
 // Encode encodes NotReadyProblemType as json.
 func (s NotReadyProblemType) Encode(e *jx.Encoder) {
 	e.Str(string(s))
@@ -5387,7 +6561,7 @@ func (s *OnboardingReadOnlyProblem) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("title")
-		s.Title.Encode(e)
+		e.Str(s.Title)
 	}
 	{
 		e.FieldStart("status")
@@ -5450,7 +6624,9 @@ func (s *OnboardingReadOnlyProblem) Decode(d *jx.Decoder) error {
 		case "title":
 			requiredBitSet[0] |= 1 << 1
 			if err := func() error {
-				if err := s.Title.Decode(d); err != nil {
+				v, err := d.Str()
+				s.Title = string(v)
+				if err != nil {
 					return err
 				}
 				return nil
@@ -5688,44 +6864,6 @@ func (s OnboardingReadOnlyProblemStatus) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *OnboardingReadOnlyProblemStatus) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
-// Encode encodes OnboardingReadOnlyProblemTitle as json.
-func (s OnboardingReadOnlyProblemTitle) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes OnboardingReadOnlyProblemTitle from json.
-func (s *OnboardingReadOnlyProblemTitle) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode OnboardingReadOnlyProblemTitle to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch OnboardingReadOnlyProblemTitle(v) {
-	case OnboardingReadOnlyProblemTitleOnboardingIsReadOnly:
-		*s = OnboardingReadOnlyProblemTitleOnboardingIsReadOnly
-	default:
-		*s = OnboardingReadOnlyProblemTitle(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s OnboardingReadOnlyProblemTitle) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *OnboardingReadOnlyProblemTitle) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }
@@ -6115,6 +7253,57 @@ func (s *OptNilAfterAlarmConfigurationResponse) UnmarshalJSON(data []byte) error
 	return s.Decode(d)
 }
 
+// Encode encodes int as json.
+func (o OptNilInt) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	if o.Null {
+		e.Null()
+		return
+	}
+	e.Int(int(o.Value))
+}
+
+// Decode decodes int from json.
+func (o *OptNilInt) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptNilInt to nil")
+	}
+	if d.Next() == jx.Null {
+		if err := d.Null(); err != nil {
+			return err
+		}
+
+		var v int
+		o.Value = v
+		o.Set = true
+		o.Null = true
+		return nil
+	}
+	o.Set = true
+	o.Null = false
+	v, err := d.Int()
+	if err != nil {
+		return err
+	}
+	o.Value = int(v)
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptNilInt) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptNilInt) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
 // Encode encodes StartRequest as json.
 func (o OptNilStartRequest) Encode(e *jx.Encoder) {
 	if !o.Set {
@@ -6215,6 +7404,57 @@ func (s *OptNilString) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
+// Encode encodes uuid.UUID as json.
+func (o OptNilUUID) Encode(e *jx.Encoder) {
+	if !o.Set {
+		return
+	}
+	if o.Null {
+		e.Null()
+		return
+	}
+	json.EncodeUUID(e, o.Value)
+}
+
+// Decode decodes uuid.UUID from json.
+func (o *OptNilUUID) Decode(d *jx.Decoder) error {
+	if o == nil {
+		return errors.New("invalid: unable to decode OptNilUUID to nil")
+	}
+	if d.Next() == jx.Null {
+		if err := d.Null(); err != nil {
+			return err
+		}
+
+		var v uuid.UUID
+		o.Value = v
+		o.Set = true
+		o.Null = true
+		return nil
+	}
+	o.Set = true
+	o.Null = false
+	v, err := json.DecodeUUID(d)
+	if err != nil {
+		return err
+	}
+	o.Value = v
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s OptNilUUID) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *OptNilUUID) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
 // Encode encodes RequestValidationProblemErrorsItemIn as json.
 func (o OptRequestValidationProblemErrorsItemIn) Encode(e *jx.Encoder) {
 	if !o.Set {
@@ -6283,6 +7523,198 @@ func (s *OptString) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
+// Encode implements json.Marshaler.
+func (s *ProfileInput) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *ProfileInput) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("contents")
+		e.Str(s.Contents)
+	}
+}
+
+var jsonFieldsNameOfProfileInput = [1]string{
+	0: "contents",
+}
+
+// Decode decodes ProfileInput from json.
+func (s *ProfileInput) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ProfileInput to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "contents":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				v, err := d.Str()
+				s.Contents = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"contents\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode ProfileInput")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00000001,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfProfileInput) {
+					name = jsonFieldsNameOfProfileInput[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *ProfileInput) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ProfileInput) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *ProfileRevision) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *ProfileRevision) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("revision")
+		e.Str(s.Revision)
+	}
+}
+
+var jsonFieldsNameOfProfileRevision = [1]string{
+	0: "revision",
+}
+
+// Decode decodes ProfileRevision from json.
+func (s *ProfileRevision) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ProfileRevision to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "revision":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				v, err := d.Str()
+				s.Revision = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"revision\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode ProfileRevision")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00000001,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfProfileRevision) {
+					name = jsonFieldsNameOfProfileRevision[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *ProfileRevision) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ProfileRevision) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
 // Encode encodes RegisterHueBridgeConflict as json.
 func (s RegisterHueBridgeConflict) Encode(e *jx.Encoder) {
 	e.ObjStart()
@@ -6293,21 +7725,21 @@ func (s RegisterHueBridgeConflict) Encode(e *jx.Encoder) {
 func (s RegisterHueBridgeConflict) encodeFields(e *jx.Encoder) {
 	switch s.Type {
 	case BridgeNotSelectedProblemRegisterHueBridgeConflict:
-		e.FieldStart("code")
-		e.Str("bridge_not_selected")
+		e.FieldStart("type")
+		e.Str("urn:huerise:problem/bridge_not_selected")
 		{
 			s := s.BridgeNotSelectedProblem
 			{
-				e.FieldStart("type")
-				s.Type.Encode(e)
-			}
-			{
 				e.FieldStart("title")
-				s.Title.Encode(e)
+				e.Str(s.Title)
 			}
 			{
 				e.FieldStart("status")
 				s.Status.Encode(e)
+			}
+			{
+				e.FieldStart("code")
+				s.Code.Encode(e)
 			}
 			{
 				if s.Detail.Set {
@@ -6330,21 +7762,21 @@ func (s RegisterHueBridgeConflict) encodeFields(e *jx.Encoder) {
 			}
 		}
 	case LinkButtonTimeoutProblemRegisterHueBridgeConflict:
-		e.FieldStart("code")
-		e.Str("link_button_timeout")
+		e.FieldStart("type")
+		e.Str("urn:huerise:problem/link_button_timeout")
 		{
 			s := s.LinkButtonTimeoutProblem
 			{
-				e.FieldStart("type")
-				s.Type.Encode(e)
-			}
-			{
 				e.FieldStart("title")
-				s.Title.Encode(e)
+				e.Str(s.Title)
 			}
 			{
 				e.FieldStart("status")
 				s.Status.Encode(e)
+			}
+			{
+				e.FieldStart("code")
+				s.Code.Encode(e)
 			}
 			{
 				if s.Detail.Set {
@@ -6367,21 +7799,21 @@ func (s RegisterHueBridgeConflict) encodeFields(e *jx.Encoder) {
 			}
 		}
 	case OnboardingReadOnlyProblemRegisterHueBridgeConflict:
-		e.FieldStart("code")
-		e.Str("onboarding_read_only")
+		e.FieldStart("type")
+		e.Str("urn:huerise:problem/onboarding_read_only")
 		{
 			s := s.OnboardingReadOnlyProblem
 			{
-				e.FieldStart("type")
-				s.Type.Encode(e)
-			}
-			{
 				e.FieldStart("title")
-				s.Title.Encode(e)
+				e.Str(s.Title)
 			}
 			{
 				e.FieldStart("status")
 				s.Status.Encode(e)
+			}
+			{
+				e.FieldStart("code")
+				s.Code.Encode(e)
 			}
 			{
 				if s.Detail.Set {
@@ -6423,19 +7855,19 @@ func (s *RegisterHueBridgeConflict) Decode(d *jx.Decoder) error {
 				return d.Skip()
 			}
 			switch string(key) {
-			case "code":
+			case "type":
 				typ, err := d.Str()
 				if err != nil {
 					return err
 				}
 				switch typ {
-				case "bridge_not_selected":
+				case "urn:huerise:problem/bridge_not_selected":
 					s.Type = BridgeNotSelectedProblemRegisterHueBridgeConflict
 					found = true
-				case "link_button_timeout":
+				case "urn:huerise:problem/link_button_timeout":
 					s.Type = LinkButtonTimeoutProblemRegisterHueBridgeConflict
 					found = true
-				case "onboarding_read_only":
+				case "urn:huerise:problem/onboarding_read_only":
 					s.Type = OnboardingReadOnlyProblemRegisterHueBridgeConflict
 					found = true
 				default:
@@ -6483,6 +7915,538 @@ func (s *RegisterHueBridgeConflict) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
+// Encode encodes RegisterHueBridgeUnprocessableEntity as json.
+func (s RegisterHueBridgeUnprocessableEntity) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+func (s RegisterHueBridgeUnprocessableEntity) encodeFields(e *jx.Encoder) {
+	switch s.Type {
+	case ConfigurationInvalidProblemRegisterHueBridgeUnprocessableEntity:
+		e.FieldStart("code")
+		e.Str("configuration_invalid")
+		{
+			s := s.ConfigurationInvalidProblem
+			{
+				e.FieldStart("type")
+				s.Type.Encode(e)
+			}
+			{
+				e.FieldStart("title")
+				e.Str(s.Title)
+			}
+			{
+				e.FieldStart("status")
+				s.Status.Encode(e)
+			}
+			{
+				if s.Detail.Set {
+					e.FieldStart("detail")
+					s.Detail.Encode(e)
+				}
+			}
+			{
+				if s.Instance.Set {
+					e.FieldStart("instance")
+					s.Instance.Encode(e)
+				}
+			}
+			{
+				e.FieldStart("issues")
+				e.ArrStart()
+				for _, elem := range s.Issues {
+					elem.Encode(e)
+				}
+				e.ArrEnd()
+			}
+			for k, elem := range s.AdditionalProps {
+				e.FieldStart(k)
+
+				if len(elem) != 0 {
+					e.Raw(elem)
+				}
+			}
+		}
+	case RequestValidationProblemRegisterHueBridgeUnprocessableEntity:
+		e.FieldStart("code")
+		e.Str("request_validation_error")
+		{
+			s := s.RequestValidationProblem
+			{
+				e.FieldStart("type")
+				s.Type.Encode(e)
+			}
+			{
+				e.FieldStart("title")
+				e.Str(s.Title)
+			}
+			{
+				e.FieldStart("status")
+				s.Status.Encode(e)
+			}
+			{
+				if s.Detail.Set {
+					e.FieldStart("detail")
+					s.Detail.Encode(e)
+				}
+			}
+			{
+				if s.Instance.Set {
+					e.FieldStart("instance")
+					s.Instance.Encode(e)
+				}
+			}
+			{
+				e.FieldStart("errors")
+				e.ArrStart()
+				for _, elem := range s.Errors {
+					elem.Encode(e)
+				}
+				e.ArrEnd()
+			}
+			for k, elem := range s.AdditionalProps {
+				e.FieldStart(k)
+
+				if len(elem) != 0 {
+					e.Raw(elem)
+				}
+			}
+		}
+	}
+}
+
+// Decode decodes RegisterHueBridgeUnprocessableEntity from json.
+func (s *RegisterHueBridgeUnprocessableEntity) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode RegisterHueBridgeUnprocessableEntity to nil")
+	}
+	// Sum type discriminator.
+	if typ := d.Next(); typ != jx.Object {
+		return errors.Errorf("unexpected json type %q", typ)
+	}
+
+	var found bool
+	if err := d.Capture(func(d *jx.Decoder) error {
+		return d.ObjBytes(func(d *jx.Decoder, key []byte) error {
+			if found {
+				return d.Skip()
+			}
+			switch string(key) {
+			case "code":
+				typ, err := d.Str()
+				if err != nil {
+					return err
+				}
+				switch typ {
+				case "configuration_invalid":
+					s.Type = ConfigurationInvalidProblemRegisterHueBridgeUnprocessableEntity
+					found = true
+				case "request_validation_error":
+					s.Type = RequestValidationProblemRegisterHueBridgeUnprocessableEntity
+					found = true
+				default:
+					return errors.Errorf("unknown type %s", typ)
+				}
+				return nil
+			}
+			return d.Skip()
+		})
+	}); err != nil {
+		return errors.Wrap(err, "capture")
+	}
+	if !found {
+		return errors.New("unable to detect sum type variant")
+	}
+	switch s.Type {
+	case ConfigurationInvalidProblemRegisterHueBridgeUnprocessableEntity:
+		if err := s.ConfigurationInvalidProblem.Decode(d); err != nil {
+			return err
+		}
+	case RequestValidationProblemRegisterHueBridgeUnprocessableEntity:
+		if err := s.RequestValidationProblem.Decode(d); err != nil {
+			return err
+		}
+	default:
+		return errors.Errorf("inferred invalid type: %s", s.Type)
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s RegisterHueBridgeUnprocessableEntity) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *RegisterHueBridgeUnprocessableEntity) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *RequestIdConflictProblem) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *RequestIdConflictProblem) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("type")
+		s.Type.Encode(e)
+	}
+	{
+		e.FieldStart("title")
+		e.Str(s.Title)
+	}
+	{
+		e.FieldStart("status")
+		s.Status.Encode(e)
+	}
+	{
+		e.FieldStart("code")
+		s.Code.Encode(e)
+	}
+	{
+		if s.Detail.Set {
+			e.FieldStart("detail")
+			s.Detail.Encode(e)
+		}
+	}
+	{
+		if s.Instance.Set {
+			e.FieldStart("instance")
+			s.Instance.Encode(e)
+		}
+	}
+	for k, elem := range s.AdditionalProps {
+		e.FieldStart(k)
+
+		if len(elem) != 0 {
+			e.Raw(elem)
+		}
+	}
+}
+
+var jsonFieldsNameOfRequestIdConflictProblem = [6]string{
+	0: "type",
+	1: "title",
+	2: "status",
+	3: "code",
+	4: "detail",
+	5: "instance",
+}
+
+// Decode decodes RequestIdConflictProblem from json.
+func (s *RequestIdConflictProblem) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode RequestIdConflictProblem to nil")
+	}
+	var requiredBitSet [1]uint8
+	s.AdditionalProps = map[string]jx.Raw{}
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "type":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				if err := s.Type.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"type\"")
+			}
+		case "title":
+			requiredBitSet[0] |= 1 << 1
+			if err := func() error {
+				v, err := d.Str()
+				s.Title = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"title\"")
+			}
+		case "status":
+			requiredBitSet[0] |= 1 << 2
+			if err := func() error {
+				if err := s.Status.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"status\"")
+			}
+		case "code":
+			requiredBitSet[0] |= 1 << 3
+			if err := func() error {
+				if err := s.Code.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"code\"")
+			}
+		case "detail":
+			if err := func() error {
+				s.Detail.Reset()
+				if err := s.Detail.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"detail\"")
+			}
+		case "instance":
+			if err := func() error {
+				s.Instance.Reset()
+				if err := s.Instance.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"instance\"")
+			}
+		default:
+			var elem jx.Raw
+			if err := func() error {
+				v, err := d.RawAppend(nil)
+				elem = jx.Raw(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrapf(err, "decode field %q", k)
+			}
+			s.AdditionalProps[string(k)] = elem
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode RequestIdConflictProblem")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00001111,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfRequestIdConflictProblem) {
+					name = jsonFieldsNameOfRequestIdConflictProblem[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *RequestIdConflictProblem) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *RequestIdConflictProblem) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s RequestIdConflictProblemAdditional) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields implements json.Marshaler.
+func (s RequestIdConflictProblemAdditional) encodeFields(e *jx.Encoder) {
+	for k, elem := range s {
+		e.FieldStart(k)
+
+		if len(elem) != 0 {
+			e.Raw(elem)
+		}
+	}
+}
+
+// Decode decodes RequestIdConflictProblemAdditional from json.
+func (s *RequestIdConflictProblemAdditional) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode RequestIdConflictProblemAdditional to nil")
+	}
+	m := s.init()
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		var elem jx.Raw
+		if err := func() error {
+			v, err := d.RawAppend(nil)
+			elem = jx.Raw(v)
+			if err != nil {
+				return err
+			}
+			return nil
+		}(); err != nil {
+			return errors.Wrapf(err, "decode field %q", k)
+		}
+		m[string(k)] = elem
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode RequestIdConflictProblemAdditional")
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s RequestIdConflictProblemAdditional) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *RequestIdConflictProblemAdditional) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes RequestIdConflictProblemCode as json.
+func (s RequestIdConflictProblemCode) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes RequestIdConflictProblemCode from json.
+func (s *RequestIdConflictProblemCode) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode RequestIdConflictProblemCode to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch RequestIdConflictProblemCode(v) {
+	case RequestIdConflictProblemCodeRequestIDConflict:
+		*s = RequestIdConflictProblemCodeRequestIDConflict
+	default:
+		*s = RequestIdConflictProblemCode(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s RequestIdConflictProblemCode) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *RequestIdConflictProblemCode) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes RequestIdConflictProblemStatus as json.
+func (s RequestIdConflictProblemStatus) Encode(e *jx.Encoder) {
+	e.Int(int(s))
+}
+
+// Decode decodes RequestIdConflictProblemStatus from json.
+func (s *RequestIdConflictProblemStatus) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode RequestIdConflictProblemStatus to nil")
+	}
+	v, err := d.Int()
+	if err != nil {
+		return err
+	}
+	*s = RequestIdConflictProblemStatus(v)
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s RequestIdConflictProblemStatus) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *RequestIdConflictProblemStatus) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes RequestIdConflictProblemType as json.
+func (s RequestIdConflictProblemType) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes RequestIdConflictProblemType from json.
+func (s *RequestIdConflictProblemType) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode RequestIdConflictProblemType to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch RequestIdConflictProblemType(v) {
+	case RequestIdConflictProblemTypeUrnHueriseProblemRequestIDConflict:
+		*s = RequestIdConflictProblemTypeUrnHueriseProblemRequestIDConflict
+	default:
+		*s = RequestIdConflictProblemType(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s RequestIdConflictProblemType) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *RequestIdConflictProblemType) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
 // Encode implements json.Marshaler.
 func (s *RequestValidationProblem) Encode(e *jx.Encoder) {
 	e.ObjStart()
@@ -6498,7 +8462,7 @@ func (s *RequestValidationProblem) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("title")
-		s.Title.Encode(e)
+		e.Str(s.Title)
 	}
 	{
 		e.FieldStart("status")
@@ -6570,7 +8534,9 @@ func (s *RequestValidationProblem) Decode(d *jx.Decoder) error {
 		case "title":
 			requiredBitSet[0] |= 1 << 1
 			if err := func() error {
-				if err := s.Title.Decode(d); err != nil {
+				v, err := d.Str()
+				s.Title = string(v)
+				if err != nil {
 					return err
 				}
 				return nil
@@ -7038,44 +9004,6 @@ func (s *RequestValidationProblemStatus) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
-// Encode encodes RequestValidationProblemTitle as json.
-func (s RequestValidationProblemTitle) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes RequestValidationProblemTitle from json.
-func (s *RequestValidationProblemTitle) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode RequestValidationProblemTitle to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch RequestValidationProblemTitle(v) {
-	case RequestValidationProblemTitleRequestValidationFailed:
-		*s = RequestValidationProblemTitleRequestValidationFailed
-	default:
-		*s = RequestValidationProblemTitle(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s RequestValidationProblemTitle) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *RequestValidationProblemTitle) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
 // Encode encodes RequestValidationProblemType as json.
 func (s RequestValidationProblemType) Encode(e *jx.Encoder) {
 	e.Str(string(s))
@@ -7255,6 +9183,540 @@ func (s *RoomResponse) UnmarshalJSON(data []byte) error {
 }
 
 // Encode implements json.Marshaler.
+func (s *RunNotFoundProblem) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *RunNotFoundProblem) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("type")
+		s.Type.Encode(e)
+	}
+	{
+		e.FieldStart("title")
+		e.Str(s.Title)
+	}
+	{
+		e.FieldStart("status")
+		s.Status.Encode(e)
+	}
+	{
+		e.FieldStart("code")
+		s.Code.Encode(e)
+	}
+	{
+		if s.Detail.Set {
+			e.FieldStart("detail")
+			s.Detail.Encode(e)
+		}
+	}
+	{
+		if s.Instance.Set {
+			e.FieldStart("instance")
+			s.Instance.Encode(e)
+		}
+	}
+	for k, elem := range s.AdditionalProps {
+		e.FieldStart(k)
+
+		if len(elem) != 0 {
+			e.Raw(elem)
+		}
+	}
+}
+
+var jsonFieldsNameOfRunNotFoundProblem = [6]string{
+	0: "type",
+	1: "title",
+	2: "status",
+	3: "code",
+	4: "detail",
+	5: "instance",
+}
+
+// Decode decodes RunNotFoundProblem from json.
+func (s *RunNotFoundProblem) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode RunNotFoundProblem to nil")
+	}
+	var requiredBitSet [1]uint8
+	s.AdditionalProps = map[string]jx.Raw{}
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "type":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				if err := s.Type.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"type\"")
+			}
+		case "title":
+			requiredBitSet[0] |= 1 << 1
+			if err := func() error {
+				v, err := d.Str()
+				s.Title = string(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"title\"")
+			}
+		case "status":
+			requiredBitSet[0] |= 1 << 2
+			if err := func() error {
+				if err := s.Status.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"status\"")
+			}
+		case "code":
+			requiredBitSet[0] |= 1 << 3
+			if err := func() error {
+				if err := s.Code.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"code\"")
+			}
+		case "detail":
+			if err := func() error {
+				s.Detail.Reset()
+				if err := s.Detail.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"detail\"")
+			}
+		case "instance":
+			if err := func() error {
+				s.Instance.Reset()
+				if err := s.Instance.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"instance\"")
+			}
+		default:
+			var elem jx.Raw
+			if err := func() error {
+				v, err := d.RawAppend(nil)
+				elem = jx.Raw(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrapf(err, "decode field %q", k)
+			}
+			s.AdditionalProps[string(k)] = elem
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode RunNotFoundProblem")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00001111,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfRunNotFoundProblem) {
+					name = jsonFieldsNameOfRunNotFoundProblem[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *RunNotFoundProblem) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *RunNotFoundProblem) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s RunNotFoundProblemAdditional) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields implements json.Marshaler.
+func (s RunNotFoundProblemAdditional) encodeFields(e *jx.Encoder) {
+	for k, elem := range s {
+		e.FieldStart(k)
+
+		if len(elem) != 0 {
+			e.Raw(elem)
+		}
+	}
+}
+
+// Decode decodes RunNotFoundProblemAdditional from json.
+func (s *RunNotFoundProblemAdditional) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode RunNotFoundProblemAdditional to nil")
+	}
+	m := s.init()
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		var elem jx.Raw
+		if err := func() error {
+			v, err := d.RawAppend(nil)
+			elem = jx.Raw(v)
+			if err != nil {
+				return err
+			}
+			return nil
+		}(); err != nil {
+			return errors.Wrapf(err, "decode field %q", k)
+		}
+		m[string(k)] = elem
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode RunNotFoundProblemAdditional")
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s RunNotFoundProblemAdditional) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *RunNotFoundProblemAdditional) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes RunNotFoundProblemCode as json.
+func (s RunNotFoundProblemCode) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes RunNotFoundProblemCode from json.
+func (s *RunNotFoundProblemCode) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode RunNotFoundProblemCode to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch RunNotFoundProblemCode(v) {
+	case RunNotFoundProblemCodeRunNotFound:
+		*s = RunNotFoundProblemCodeRunNotFound
+	default:
+		*s = RunNotFoundProblemCode(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s RunNotFoundProblemCode) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *RunNotFoundProblemCode) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes RunNotFoundProblemStatus as json.
+func (s RunNotFoundProblemStatus) Encode(e *jx.Encoder) {
+	e.Int(int(s))
+}
+
+// Decode decodes RunNotFoundProblemStatus from json.
+func (s *RunNotFoundProblemStatus) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode RunNotFoundProblemStatus to nil")
+	}
+	v, err := d.Int()
+	if err != nil {
+		return err
+	}
+	*s = RunNotFoundProblemStatus(v)
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s RunNotFoundProblemStatus) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *RunNotFoundProblemStatus) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes RunNotFoundProblemType as json.
+func (s RunNotFoundProblemType) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes RunNotFoundProblemType from json.
+func (s *RunNotFoundProblemType) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode RunNotFoundProblemType to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch RunNotFoundProblemType(v) {
+	case RunNotFoundProblemTypeUrnHueriseProblemRunNotFound:
+		*s = RunNotFoundProblemTypeUrnHueriseProblemRunNotFound
+	default:
+		*s = RunNotFoundProblemType(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s RunNotFoundProblemType) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *RunNotFoundProblemType) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
+func (s *RunResponse) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+// encodeFields encodes fields.
+func (s *RunResponse) encodeFields(e *jx.Encoder) {
+	{
+		e.FieldStart("run_id")
+		json.EncodeUUID(e, s.RunID)
+	}
+	{
+		e.FieldStart("duration_seconds")
+		e.Int(s.DurationSeconds)
+	}
+	{
+		e.FieldStart("state")
+		s.State.Encode(e)
+	}
+}
+
+var jsonFieldsNameOfRunResponse = [3]string{
+	0: "run_id",
+	1: "duration_seconds",
+	2: "state",
+}
+
+// Decode decodes RunResponse from json.
+func (s *RunResponse) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode RunResponse to nil")
+	}
+	var requiredBitSet [1]uint8
+
+	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
+		switch string(k) {
+		case "run_id":
+			requiredBitSet[0] |= 1 << 0
+			if err := func() error {
+				v, err := json.DecodeUUID(d)
+				s.RunID = v
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"run_id\"")
+			}
+		case "duration_seconds":
+			requiredBitSet[0] |= 1 << 1
+			if err := func() error {
+				v, err := d.Int()
+				s.DurationSeconds = int(v)
+				if err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"duration_seconds\"")
+			}
+		case "state":
+			requiredBitSet[0] |= 1 << 2
+			if err := func() error {
+				if err := s.State.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"state\"")
+			}
+		default:
+			return d.Skip()
+		}
+		return nil
+	}); err != nil {
+		return errors.Wrap(err, "decode RunResponse")
+	}
+	// Validate required fields.
+	var failures []validate.FieldError
+	for i, mask := range [1]uint8{
+		0b00000111,
+	} {
+		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
+			// Mask only required fields and check equality to mask using XOR.
+			//
+			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
+			// Bits of fields which would be set are actually bits of missed fields.
+			missed := bits.OnesCount8(result)
+			for bitN := 0; bitN < missed; bitN++ {
+				bitIdx := bits.TrailingZeros8(result)
+				fieldIdx := i*8 + bitIdx
+				var name string
+				if fieldIdx < len(jsonFieldsNameOfRunResponse) {
+					name = jsonFieldsNameOfRunResponse[fieldIdx]
+				} else {
+					name = strconv.Itoa(fieldIdx)
+				}
+				failures = append(failures, validate.FieldError{
+					Name:  name,
+					Error: validate.ErrFieldRequired,
+				})
+				// Reset bit.
+				result &^= 1 << bitIdx
+			}
+		}
+	}
+	if len(failures) > 0 {
+		return &validate.Error{Fields: failures}
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s *RunResponse) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *RunResponse) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes RunState as json.
+func (s RunState) Encode(e *jx.Encoder) {
+	e.Str(string(s))
+}
+
+// Decode decodes RunState from json.
+func (s *RunState) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode RunState to nil")
+	}
+	v, err := d.StrBytes()
+	if err != nil {
+		return err
+	}
+	// Try to use constant string.
+	switch RunState(v) {
+	case RunStateRunning:
+		*s = RunStateRunning
+	case RunStateCompleted:
+		*s = RunStateCompleted
+	case RunStateStopped:
+		*s = RunStateStopped
+	case RunStateOverridden:
+		*s = RunStateOverridden
+	case RunStateFailed:
+		*s = RunStateFailed
+	default:
+		*s = RunState(v)
+	}
+
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s RunState) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *RunState) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode implements json.Marshaler.
 func (s *SceneNotFoundProblem) Encode(e *jx.Encoder) {
 	e.ObjStart()
 	s.encodeFields(e)
@@ -7269,7 +9731,7 @@ func (s *SceneNotFoundProblem) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("title")
-		s.Title.Encode(e)
+		e.Str(s.Title)
 	}
 	{
 		e.FieldStart("status")
@@ -7332,7 +9794,9 @@ func (s *SceneNotFoundProblem) Decode(d *jx.Decoder) error {
 		case "title":
 			requiredBitSet[0] |= 1 << 1
 			if err := func() error {
-				if err := s.Title.Decode(d); err != nil {
+				v, err := d.Str()
+				s.Title = string(v)
+				if err != nil {
 					return err
 				}
 				return nil
@@ -7574,44 +10038,6 @@ func (s *SceneNotFoundProblemStatus) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
-// Encode encodes SceneNotFoundProblemTitle as json.
-func (s SceneNotFoundProblemTitle) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes SceneNotFoundProblemTitle from json.
-func (s *SceneNotFoundProblemTitle) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode SceneNotFoundProblemTitle to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch SceneNotFoundProblemTitle(v) {
-	case SceneNotFoundProblemTitleSceneNotFound:
-		*s = SceneNotFoundProblemTitleSceneNotFound
-	default:
-		*s = SceneNotFoundProblemTitle(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s SceneNotFoundProblemTitle) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *SceneNotFoundProblemTitle) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
 // Encode encodes SceneNotFoundProblemType as json.
 func (s SceneNotFoundProblemType) Encode(e *jx.Encoder) {
 	e.Str(string(s))
@@ -7793,7 +10219,7 @@ func (s *SceneRoomMismatchProblem) encodeFields(e *jx.Encoder) {
 	}
 	{
 		e.FieldStart("title")
-		s.Title.Encode(e)
+		e.Str(s.Title)
 	}
 	{
 		e.FieldStart("status")
@@ -7856,7 +10282,9 @@ func (s *SceneRoomMismatchProblem) Decode(d *jx.Decoder) error {
 		case "title":
 			requiredBitSet[0] |= 1 << 1
 			if err := func() error {
-				if err := s.Title.Decode(d); err != nil {
+				v, err := d.Str()
+				s.Title = string(v)
+				if err != nil {
 					return err
 				}
 				return nil
@@ -8098,44 +10526,6 @@ func (s *SceneRoomMismatchProblemStatus) UnmarshalJSON(data []byte) error {
 	return s.Decode(d)
 }
 
-// Encode encodes SceneRoomMismatchProblemTitle as json.
-func (s SceneRoomMismatchProblemTitle) Encode(e *jx.Encoder) {
-	e.Str(string(s))
-}
-
-// Decode decodes SceneRoomMismatchProblemTitle from json.
-func (s *SceneRoomMismatchProblemTitle) Decode(d *jx.Decoder) error {
-	if s == nil {
-		return errors.New("invalid: unable to decode SceneRoomMismatchProblemTitle to nil")
-	}
-	v, err := d.StrBytes()
-	if err != nil {
-		return err
-	}
-	// Try to use constant string.
-	switch SceneRoomMismatchProblemTitle(v) {
-	case SceneRoomMismatchProblemTitleSceneDoesNotBelongToRoom:
-		*s = SceneRoomMismatchProblemTitleSceneDoesNotBelongToRoom
-	default:
-		*s = SceneRoomMismatchProblemTitle(v)
-	}
-
-	return nil
-}
-
-// MarshalJSON implements stdjson.Marshaler.
-func (s SceneRoomMismatchProblemTitle) MarshalJSON() ([]byte, error) {
-	e := jx.Encoder{}
-	s.Encode(&e)
-	return e.Bytes(), nil
-}
-
-// UnmarshalJSON implements stdjson.Unmarshaler.
-func (s *SceneRoomMismatchProblemTitle) UnmarshalJSON(data []byte) error {
-	d := jx.DecodeBytes(data)
-	return s.Decode(d)
-}
-
 // Encode encodes SceneRoomMismatchProblemType as json.
 func (s SceneRoomMismatchProblemType) Encode(e *jx.Encoder) {
 	e.Str(string(s))
@@ -8194,7 +10584,7 @@ func (s SelectHueBridgeUnprocessableEntity) encodeFields(e *jx.Encoder) {
 			}
 			{
 				e.FieldStart("title")
-				s.Title.Encode(e)
+				e.Str(s.Title)
 			}
 			{
 				e.FieldStart("status")
@@ -8239,7 +10629,7 @@ func (s SelectHueBridgeUnprocessableEntity) encodeFields(e *jx.Encoder) {
 			}
 			{
 				e.FieldStart("title")
-				s.Title.Encode(e)
+				e.Str(s.Title)
 			}
 			{
 				e.FieldStart("status")
@@ -8356,21 +10746,21 @@ func (s SetDaylightAlarmConfigurationUnprocessableEntity) Encode(e *jx.Encoder) 
 func (s SetDaylightAlarmConfigurationUnprocessableEntity) encodeFields(e *jx.Encoder) {
 	switch s.Type {
 	case SceneRoomMismatchProblemSetDaylightAlarmConfigurationUnprocessableEntity:
-		e.FieldStart("code")
-		e.Str("scene_room_mismatch")
+		e.FieldStart("type")
+		e.Str("urn:huerise:problem/scene_room_mismatch")
 		{
 			s := s.SceneRoomMismatchProblem
 			{
-				e.FieldStart("type")
-				s.Type.Encode(e)
-			}
-			{
 				e.FieldStart("title")
-				s.Title.Encode(e)
+				e.Str(s.Title)
 			}
 			{
 				e.FieldStart("status")
 				s.Status.Encode(e)
+			}
+			{
+				e.FieldStart("code")
+				s.Code.Encode(e)
 			}
 			{
 				if s.Detail.Set {
@@ -8393,21 +10783,21 @@ func (s SetDaylightAlarmConfigurationUnprocessableEntity) encodeFields(e *jx.Enc
 			}
 		}
 	case ConfigurationInvalidProblemSetDaylightAlarmConfigurationUnprocessableEntity:
-		e.FieldStart("code")
-		e.Str("configuration_invalid")
+		e.FieldStart("type")
+		e.Str("urn:huerise:problem/configuration_invalid")
 		{
 			s := s.ConfigurationInvalidProblem
 			{
-				e.FieldStart("type")
-				s.Type.Encode(e)
-			}
-			{
 				e.FieldStart("title")
-				s.Title.Encode(e)
+				e.Str(s.Title)
 			}
 			{
 				e.FieldStart("status")
 				s.Status.Encode(e)
+			}
+			{
+				e.FieldStart("code")
+				s.Code.Encode(e)
 			}
 			{
 				if s.Detail.Set {
@@ -8438,21 +10828,21 @@ func (s SetDaylightAlarmConfigurationUnprocessableEntity) encodeFields(e *jx.Enc
 			}
 		}
 	case RequestValidationProblemSetDaylightAlarmConfigurationUnprocessableEntity:
-		e.FieldStart("code")
-		e.Str("request_validation_error")
+		e.FieldStart("type")
+		e.Str("urn:huerise:problem/request_validation_error")
 		{
 			s := s.RequestValidationProblem
 			{
-				e.FieldStart("type")
-				s.Type.Encode(e)
-			}
-			{
 				e.FieldStart("title")
-				s.Title.Encode(e)
+				e.Str(s.Title)
 			}
 			{
 				e.FieldStart("status")
 				s.Status.Encode(e)
+			}
+			{
+				e.FieldStart("code")
+				s.Code.Encode(e)
 			}
 			{
 				if s.Detail.Set {
@@ -8502,19 +10892,19 @@ func (s *SetDaylightAlarmConfigurationUnprocessableEntity) Decode(d *jx.Decoder)
 				return d.Skip()
 			}
 			switch string(key) {
-			case "code":
+			case "type":
 				typ, err := d.Str()
 				if err != nil {
 					return err
 				}
 				switch typ {
-				case "scene_room_mismatch":
+				case "urn:huerise:problem/scene_room_mismatch":
 					s.Type = SceneRoomMismatchProblemSetDaylightAlarmConfigurationUnprocessableEntity
 					found = true
-				case "configuration_invalid":
+				case "urn:huerise:problem/configuration_invalid":
 					s.Type = ConfigurationInvalidProblemSetDaylightAlarmConfigurationUnprocessableEntity
 					found = true
-				case "request_validation_error":
+				case "urn:huerise:problem/request_validation_error":
 					s.Type = RequestValidationProblemSetDaylightAlarmConfigurationUnprocessableEntity
 					found = true
 				default:
@@ -8571,22 +10961,59 @@ func (s StartDaylightAlarmConflict) Encode(e *jx.Encoder) {
 
 func (s StartDaylightAlarmConflict) encodeFields(e *jx.Encoder) {
 	switch s.Type {
-	case AlarmAlreadyRunningProblemStartDaylightAlarmConflict:
-		e.FieldStart("code")
-		e.Str("alarm_already_running")
+	case RequestIdConflictProblemStartDaylightAlarmConflict:
+		e.FieldStart("type")
+		e.Str("urn:huerise:problem/request_id_conflict")
 		{
-			s := s.AlarmAlreadyRunningProblem
-			{
-				e.FieldStart("type")
-				s.Type.Encode(e)
-			}
+			s := s.RequestIdConflictProblem
 			{
 				e.FieldStart("title")
-				s.Title.Encode(e)
+				e.Str(s.Title)
 			}
 			{
 				e.FieldStart("status")
 				s.Status.Encode(e)
+			}
+			{
+				e.FieldStart("code")
+				s.Code.Encode(e)
+			}
+			{
+				if s.Detail.Set {
+					e.FieldStart("detail")
+					s.Detail.Encode(e)
+				}
+			}
+			{
+				if s.Instance.Set {
+					e.FieldStart("instance")
+					s.Instance.Encode(e)
+				}
+			}
+			for k, elem := range s.AdditionalProps {
+				e.FieldStart(k)
+
+				if len(elem) != 0 {
+					e.Raw(elem)
+				}
+			}
+		}
+	case AlarmAlreadyRunningProblemStartDaylightAlarmConflict:
+		e.FieldStart("type")
+		e.Str("urn:huerise:problem/alarm_already_running")
+		{
+			s := s.AlarmAlreadyRunningProblem
+			{
+				e.FieldStart("title")
+				e.Str(s.Title)
+			}
+			{
+				e.FieldStart("status")
+				s.Status.Encode(e)
+			}
+			{
+				e.FieldStart("code")
+				s.Code.Encode(e)
 			}
 			{
 				if s.Detail.Set {
@@ -8609,21 +11036,21 @@ func (s StartDaylightAlarmConflict) encodeFields(e *jx.Encoder) {
 			}
 		}
 	case LightingOverriddenProblemStartDaylightAlarmConflict:
-		e.FieldStart("code")
-		e.Str("lighting_overridden")
+		e.FieldStart("type")
+		e.Str("urn:huerise:problem/lighting_overridden")
 		{
 			s := s.LightingOverriddenProblem
 			{
-				e.FieldStart("type")
-				s.Type.Encode(e)
-			}
-			{
 				e.FieldStart("title")
-				s.Title.Encode(e)
+				e.Str(s.Title)
 			}
 			{
 				e.FieldStart("status")
 				s.Status.Encode(e)
+			}
+			{
+				e.FieldStart("code")
+				s.Code.Encode(e)
 			}
 			{
 				if s.Detail.Set {
@@ -8665,16 +11092,19 @@ func (s *StartDaylightAlarmConflict) Decode(d *jx.Decoder) error {
 				return d.Skip()
 			}
 			switch string(key) {
-			case "code":
+			case "type":
 				typ, err := d.Str()
 				if err != nil {
 					return err
 				}
 				switch typ {
-				case "alarm_already_running":
+				case "urn:huerise:problem/request_id_conflict":
+					s.Type = RequestIdConflictProblemStartDaylightAlarmConflict
+					found = true
+				case "urn:huerise:problem/alarm_already_running":
 					s.Type = AlarmAlreadyRunningProblemStartDaylightAlarmConflict
 					found = true
-				case "lighting_overridden":
+				case "urn:huerise:problem/lighting_overridden":
 					s.Type = LightingOverriddenProblemStartDaylightAlarmConflict
 					found = true
 				default:
@@ -8691,6 +11121,10 @@ func (s *StartDaylightAlarmConflict) Decode(d *jx.Decoder) error {
 		return errors.New("unable to detect sum type variant")
 	}
 	switch s.Type {
+	case RequestIdConflictProblemStartDaylightAlarmConflict:
+		if err := s.RequestIdConflictProblem.Decode(d); err != nil {
+			return err
+		}
 	case AlarmAlreadyRunningProblemStartDaylightAlarmConflict:
 		if err := s.AlarmAlreadyRunningProblem.Decode(d); err != nil {
 			return err
@@ -8727,22 +11161,59 @@ func (s StartDaylightAlarmUnprocessableEntity) Encode(e *jx.Encoder) {
 
 func (s StartDaylightAlarmUnprocessableEntity) encodeFields(e *jx.Encoder) {
 	switch s.Type {
-	case ConfigurationInvalidProblemStartDaylightAlarmUnprocessableEntity:
-		e.FieldStart("code")
-		e.Str("configuration_invalid")
+	case SceneRoomMismatchProblemStartDaylightAlarmUnprocessableEntity:
+		e.FieldStart("type")
+		e.Str("urn:huerise:problem/scene_room_mismatch")
 		{
-			s := s.ConfigurationInvalidProblem
-			{
-				e.FieldStart("type")
-				s.Type.Encode(e)
-			}
+			s := s.SceneRoomMismatchProblem
 			{
 				e.FieldStart("title")
-				s.Title.Encode(e)
+				e.Str(s.Title)
 			}
 			{
 				e.FieldStart("status")
 				s.Status.Encode(e)
+			}
+			{
+				e.FieldStart("code")
+				s.Code.Encode(e)
+			}
+			{
+				if s.Detail.Set {
+					e.FieldStart("detail")
+					s.Detail.Encode(e)
+				}
+			}
+			{
+				if s.Instance.Set {
+					e.FieldStart("instance")
+					s.Instance.Encode(e)
+				}
+			}
+			for k, elem := range s.AdditionalProps {
+				e.FieldStart(k)
+
+				if len(elem) != 0 {
+					e.Raw(elem)
+				}
+			}
+		}
+	case ConfigurationInvalidProblemStartDaylightAlarmUnprocessableEntity:
+		e.FieldStart("type")
+		e.Str("urn:huerise:problem/configuration_invalid")
+		{
+			s := s.ConfigurationInvalidProblem
+			{
+				e.FieldStart("title")
+				e.Str(s.Title)
+			}
+			{
+				e.FieldStart("status")
+				s.Status.Encode(e)
+			}
+			{
+				e.FieldStart("code")
+				s.Code.Encode(e)
 			}
 			{
 				if s.Detail.Set {
@@ -8773,21 +11244,21 @@ func (s StartDaylightAlarmUnprocessableEntity) encodeFields(e *jx.Encoder) {
 			}
 		}
 	case RequestValidationProblemStartDaylightAlarmUnprocessableEntity:
-		e.FieldStart("code")
-		e.Str("request_validation_error")
+		e.FieldStart("type")
+		e.Str("urn:huerise:problem/request_validation_error")
 		{
 			s := s.RequestValidationProblem
 			{
-				e.FieldStart("type")
-				s.Type.Encode(e)
-			}
-			{
 				e.FieldStart("title")
-				s.Title.Encode(e)
+				e.Str(s.Title)
 			}
 			{
 				e.FieldStart("status")
 				s.Status.Encode(e)
+			}
+			{
+				e.FieldStart("code")
+				s.Code.Encode(e)
 			}
 			{
 				if s.Detail.Set {
@@ -8837,16 +11308,19 @@ func (s *StartDaylightAlarmUnprocessableEntity) Decode(d *jx.Decoder) error {
 				return d.Skip()
 			}
 			switch string(key) {
-			case "code":
+			case "type":
 				typ, err := d.Str()
 				if err != nil {
 					return err
 				}
 				switch typ {
-				case "configuration_invalid":
+				case "urn:huerise:problem/scene_room_mismatch":
+					s.Type = SceneRoomMismatchProblemStartDaylightAlarmUnprocessableEntity
+					found = true
+				case "urn:huerise:problem/configuration_invalid":
 					s.Type = ConfigurationInvalidProblemStartDaylightAlarmUnprocessableEntity
 					found = true
-				case "request_validation_error":
+				case "urn:huerise:problem/request_validation_error":
 					s.Type = RequestValidationProblemStartDaylightAlarmUnprocessableEntity
 					found = true
 				default:
@@ -8863,6 +11337,10 @@ func (s *StartDaylightAlarmUnprocessableEntity) Decode(d *jx.Decoder) error {
 		return errors.New("unable to detect sum type variant")
 	}
 	switch s.Type {
+	case SceneRoomMismatchProblemStartDaylightAlarmUnprocessableEntity:
+		if err := s.SceneRoomMismatchProblem.Decode(d); err != nil {
+			return err
+		}
 	case ConfigurationInvalidProblemStartDaylightAlarmUnprocessableEntity:
 		if err := s.ConfigurationInvalidProblem.Decode(d); err != nil {
 			return err
@@ -8900,13 +11378,29 @@ func (s *StartRequest) Encode(e *jx.Encoder) {
 // encodeFields encodes fields.
 func (s *StartRequest) encodeFields(e *jx.Encoder) {
 	{
-		e.FieldStart("duration_seconds")
-		e.Int(s.DurationSeconds)
+		if s.DurationSeconds.Set {
+			e.FieldStart("duration_seconds")
+			s.DurationSeconds.Encode(e)
+		}
+	}
+	{
+		if s.Profile.Set {
+			e.FieldStart("profile")
+			s.Profile.Encode(e)
+		}
+	}
+	{
+		if s.RequestID.Set {
+			e.FieldStart("request_id")
+			s.RequestID.Encode(e)
+		}
 	}
 }
 
-var jsonFieldsNameOfStartRequest = [1]string{
+var jsonFieldsNameOfStartRequest = [3]string{
 	0: "duration_seconds",
+	1: "profile",
+	2: "request_id",
 }
 
 // Decode decodes StartRequest from json.
@@ -8914,21 +11408,38 @@ func (s *StartRequest) Decode(d *jx.Decoder) error {
 	if s == nil {
 		return errors.New("invalid: unable to decode StartRequest to nil")
 	}
-	var requiredBitSet [1]uint8
 
 	if err := d.ObjBytes(func(d *jx.Decoder, k []byte) error {
 		switch string(k) {
 		case "duration_seconds":
-			requiredBitSet[0] |= 1 << 0
 			if err := func() error {
-				v, err := d.Int()
-				s.DurationSeconds = int(v)
-				if err != nil {
+				s.DurationSeconds.Reset()
+				if err := s.DurationSeconds.Decode(d); err != nil {
 					return err
 				}
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"duration_seconds\"")
+			}
+		case "profile":
+			if err := func() error {
+				s.Profile.Reset()
+				if err := s.Profile.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"profile\"")
+			}
+		case "request_id":
+			if err := func() error {
+				s.RequestID.Reset()
+				if err := s.RequestID.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"request_id\"")
 			}
 		default:
 			return d.Skip()
@@ -8936,38 +11447,6 @@ func (s *StartRequest) Decode(d *jx.Decoder) error {
 		return nil
 	}); err != nil {
 		return errors.Wrap(err, "decode StartRequest")
-	}
-	// Validate required fields.
-	var failures []validate.FieldError
-	for i, mask := range [1]uint8{
-		0b00000001,
-	} {
-		if result := (requiredBitSet[i] & mask) ^ mask; result != 0 {
-			// Mask only required fields and check equality to mask using XOR.
-			//
-			// If XOR result is not zero, result is not equal to expected, so some fields are missed.
-			// Bits of fields which would be set are actually bits of missed fields.
-			missed := bits.OnesCount8(result)
-			for bitN := 0; bitN < missed; bitN++ {
-				bitIdx := bits.TrailingZeros8(result)
-				fieldIdx := i*8 + bitIdx
-				var name string
-				if fieldIdx < len(jsonFieldsNameOfStartRequest) {
-					name = jsonFieldsNameOfStartRequest[fieldIdx]
-				} else {
-					name = strconv.Itoa(fieldIdx)
-				}
-				failures = append(failures, validate.FieldError{
-					Name:  name,
-					Error: validate.ErrFieldRequired,
-				})
-				// Reset bit.
-				result &^= 1 << bitIdx
-			}
-		}
-	}
-	if len(failures) > 0 {
-		return &validate.Error{Fields: failures}
 	}
 
 	return nil
@@ -8982,6 +11461,222 @@ func (s *StartRequest) MarshalJSON() ([]byte, error) {
 
 // UnmarshalJSON implements stdjson.Unmarshaler.
 func (s *StartRequest) UnmarshalJSON(data []byte) error {
+	d := jx.DecodeBytes(data)
+	return s.Decode(d)
+}
+
+// Encode encodes ValidateProfilesUnprocessableEntity as json.
+func (s ValidateProfilesUnprocessableEntity) Encode(e *jx.Encoder) {
+	e.ObjStart()
+	s.encodeFields(e)
+	e.ObjEnd()
+}
+
+func (s ValidateProfilesUnprocessableEntity) encodeFields(e *jx.Encoder) {
+	switch s.Type {
+	case SceneRoomMismatchProblemValidateProfilesUnprocessableEntity:
+		e.FieldStart("type")
+		e.Str("urn:huerise:problem/scene_room_mismatch")
+		{
+			s := s.SceneRoomMismatchProblem
+			{
+				e.FieldStart("title")
+				e.Str(s.Title)
+			}
+			{
+				e.FieldStart("status")
+				s.Status.Encode(e)
+			}
+			{
+				e.FieldStart("code")
+				s.Code.Encode(e)
+			}
+			{
+				if s.Detail.Set {
+					e.FieldStart("detail")
+					s.Detail.Encode(e)
+				}
+			}
+			{
+				if s.Instance.Set {
+					e.FieldStart("instance")
+					s.Instance.Encode(e)
+				}
+			}
+			for k, elem := range s.AdditionalProps {
+				e.FieldStart(k)
+
+				if len(elem) != 0 {
+					e.Raw(elem)
+				}
+			}
+		}
+	case ConfigurationInvalidProblemValidateProfilesUnprocessableEntity:
+		e.FieldStart("type")
+		e.Str("urn:huerise:problem/configuration_invalid")
+		{
+			s := s.ConfigurationInvalidProblem
+			{
+				e.FieldStart("title")
+				e.Str(s.Title)
+			}
+			{
+				e.FieldStart("status")
+				s.Status.Encode(e)
+			}
+			{
+				e.FieldStart("code")
+				s.Code.Encode(e)
+			}
+			{
+				if s.Detail.Set {
+					e.FieldStart("detail")
+					s.Detail.Encode(e)
+				}
+			}
+			{
+				if s.Instance.Set {
+					e.FieldStart("instance")
+					s.Instance.Encode(e)
+				}
+			}
+			{
+				e.FieldStart("issues")
+				e.ArrStart()
+				for _, elem := range s.Issues {
+					elem.Encode(e)
+				}
+				e.ArrEnd()
+			}
+			for k, elem := range s.AdditionalProps {
+				e.FieldStart(k)
+
+				if len(elem) != 0 {
+					e.Raw(elem)
+				}
+			}
+		}
+	case RequestValidationProblemValidateProfilesUnprocessableEntity:
+		e.FieldStart("type")
+		e.Str("urn:huerise:problem/request_validation_error")
+		{
+			s := s.RequestValidationProblem
+			{
+				e.FieldStart("title")
+				e.Str(s.Title)
+			}
+			{
+				e.FieldStart("status")
+				s.Status.Encode(e)
+			}
+			{
+				e.FieldStart("code")
+				s.Code.Encode(e)
+			}
+			{
+				if s.Detail.Set {
+					e.FieldStart("detail")
+					s.Detail.Encode(e)
+				}
+			}
+			{
+				if s.Instance.Set {
+					e.FieldStart("instance")
+					s.Instance.Encode(e)
+				}
+			}
+			{
+				e.FieldStart("errors")
+				e.ArrStart()
+				for _, elem := range s.Errors {
+					elem.Encode(e)
+				}
+				e.ArrEnd()
+			}
+			for k, elem := range s.AdditionalProps {
+				e.FieldStart(k)
+
+				if len(elem) != 0 {
+					e.Raw(elem)
+				}
+			}
+		}
+	}
+}
+
+// Decode decodes ValidateProfilesUnprocessableEntity from json.
+func (s *ValidateProfilesUnprocessableEntity) Decode(d *jx.Decoder) error {
+	if s == nil {
+		return errors.New("invalid: unable to decode ValidateProfilesUnprocessableEntity to nil")
+	}
+	// Sum type discriminator.
+	if typ := d.Next(); typ != jx.Object {
+		return errors.Errorf("unexpected json type %q", typ)
+	}
+
+	var found bool
+	if err := d.Capture(func(d *jx.Decoder) error {
+		return d.ObjBytes(func(d *jx.Decoder, key []byte) error {
+			if found {
+				return d.Skip()
+			}
+			switch string(key) {
+			case "type":
+				typ, err := d.Str()
+				if err != nil {
+					return err
+				}
+				switch typ {
+				case "urn:huerise:problem/scene_room_mismatch":
+					s.Type = SceneRoomMismatchProblemValidateProfilesUnprocessableEntity
+					found = true
+				case "urn:huerise:problem/configuration_invalid":
+					s.Type = ConfigurationInvalidProblemValidateProfilesUnprocessableEntity
+					found = true
+				case "urn:huerise:problem/request_validation_error":
+					s.Type = RequestValidationProblemValidateProfilesUnprocessableEntity
+					found = true
+				default:
+					return errors.Errorf("unknown type %s", typ)
+				}
+				return nil
+			}
+			return d.Skip()
+		})
+	}); err != nil {
+		return errors.Wrap(err, "capture")
+	}
+	if !found {
+		return errors.New("unable to detect sum type variant")
+	}
+	switch s.Type {
+	case SceneRoomMismatchProblemValidateProfilesUnprocessableEntity:
+		if err := s.SceneRoomMismatchProblem.Decode(d); err != nil {
+			return err
+		}
+	case ConfigurationInvalidProblemValidateProfilesUnprocessableEntity:
+		if err := s.ConfigurationInvalidProblem.Decode(d); err != nil {
+			return err
+		}
+	case RequestValidationProblemValidateProfilesUnprocessableEntity:
+		if err := s.RequestValidationProblem.Decode(d); err != nil {
+			return err
+		}
+	default:
+		return errors.Errorf("inferred invalid type: %s", s.Type)
+	}
+	return nil
+}
+
+// MarshalJSON implements stdjson.Marshaler.
+func (s ValidateProfilesUnprocessableEntity) MarshalJSON() ([]byte, error) {
+	e := jx.Encoder{}
+	s.Encode(&e)
+	return e.Bytes(), nil
+}
+
+// UnmarshalJSON implements stdjson.Unmarshaler.
+func (s *ValidateProfilesUnprocessableEntity) UnmarshalJSON(data []byte) error {
 	d := jx.DecodeBytes(data)
 	return s.Decode(d)
 }

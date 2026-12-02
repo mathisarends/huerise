@@ -1,4 +1,4 @@
-from fastapi_canon import Error, ErrorRegistry
+from fastapi_canon import Error
 
 from huerise.features.lighting.domain import (
     BridgeNotFoundError,
@@ -8,7 +8,7 @@ from huerise.features.lighting.domain import (
     OnboardingReadOnlyError,
     SceneNotFoundError,
 )
-from huerise.platform.api.errors import CONFIGURATION_INVALID, api_errors
+from huerise.platform.api.errors import CONFIGURATION_INVALID
 
 SCENE_NOT_FOUND = Error(
     SceneNotFoundError,
@@ -59,21 +59,6 @@ ONBOARDING_READ_ONLY = Error(
     description="Environment overrides make Hue onboarding read-only.",
 )
 
-lighting_errors = ErrorRegistry.merge(
-    api_errors,
-    ErrorRegistry(
-        name="lighting",
-        errors=[
-            SCENE_NOT_FOUND,
-            HUE_UNAVAILABLE,
-            BRIDGE_NOT_FOUND,
-            BRIDGE_NOT_SELECTED,
-            LINK_BUTTON_TIMEOUT,
-            ONBOARDING_READ_ONLY,
-        ],
-    ),
-    name="lighting",
-)
 
 scene_errors = [CONFIGURATION_INVALID, HUE_UNAVAILABLE]
 discover_bridges_errors = [CONFIGURATION_INVALID, HUE_UNAVAILABLE]

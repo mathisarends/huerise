@@ -1,14 +1,13 @@
 from dishka.integrations.fastapi import DishkaRoute, FromDishka
-from fastapi_canon import CanonRouter
+from fastapi_canon import APIRouter
 
 from huerise.features.health.application import Readiness
-from huerise.features.health.presentation.errors import NOT_READY, health_errors
+from huerise.features.health.presentation.errors import NOT_READY
 from huerise.features.health.presentation.schemas import HealthResponse
 
-probe_router = CanonRouter(
+probe_router = APIRouter(
     tags=["health"],
     route_class=DishkaRoute,
-    error_registry=health_errors,
 )
 
 

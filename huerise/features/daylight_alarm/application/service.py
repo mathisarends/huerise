@@ -2,7 +2,9 @@ import asyncio
 import logging
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
-from uuid import UUID
+from dataclasses import dataclass
+from typing import Literal
+from uuid import UUID, uuid4
 
 from huerise.features.lighting.domain import (
     HueClient,
@@ -11,9 +13,15 @@ from huerise.features.lighting.domain import (
     HueUnavailableError,
     LightingOverrideError,
     SceneNotFoundError,
-    room_for_scene,
 )
-from huerise.platform.configuration import ConfigurationSource, DaylightAlarmConfig
+from huerise.platform.configuration import ConfigurationSource
+
+from .configuration import (
+    ResolvedAlarm,
+    SceneDoesNotBelongToRoomError,
+    resolve_profile,
+    select_profile,
+)
 
 logger = logging.getLogger(__name__)
 START_BRIGHTNESS = 1.0
@@ -23,6 +31,24 @@ type Sleep = Callable[[float], Awaitable[None]]
 
 class AlarmAlreadyRunningError(Exception):
     pass
+
+
+class RunNotFoundError(Exception):
+    pass
+
+
+class RequestConflictError(Exception):
+    pass
+
+
+type RunState = Literal["running", "completed", "stopped", "overridden", "failed"]
+
+
+@dataclass
+class AlarmRun:
+    run_id: UUID
+    duration_seconds: int
+    state: RunState = "running"
 
 
 class DaylightAlarm:
@@ -41,24 +67,42 @@ class DaylightAlarm:
         self._step_interval = step_interval
         self._sleep = sleep
         self._task: asyncio.Task[None] | None = None
+        self._runs: dict[UUID, AlarmRun] = {}
+        self._requests: dict[UUID, tuple[str | None, int | None]] = {}
         self._lock = asyncio.Lock()
 
     @property
     def is_running(self) -> bool:
         return self._task is not None and not self._task.done()
 
-    async def start(self, *, duration_seconds: int | None = None) -> int:
-        config = self._configuration.load().daylight_alarm
-        if duration_seconds is not None:
-            config = config.model_copy(update={"duration_seconds": duration_seconds})
-        await self._start(config)
-        return config.duration_seconds
+    def get_run(self, run_id: UUID) -> AlarmRun:
+        try:
+            return self._runs[run_id]
+        except KeyError as error:
+            raise RunNotFoundError(f"Unknown run: {run_id}") from error
 
-    async def _start(self, config: DaylightAlarmConfig) -> None:
+    async def start(
+        self,
+        *,
+        duration_seconds: int | None = None,
+        profile: str | None = None,
+        request_id: UUID | None = None,
+    ) -> AlarmRun:
         async with self._lock:
+            if request_id is not None and request_id in self._runs:
+                if self._requests.get(request_id) != (profile, duration_seconds):
+                    raise RequestConflictError(
+                        "Request ID already used with different parameters"
+                    )
+                return self._runs[request_id]
             if self.is_running:
                 raise AlarmAlreadyRunningError("Daylight alarm is already running")
 
+            selected = select_profile(self._configuration.load(), profile)
+            if duration_seconds is not None:
+                selected = selected.model_copy(
+                    update={"duration_seconds": duration_seconds}
+                )
             try:
                 client = self._clients.create(self._credentials.get())
             except HueUnavailableError:
@@ -69,30 +113,9 @@ class DaylightAlarm:
                 ) from error
             try:
                 rooms = await client.list_rooms()
-                room = room_for_scene(rooms, config.scene.id)
-                scene = next(
-                    scene for scene in room.scenes if scene.id == config.scene.id
-                )
-                if scene.brightness is None:
-                    raise HueUnavailableError(
-                        "The configured Hue scene has no brightness"
-                    )
-                after_alarm_brightness: float | None = None
-                if config.after_alarm is not None:
-                    after_alarm_room = room_for_scene(
-                        rooms, config.after_alarm.scene.id
-                    )
-                    after_alarm_scene = next(
-                        scene
-                        for scene in after_alarm_room.scenes
-                        if scene.id == config.after_alarm.scene.id
-                    )
-                    if after_alarm_scene.brightness is None:
-                        raise HueUnavailableError(
-                            "The configured after-alarm Hue scene has no brightness"
-                        )
-                    after_alarm_brightness = after_alarm_scene.brightness
-                await client.watch_room(room.id)
+                resolved = resolve_profile(selected, rooms)
+                config = resolved.config
+                await client.watch_room(config.room.id)
                 await client.activate_scene(
                     config.scene.id, brightness=START_BRIGHTNESS
                 )
@@ -100,7 +123,12 @@ class DaylightAlarm:
                 await self._close(client)
                 if isinstance(
                     error,
-                    (HueUnavailableError, SceneNotFoundError, LightingOverrideError),
+                    (
+                        HueUnavailableError,
+                        SceneNotFoundError,
+                        SceneDoesNotBelongToRoomError,
+                        LightingOverrideError,
+                    ),
                 ):
                     raise
                 if not isinstance(error, Exception):
@@ -109,37 +137,38 @@ class DaylightAlarm:
                     "Could not communicate with Hue Bridge"
                 ) from error
 
-            task = asyncio.create_task(
-                self._run(
-                    client, room.id, scene.brightness, after_alarm_brightness, config
-                )
+            run = AlarmRun(request_id or uuid4(), config.duration_seconds)
+            if len(self._runs) >= 256:
+                oldest = next(iter(self._runs))
+                del self._runs[oldest]
+                self._requests.pop(oldest, None)
+            self._runs[run.run_id] = run
+            if request_id is not None:
+                self._requests[request_id] = (profile, duration_seconds)
+            self._task = asyncio.create_task(
+                self._run(client, resolved, run),
+                eager_start=True,
             )
-            self._task = task
-            task.add_done_callback(self._finished)
+            self._task.add_done_callback(self._finished)
+            return run
 
     async def stop(self) -> None:
         async with self._lock:
-            task, self._task = self._task, None
+            task = self._task
             if task is None or task.done():
                 return
-            task.cancel()
-
-        with suppress(asyncio.CancelledError):
-            await task
+            if next(reversed(self._runs.values())).state == "running":
+                task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
 
     async def _run(
         self,
         client: HueClient,
-        room_id: UUID,
-        target_brightness: float,
-        after_alarm_brightness: float | None,
-        config: DaylightAlarmConfig,
+        resolved: ResolvedAlarm,
+        run: AlarmRun,
     ) -> None:
-        fade = asyncio.create_task(
-            self._fade(
-                client, room_id, target_brightness, after_alarm_brightness, config
-            )
-        )
+        fade = asyncio.create_task(self._fade(client, resolved))
         overridden = asyncio.create_task(client.wait_for_override())
         try:
             finished, _ = await asyncio.wait(
@@ -147,18 +176,23 @@ class DaylightAlarm:
             )
             if overridden in finished:
                 overridden.result()
+                run.state = "overridden"
                 logger.info(
                     "Daylight alarm stopped after another control changed the lights"
                 )
             else:
                 fade.result()
+                run.state = "completed"
         except LightingOverrideError:
+            run.state = "overridden"
             logger.info(
                 "Daylight alarm stopped after another control changed the lights"
             )
         except asyncio.CancelledError:
+            run.state = "stopped"
             raise
         except Exception:
+            run.state = "failed"
             logger.exception("Daylight alarm failed during execution")
         finally:
             fade.cancel()
@@ -169,11 +203,9 @@ class DaylightAlarm:
     async def _fade(
         self,
         client: HueClient,
-        room_id: UUID,
-        target_brightness: float,
-        after_alarm_brightness: float | None,
-        config: DaylightAlarmConfig,
+        resolved: ResolvedAlarm,
     ) -> None:
+        config = resolved.config
         elapsed = 0.0
         while elapsed < config.duration_seconds:
             delay = min(self._step_interval, config.duration_seconds - elapsed)
@@ -181,14 +213,14 @@ class DaylightAlarm:
             elapsed += delay
             progress = elapsed / config.duration_seconds
             brightness = (
-                START_BRIGHTNESS + (target_brightness - START_BRIGHTNESS) * progress
+                START_BRIGHTNESS + (resolved.brightness - START_BRIGHTNESS) * progress
             )
-            await client.set_brightness(room_id, brightness)
+            await client.set_brightness(config.room.id, brightness)
         if config.after_alarm is not None:
-            assert after_alarm_brightness is not None
+            assert resolved.after_brightness is not None
             await self._sleep(config.after_alarm.delay_seconds)
             await client.activate_scene(
-                config.after_alarm.scene.id, brightness=after_alarm_brightness
+                config.after_alarm.scene.id, brightness=resolved.after_brightness
             )
 
     def _finished(self, task: asyncio.Task[None]) -> None:
