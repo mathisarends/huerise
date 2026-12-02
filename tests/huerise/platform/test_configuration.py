@@ -4,7 +4,7 @@ from uuid import UUID
 import pytest
 from pydantic import ValidationError
 
-from huerise.platform.configuration import ConfigurationError, HueConfig
+from huerise.platform.configuration import ConfigurationError, HueConfig, HueriseConfig
 from huerise.platform.configuration.yaml import YamlConfiguration
 from huerise.platform.settings import AppSettings, HueEnvironment, LogLevel
 
@@ -26,6 +26,7 @@ def test_loads_daylight_alarm(tmp_path: Path) -> None:
 
     config = YamlConfiguration(path).load()
 
+    assert isinstance(config, HueriseConfig)
     assert config.daylight_alarm.scene.id == UUID(int=1)
     assert config.daylight_alarm.room.name == "Bedroom"
     assert config.daylight_alarm.duration_seconds == 1800
@@ -130,9 +131,11 @@ def test_updates_only_hue_section_atomically(tmp_path: Path) -> None:
     )
 
     config = repository.load()
-    assert config.hue is not None
-    assert str(config.hue.bridge_ip) == "192.0.2.10"
-    assert config.hue.app_key == "a-valid-hue-app-key-123"
+    hue = repository.load_hue()
+    assert hue is not None
+    assert str(hue.bridge_ip) == "192.0.2.10"
+    assert hue.app_key == "a-valid-hue-app-key-123"
+    assert isinstance(config, HueriseConfig)
     assert config.daylight_alarm.scene.id == UUID(int=1)
     assert list(tmp_path.glob("*.tmp")) == []
 

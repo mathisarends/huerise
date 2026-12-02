@@ -93,8 +93,7 @@ and type arrays as `anyOf`, preserving their meaning for ogen. The runtime
 document retains the canonical OpenAPI 3.1 schemas. The Go client is generated
 from the checked-in export; regenerate it with `uv run --locked poe codegen`.
 
-Further Canon transports compose through the same feature descriptors and
-registries. Add the corresponding Streams, RPC, or WebRTC package when adding
+Further Canon transports compose through the same feature descriptors. Add the corresponding Streams, RPC, or WebRTC package when adding
 an actual stream, socket protocol, or media-session contract.
 
 ## Checks

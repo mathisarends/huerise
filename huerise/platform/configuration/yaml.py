@@ -7,11 +7,13 @@ import yaml
 from pydantic import BaseModel, ValidationError
 
 from huerise.platform.configuration.models import (
+    AlarmProfile,
     ConfigurationError,
     ConfigurationIssue,
     DaylightAlarmConfig,
     HueConfig,
     HueriseConfig,
+    ProfileDocument,
 )
 from huerise.platform.configuration.ports import ConfigurationStore
 
@@ -20,39 +22,75 @@ class YamlConfiguration(ConfigurationStore):
     def __init__(self, path: Path) -> None:
         self.path = path
 
-    def load(self) -> HueriseConfig:
-        return self._validate(HueriseConfig, self._read())
+    @property
+    def credentials_path(self) -> Path:
+        return self.path.with_name(self.path.name + ".hue")
+
+    def load(self) -> HueriseConfig | ProfileDocument:
+        raw = self._read(self.path)
+        if "profiles" in raw or "version" in raw:
+            return self._validate(ProfileDocument, raw)
+        return self._validate(HueriseConfig, raw)
+
+    def parse_profiles(self, contents: str) -> ProfileDocument:
+        return self._validate(ProfileDocument, self._parse(contents))
 
     def load_hue(self) -> HueConfig | None:
-        raw = self._read(required=False)
+        if self.credentials_path.exists():
+            return self._validate(HueConfig, self._read(self.credentials_path))
+        raw = self._read(self.path, required=False)
         if "hue" not in raw:
             return None
         return self._validate(HueConfig, raw["hue"], prefix="hue")
 
     def save_hue(self, hue: HueConfig) -> None:
-        raw = self._read(required=False)
-        raw["hue"] = hue.model_dump(mode="json", exclude_none=True)
-        self._write(raw)
+        self._write(
+            self.credentials_path, hue.model_dump(mode="json", exclude_none=True)
+        )
+
+    def save_profiles(self, document: ProfileDocument) -> None:
+        if not self.credentials_path.exists():
+            hue = self.load_hue()
+            if hue is not None:
+                self.save_hue(hue)
+        self._write(self.path, document.model_dump(mode="json", exclude_none=True))
 
     def save_daylight_alarm(self, alarm: DaylightAlarmConfig) -> None:
-        raw = self._read(required=False)
+        raw = self._read(self.path, required=False)
+        if "version" in raw or "profiles" in raw:
+            document = self._validate(ProfileDocument, raw)
+            document.profiles[document.default_name] = AlarmProfile.from_alarm(alarm)
+            self.save_profiles(document)
+            return
         raw["daylight_alarm"] = alarm.model_dump(mode="json")
-        self._write(raw)
+        self._write(self.path, raw)
 
-    def _read(self, *, required: bool = True) -> dict[str, Any]:
+    def _read(self, path: Path, *, required: bool = True) -> dict[str, Any]:
         try:
-            contents = self.path.read_text(encoding="utf-8")
+            contents = path.read_text(encoding="utf-8")
         except FileNotFoundError as error:
             if not required:
                 return {}
-            raise ConfigurationError(
-                f"Configuration file not found: {self.path}"
-            ) from error
+            raise ConfigurationError(f"Configuration file not found: {path}") from error
+        return self._parse(contents, required=required)
 
+    @staticmethod
+    def _parse(contents: str, *, required: bool = True) -> dict[str, Any]:
         try:
             raw = yaml.safe_load(contents)
+        except yaml.MarkedYAMLError as error:
+            mark = error.problem_mark
+            location = (
+                f"line {mark.line + 1}, column {mark.column + 1}"
+                if mark
+                else "document"
+            )
+            issue = ConfigurationIssue(
+                location=location, message="Invalid YAML syntax", type="yaml_syntax"
+            )
+            raise ConfigurationError("Invalid YAML", [issue]) from error
         except yaml.YAMLError as error:
-            raise ConfigurationError(f"Invalid YAML: {error}") from error
+            raise ConfigurationError("Invalid YAML") from error
 
         if raw is None and not required:
             return {}
@@ -61,9 +99,9 @@ class YamlConfiguration(ConfigurationStore):
         return raw
 
     @staticmethod
-    def _validate(
-        model: type[BaseModel], raw: Any, *, prefix: str | None = None
-    ) -> Any:
+    def _validate[T: BaseModel](
+        model: type[T], raw: Any, *, prefix: str | None = None
+    ) -> T:
         try:
             return model.model_validate(raw)
         except ValidationError as error:
@@ -80,22 +118,23 @@ class YamlConfiguration(ConfigurationStore):
             ]
             raise ConfigurationError("Configuration is invalid", issues) from error
 
-    def _write(self, raw: dict[str, Any]) -> None:
-        self.path.parent.mkdir(parents=True, exist_ok=True)
+    @staticmethod
+    def _write(path: Path, raw: dict[str, Any]) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
         temporary_path: Path | None = None
         try:
             with tempfile.NamedTemporaryFile(
                 mode="w",
                 encoding="utf-8",
                 newline="\n",
-                dir=self.path.parent,
-                prefix=f".{self.path.name}.",
+                dir=path.parent,
+                prefix=f".{path.name}.",
                 suffix=".tmp",
                 delete=False,
             ) as temporary:
-                yaml.safe_dump(raw, temporary, sort_keys=False)
                 temporary_path = Path(temporary.name)
-            os.replace(temporary_path, self.path)
+                yaml.safe_dump(raw, temporary, sort_keys=False)
+            os.replace(temporary_path, path)
         finally:
             if temporary_path is not None and temporary_path.exists():
                 temporary_path.unlink()

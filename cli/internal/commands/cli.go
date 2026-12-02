@@ -34,6 +34,7 @@ type commandTree struct {
 	APIURL  string `name:"api-url" help:"Override HUERISE_API_URL."`
 	APIKey  string `name:"api-key" help:"Override HUERISE_API_KEY."`
 
+	Runs          runsCommand          `cmd:"" help:"Inspect alarm runs."`
 	Start         startCommand         `cmd:"" help:"Start the daylight alarm."`
 	Stop          stopCommand          `cmd:"" help:"Stop a running daylight alarm."`
 	Scenes        scenesCommand        `cmd:"" help:"List every Hue scene."`

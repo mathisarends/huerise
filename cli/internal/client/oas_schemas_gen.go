@@ -285,6 +285,7 @@ func (s *AlarmAlreadyRunningProblemType) UnmarshalText(data []byte) error {
 type AlarmStatusResponse struct {
 	Status          OptAlarmStatusResponseStatus `json:"status"`
 	DurationSeconds int                          `json:"duration_seconds"`
+	RunID           uuid.UUID                    `json:"run_id"`
 }
 
 // GetStatus returns the value of Status.
@@ -297,6 +298,11 @@ func (s *AlarmStatusResponse) GetDurationSeconds() int {
 	return s.DurationSeconds
 }
 
+// GetRunID returns the value of RunID.
+func (s *AlarmStatusResponse) GetRunID() uuid.UUID {
+	return s.RunID
+}
+
 // SetStatus sets the value of Status.
 func (s *AlarmStatusResponse) SetStatus(val OptAlarmStatusResponseStatus) {
 	s.Status = val
@@ -305,6 +311,11 @@ func (s *AlarmStatusResponse) SetStatus(val OptAlarmStatusResponseStatus) {
 // SetDurationSeconds sets the value of DurationSeconds.
 func (s *AlarmStatusResponse) SetDurationSeconds(val int) {
 	s.DurationSeconds = val
+}
+
+// SetRunID sets the value of RunID.
+func (s *AlarmStatusResponse) SetRunID(val uuid.UUID) {
+	s.RunID = val
 }
 
 func (*AlarmStatusResponse) startDaylightAlarmRes() {}
@@ -342,6 +353,104 @@ func (s *AlarmStatusResponseStatus) UnmarshalText(data []byte) error {
 		return errors.Errorf("invalid value: %q", data)
 	}
 }
+
+// ApplyProfilesUnprocessableEntity represents sum type.
+type ApplyProfilesUnprocessableEntity struct {
+	Type                        ApplyProfilesUnprocessableEntityType // switch on this field
+	SceneRoomMismatchProblem    SceneRoomMismatchProblem
+	ConfigurationInvalidProblem ConfigurationInvalidProblem
+	RequestValidationProblem    RequestValidationProblem
+}
+
+// ApplyProfilesUnprocessableEntityType is oneOf type of ApplyProfilesUnprocessableEntity.
+type ApplyProfilesUnprocessableEntityType string
+
+// Possible values for ApplyProfilesUnprocessableEntityType.
+const (
+	SceneRoomMismatchProblemApplyProfilesUnprocessableEntity    ApplyProfilesUnprocessableEntityType = "urn:huerise:problem/scene_room_mismatch"
+	ConfigurationInvalidProblemApplyProfilesUnprocessableEntity ApplyProfilesUnprocessableEntityType = "urn:huerise:problem/configuration_invalid"
+	RequestValidationProblemApplyProfilesUnprocessableEntity    ApplyProfilesUnprocessableEntityType = "urn:huerise:problem/request_validation_error"
+)
+
+// IsSceneRoomMismatchProblem reports whether ApplyProfilesUnprocessableEntity is SceneRoomMismatchProblem.
+func (s ApplyProfilesUnprocessableEntity) IsSceneRoomMismatchProblem() bool {
+	return s.Type == SceneRoomMismatchProblemApplyProfilesUnprocessableEntity
+}
+
+// IsConfigurationInvalidProblem reports whether ApplyProfilesUnprocessableEntity is ConfigurationInvalidProblem.
+func (s ApplyProfilesUnprocessableEntity) IsConfigurationInvalidProblem() bool {
+	return s.Type == ConfigurationInvalidProblemApplyProfilesUnprocessableEntity
+}
+
+// IsRequestValidationProblem reports whether ApplyProfilesUnprocessableEntity is RequestValidationProblem.
+func (s ApplyProfilesUnprocessableEntity) IsRequestValidationProblem() bool {
+	return s.Type == RequestValidationProblemApplyProfilesUnprocessableEntity
+}
+
+// SetSceneRoomMismatchProblem sets ApplyProfilesUnprocessableEntity to SceneRoomMismatchProblem.
+func (s *ApplyProfilesUnprocessableEntity) SetSceneRoomMismatchProblem(v SceneRoomMismatchProblem) {
+	s.Type = SceneRoomMismatchProblemApplyProfilesUnprocessableEntity
+	s.SceneRoomMismatchProblem = v
+}
+
+// GetSceneRoomMismatchProblem returns SceneRoomMismatchProblem and true boolean if ApplyProfilesUnprocessableEntity is SceneRoomMismatchProblem.
+func (s ApplyProfilesUnprocessableEntity) GetSceneRoomMismatchProblem() (v SceneRoomMismatchProblem, ok bool) {
+	if !s.IsSceneRoomMismatchProblem() {
+		return v, false
+	}
+	return s.SceneRoomMismatchProblem, true
+}
+
+// NewSceneRoomMismatchProblemApplyProfilesUnprocessableEntity returns new ApplyProfilesUnprocessableEntity from SceneRoomMismatchProblem.
+func NewSceneRoomMismatchProblemApplyProfilesUnprocessableEntity(v SceneRoomMismatchProblem) ApplyProfilesUnprocessableEntity {
+	var s ApplyProfilesUnprocessableEntity
+	s.SetSceneRoomMismatchProblem(v)
+	return s
+}
+
+// SetConfigurationInvalidProblem sets ApplyProfilesUnprocessableEntity to ConfigurationInvalidProblem.
+func (s *ApplyProfilesUnprocessableEntity) SetConfigurationInvalidProblem(v ConfigurationInvalidProblem) {
+	s.Type = ConfigurationInvalidProblemApplyProfilesUnprocessableEntity
+	s.ConfigurationInvalidProblem = v
+}
+
+// GetConfigurationInvalidProblem returns ConfigurationInvalidProblem and true boolean if ApplyProfilesUnprocessableEntity is ConfigurationInvalidProblem.
+func (s ApplyProfilesUnprocessableEntity) GetConfigurationInvalidProblem() (v ConfigurationInvalidProblem, ok bool) {
+	if !s.IsConfigurationInvalidProblem() {
+		return v, false
+	}
+	return s.ConfigurationInvalidProblem, true
+}
+
+// NewConfigurationInvalidProblemApplyProfilesUnprocessableEntity returns new ApplyProfilesUnprocessableEntity from ConfigurationInvalidProblem.
+func NewConfigurationInvalidProblemApplyProfilesUnprocessableEntity(v ConfigurationInvalidProblem) ApplyProfilesUnprocessableEntity {
+	var s ApplyProfilesUnprocessableEntity
+	s.SetConfigurationInvalidProblem(v)
+	return s
+}
+
+// SetRequestValidationProblem sets ApplyProfilesUnprocessableEntity to RequestValidationProblem.
+func (s *ApplyProfilesUnprocessableEntity) SetRequestValidationProblem(v RequestValidationProblem) {
+	s.Type = RequestValidationProblemApplyProfilesUnprocessableEntity
+	s.RequestValidationProblem = v
+}
+
+// GetRequestValidationProblem returns RequestValidationProblem and true boolean if ApplyProfilesUnprocessableEntity is RequestValidationProblem.
+func (s ApplyProfilesUnprocessableEntity) GetRequestValidationProblem() (v RequestValidationProblem, ok bool) {
+	if !s.IsRequestValidationProblem() {
+		return v, false
+	}
+	return s.RequestValidationProblem, true
+}
+
+// NewRequestValidationProblemApplyProfilesUnprocessableEntity returns new ApplyProfilesUnprocessableEntity from RequestValidationProblem.
+func NewRequestValidationProblemApplyProfilesUnprocessableEntity(v RequestValidationProblem) ApplyProfilesUnprocessableEntity {
+	var s ApplyProfilesUnprocessableEntity
+	s.SetRequestValidationProblem(v)
+	return s
+}
+
+func (*ApplyProfilesUnprocessableEntity) applyProfilesRes() {}
 
 // RFC 9457 Problem Details with a stable application code.
 // Ref: #/components/schemas/AuthenticationRequiredProblem
@@ -496,7 +605,9 @@ func (s *AuthenticationRequiredProblemHeaders) SetResponse(val AuthenticationReq
 	s.Response = val
 }
 
+func (*AuthenticationRequiredProblemHeaders) applyProfilesRes()                 {}
 func (*AuthenticationRequiredProblemHeaders) doctorRes()                        {}
+func (*AuthenticationRequiredProblemHeaders) getAlarmRunRes()                   {}
 func (*AuthenticationRequiredProblemHeaders) getDaylightAlarmConfigurationRes() {}
 func (*AuthenticationRequiredProblemHeaders) getHueBridgeRes()                  {}
 func (*AuthenticationRequiredProblemHeaders) listHueBridgesRes()                {}
@@ -506,6 +617,7 @@ func (*AuthenticationRequiredProblemHeaders) selectHueBridgeRes()               
 func (*AuthenticationRequiredProblemHeaders) setDaylightAlarmConfigurationRes() {}
 func (*AuthenticationRequiredProblemHeaders) startDaylightAlarmRes()            {}
 func (*AuthenticationRequiredProblemHeaders) stopDaylightAlarmRes()             {}
+func (*AuthenticationRequiredProblemHeaders) validateProfilesRes()              {}
 
 type AuthenticationRequiredProblemStatus int
 
@@ -1472,6 +1584,7 @@ func (*DoctorUnprocessableEntity) doctorRes() {}
 // GetDaylightAlarmConfigurationUnprocessableEntity represents sum type.
 type GetDaylightAlarmConfigurationUnprocessableEntity struct {
 	Type                        GetDaylightAlarmConfigurationUnprocessableEntityType // switch on this field
+	SceneRoomMismatchProblem    SceneRoomMismatchProblem
 	ConfigurationInvalidProblem ConfigurationInvalidProblem
 	RequestValidationProblem    RequestValidationProblem
 }
@@ -1481,9 +1594,15 @@ type GetDaylightAlarmConfigurationUnprocessableEntityType string
 
 // Possible values for GetDaylightAlarmConfigurationUnprocessableEntityType.
 const (
-	ConfigurationInvalidProblemGetDaylightAlarmConfigurationUnprocessableEntity GetDaylightAlarmConfigurationUnprocessableEntityType = "configuration_invalid"
-	RequestValidationProblemGetDaylightAlarmConfigurationUnprocessableEntity    GetDaylightAlarmConfigurationUnprocessableEntityType = "request_validation_error"
+	SceneRoomMismatchProblemGetDaylightAlarmConfigurationUnprocessableEntity    GetDaylightAlarmConfigurationUnprocessableEntityType = "urn:huerise:problem/scene_room_mismatch"
+	ConfigurationInvalidProblemGetDaylightAlarmConfigurationUnprocessableEntity GetDaylightAlarmConfigurationUnprocessableEntityType = "urn:huerise:problem/configuration_invalid"
+	RequestValidationProblemGetDaylightAlarmConfigurationUnprocessableEntity    GetDaylightAlarmConfigurationUnprocessableEntityType = "urn:huerise:problem/request_validation_error"
 )
+
+// IsSceneRoomMismatchProblem reports whether GetDaylightAlarmConfigurationUnprocessableEntity is SceneRoomMismatchProblem.
+func (s GetDaylightAlarmConfigurationUnprocessableEntity) IsSceneRoomMismatchProblem() bool {
+	return s.Type == SceneRoomMismatchProblemGetDaylightAlarmConfigurationUnprocessableEntity
+}
 
 // IsConfigurationInvalidProblem reports whether GetDaylightAlarmConfigurationUnprocessableEntity is ConfigurationInvalidProblem.
 func (s GetDaylightAlarmConfigurationUnprocessableEntity) IsConfigurationInvalidProblem() bool {
@@ -1493,6 +1612,27 @@ func (s GetDaylightAlarmConfigurationUnprocessableEntity) IsConfigurationInvalid
 // IsRequestValidationProblem reports whether GetDaylightAlarmConfigurationUnprocessableEntity is RequestValidationProblem.
 func (s GetDaylightAlarmConfigurationUnprocessableEntity) IsRequestValidationProblem() bool {
 	return s.Type == RequestValidationProblemGetDaylightAlarmConfigurationUnprocessableEntity
+}
+
+// SetSceneRoomMismatchProblem sets GetDaylightAlarmConfigurationUnprocessableEntity to SceneRoomMismatchProblem.
+func (s *GetDaylightAlarmConfigurationUnprocessableEntity) SetSceneRoomMismatchProblem(v SceneRoomMismatchProblem) {
+	s.Type = SceneRoomMismatchProblemGetDaylightAlarmConfigurationUnprocessableEntity
+	s.SceneRoomMismatchProblem = v
+}
+
+// GetSceneRoomMismatchProblem returns SceneRoomMismatchProblem and true boolean if GetDaylightAlarmConfigurationUnprocessableEntity is SceneRoomMismatchProblem.
+func (s GetDaylightAlarmConfigurationUnprocessableEntity) GetSceneRoomMismatchProblem() (v SceneRoomMismatchProblem, ok bool) {
+	if !s.IsSceneRoomMismatchProblem() {
+		return v, false
+	}
+	return s.SceneRoomMismatchProblem, true
+}
+
+// NewSceneRoomMismatchProblemGetDaylightAlarmConfigurationUnprocessableEntity returns new GetDaylightAlarmConfigurationUnprocessableEntity from SceneRoomMismatchProblem.
+func NewSceneRoomMismatchProblemGetDaylightAlarmConfigurationUnprocessableEntity(v SceneRoomMismatchProblem) GetDaylightAlarmConfigurationUnprocessableEntity {
+	var s GetDaylightAlarmConfigurationUnprocessableEntity
+	s.SetSceneRoomMismatchProblem(v)
+	return s
 }
 
 // SetConfigurationInvalidProblem sets GetDaylightAlarmConfigurationUnprocessableEntity to ConfigurationInvalidProblem.
@@ -1743,13 +1883,16 @@ func (s *HueUnavailableProblem) SetAdditionalProps(val HueUnavailableProblemAddi
 	s.AdditionalProps = val
 }
 
+func (*HueUnavailableProblem) applyProfilesRes()                 {}
 func (*HueUnavailableProblem) doctorRes()                        {}
+func (*HueUnavailableProblem) getDaylightAlarmConfigurationRes() {}
 func (*HueUnavailableProblem) listHueBridgesRes()                {}
 func (*HueUnavailableProblem) listRoomsRes()                     {}
 func (*HueUnavailableProblem) registerHueBridgeRes()             {}
 func (*HueUnavailableProblem) selectHueBridgeRes()               {}
 func (*HueUnavailableProblem) setDaylightAlarmConfigurationRes() {}
 func (*HueUnavailableProblem) startDaylightAlarmRes()            {}
+func (*HueUnavailableProblem) validateProfilesRes()              {}
 
 type HueUnavailableProblemAdditional map[string]jx.Raw
 
@@ -1925,7 +2068,9 @@ func (s *InternalServerProblem) SetAdditionalProps(val InternalServerProblemAddi
 	s.AdditionalProps = val
 }
 
+func (*InternalServerProblem) applyProfilesRes()                 {}
 func (*InternalServerProblem) doctorRes()                        {}
+func (*InternalServerProblem) getAlarmRunRes()                   {}
 func (*InternalServerProblem) getDaylightAlarmConfigurationRes() {}
 func (*InternalServerProblem) getHealthRes()                     {}
 func (*InternalServerProblem) getHueBridgeRes()                  {}
@@ -1937,6 +2082,7 @@ func (*InternalServerProblem) selectHueBridgeRes()               {}
 func (*InternalServerProblem) setDaylightAlarmConfigurationRes() {}
 func (*InternalServerProblem) startDaylightAlarmRes()            {}
 func (*InternalServerProblem) stopDaylightAlarmRes()             {}
+func (*InternalServerProblem) validateProfilesRes()              {}
 
 type InternalServerProblemAdditional map[string]jx.Raw
 
@@ -3385,6 +3531,69 @@ func (o OptNilAfterAlarmConfigurationResponse) Or(d AfterAlarmConfigurationRespo
 	return d
 }
 
+// NewOptNilInt returns new OptNilInt with value set to v.
+func NewOptNilInt(v int) OptNilInt {
+	return OptNilInt{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilInt is optional nullable int.
+type OptNilInt struct {
+	Value int
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilInt was set.
+func (o OptNilInt) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilInt) Reset() {
+	var v int
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilInt) SetTo(v int) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilInt) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilInt) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v int
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilInt) Get() (v int, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilInt) Or(d int) int {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptNilStartRequest returns new OptNilStartRequest with value set to v.
 func NewOptNilStartRequest(v StartRequest) OptNilStartRequest {
 	return OptNilStartRequest{
@@ -3442,6 +3651,132 @@ func (o OptNilStartRequest) Get() (v StartRequest, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptNilStartRequest) Or(d StartRequest) StartRequest {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptNilString returns new OptNilString with value set to v.
+func NewOptNilString(v string) OptNilString {
+	return OptNilString{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilString is optional nullable string.
+type OptNilString struct {
+	Value string
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilString was set.
+func (o OptNilString) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilString) Reset() {
+	var v string
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilString) SetTo(v string) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilString) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilString) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v string
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilString) Get() (v string, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilString) Or(d string) string {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptNilUUID returns new OptNilUUID with value set to v.
+func NewOptNilUUID(v uuid.UUID) OptNilUUID {
+	return OptNilUUID{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptNilUUID is optional nullable uuid.UUID.
+type OptNilUUID struct {
+	Value uuid.UUID
+	Set   bool
+	Null  bool
+}
+
+// IsSet returns true if OptNilUUID was set.
+func (o OptNilUUID) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptNilUUID) Reset() {
+	var v uuid.UUID
+	o.Value = v
+	o.Set = false
+	o.Null = false
+}
+
+// SetTo sets value to v.
+func (o *OptNilUUID) SetTo(v uuid.UUID) {
+	o.Set = true
+	o.Null = false
+	o.Value = v
+}
+
+// IsNull returns true if value is Null.
+func (o OptNilUUID) IsNull() bool { return o.Null }
+
+// SetToNull sets value to null.
+func (o *OptNilUUID) SetToNull() {
+	o.Set = true
+	o.Null = true
+	var v uuid.UUID
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptNilUUID) Get() (v uuid.UUID, ok bool) {
+	if o.Null {
+		return v, false
+	}
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptNilUUID) Or(d uuid.UUID) uuid.UUID {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -3539,6 +3874,39 @@ func (o OptString) Or(d string) string {
 	}
 	return d
 }
+
+// Ref: #/components/schemas/ProfileInput
+type ProfileInput struct {
+	Contents string `json:"contents"`
+}
+
+// GetContents returns the value of Contents.
+func (s *ProfileInput) GetContents() string {
+	return s.Contents
+}
+
+// SetContents sets the value of Contents.
+func (s *ProfileInput) SetContents(val string) {
+	s.Contents = val
+}
+
+// Ref: #/components/schemas/ProfileRevision
+type ProfileRevision struct {
+	Revision string `json:"revision"`
+}
+
+// GetRevision returns the value of Revision.
+func (s *ProfileRevision) GetRevision() string {
+	return s.Revision
+}
+
+// SetRevision sets the value of Revision.
+func (s *ProfileRevision) SetRevision(val string) {
+	s.Revision = val
+}
+
+func (*ProfileRevision) applyProfilesRes()    {}
+func (*ProfileRevision) validateProfilesRes() {}
 
 // RegisterHueBridgeConflict represents sum type.
 type RegisterHueBridgeConflict struct {
@@ -3709,6 +4077,180 @@ func NewRequestValidationProblemRegisterHueBridgeUnprocessableEntity(v RequestVa
 func (*RegisterHueBridgeUnprocessableEntity) registerHueBridgeRes() {}
 
 // RFC 9457 Problem Details with a stable application code.
+// Ref: #/components/schemas/RequestIdConflictProblem
+type RequestIdConflictProblem struct {
+	Type            RequestIdConflictProblemType   `json:"type"`
+	Title           string                         `json:"title"`
+	Status          RequestIdConflictProblemStatus `json:"status"`
+	Code            RequestIdConflictProblemCode   `json:"code"`
+	Detail          OptString                      `json:"detail"`
+	Instance        OptString                      `json:"instance"`
+	AdditionalProps RequestIdConflictProblemAdditional
+}
+
+// GetType returns the value of Type.
+func (s *RequestIdConflictProblem) GetType() RequestIdConflictProblemType {
+	return s.Type
+}
+
+// GetTitle returns the value of Title.
+func (s *RequestIdConflictProblem) GetTitle() string {
+	return s.Title
+}
+
+// GetStatus returns the value of Status.
+func (s *RequestIdConflictProblem) GetStatus() RequestIdConflictProblemStatus {
+	return s.Status
+}
+
+// GetCode returns the value of Code.
+func (s *RequestIdConflictProblem) GetCode() RequestIdConflictProblemCode {
+	return s.Code
+}
+
+// GetDetail returns the value of Detail.
+func (s *RequestIdConflictProblem) GetDetail() OptString {
+	return s.Detail
+}
+
+// GetInstance returns the value of Instance.
+func (s *RequestIdConflictProblem) GetInstance() OptString {
+	return s.Instance
+}
+
+// GetAdditionalProps returns the value of AdditionalProps.
+func (s *RequestIdConflictProblem) GetAdditionalProps() RequestIdConflictProblemAdditional {
+	return s.AdditionalProps
+}
+
+// SetType sets the value of Type.
+func (s *RequestIdConflictProblem) SetType(val RequestIdConflictProblemType) {
+	s.Type = val
+}
+
+// SetTitle sets the value of Title.
+func (s *RequestIdConflictProblem) SetTitle(val string) {
+	s.Title = val
+}
+
+// SetStatus sets the value of Status.
+func (s *RequestIdConflictProblem) SetStatus(val RequestIdConflictProblemStatus) {
+	s.Status = val
+}
+
+// SetCode sets the value of Code.
+func (s *RequestIdConflictProblem) SetCode(val RequestIdConflictProblemCode) {
+	s.Code = val
+}
+
+// SetDetail sets the value of Detail.
+func (s *RequestIdConflictProblem) SetDetail(val OptString) {
+	s.Detail = val
+}
+
+// SetInstance sets the value of Instance.
+func (s *RequestIdConflictProblem) SetInstance(val OptString) {
+	s.Instance = val
+}
+
+// SetAdditionalProps sets the value of AdditionalProps.
+func (s *RequestIdConflictProblem) SetAdditionalProps(val RequestIdConflictProblemAdditional) {
+	s.AdditionalProps = val
+}
+
+type RequestIdConflictProblemAdditional map[string]jx.Raw
+
+func (s *RequestIdConflictProblemAdditional) init() RequestIdConflictProblemAdditional {
+	m := *s
+	if m == nil {
+		m = map[string]jx.Raw{}
+		*s = m
+	}
+	return m
+}
+
+type RequestIdConflictProblemCode string
+
+const (
+	RequestIdConflictProblemCodeRequestIDConflict RequestIdConflictProblemCode = "request_id_conflict"
+)
+
+// AllValues returns all RequestIdConflictProblemCode values.
+func (RequestIdConflictProblemCode) AllValues() []RequestIdConflictProblemCode {
+	return []RequestIdConflictProblemCode{
+		RequestIdConflictProblemCodeRequestIDConflict,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s RequestIdConflictProblemCode) MarshalText() ([]byte, error) {
+	switch s {
+	case RequestIdConflictProblemCodeRequestIDConflict:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *RequestIdConflictProblemCode) UnmarshalText(data []byte) error {
+	switch RequestIdConflictProblemCode(data) {
+	case RequestIdConflictProblemCodeRequestIDConflict:
+		*s = RequestIdConflictProblemCodeRequestIDConflict
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+type RequestIdConflictProblemStatus int
+
+const (
+	RequestIdConflictProblemStatus409 RequestIdConflictProblemStatus = 409
+)
+
+// AllValues returns all RequestIdConflictProblemStatus values.
+func (RequestIdConflictProblemStatus) AllValues() []RequestIdConflictProblemStatus {
+	return []RequestIdConflictProblemStatus{
+		RequestIdConflictProblemStatus409,
+	}
+}
+
+type RequestIdConflictProblemType string
+
+const (
+	RequestIdConflictProblemTypeUrnHueriseProblemRequestIDConflict RequestIdConflictProblemType = "urn:huerise:problem/request_id_conflict"
+)
+
+// AllValues returns all RequestIdConflictProblemType values.
+func (RequestIdConflictProblemType) AllValues() []RequestIdConflictProblemType {
+	return []RequestIdConflictProblemType{
+		RequestIdConflictProblemTypeUrnHueriseProblemRequestIDConflict,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s RequestIdConflictProblemType) MarshalText() ([]byte, error) {
+	switch s {
+	case RequestIdConflictProblemTypeUrnHueriseProblemRequestIDConflict:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *RequestIdConflictProblemType) UnmarshalText(data []byte) error {
+	switch RequestIdConflictProblemType(data) {
+	case RequestIdConflictProblemTypeUrnHueriseProblemRequestIDConflict:
+		*s = RequestIdConflictProblemTypeUrnHueriseProblemRequestIDConflict
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// RFC 9457 Problem Details with a stable application code.
 // Ref: #/components/schemas/RequestValidationProblem
 type RequestValidationProblem struct {
 	Type            RequestValidationProblemType         `json:"type"`
@@ -3800,6 +4342,8 @@ func (s *RequestValidationProblem) SetErrors(val []RequestValidationProblemError
 func (s *RequestValidationProblem) SetAdditionalProps(val RequestValidationProblemAdditional) {
 	s.AdditionalProps = val
 }
+
+func (*RequestValidationProblem) getAlarmRunRes() {}
 
 type RequestValidationProblemAdditional map[string]jx.Raw
 
@@ -4044,6 +4588,284 @@ func (s *RoomResponse) SetScenes(val []SceneResponse) {
 }
 
 // RFC 9457 Problem Details with a stable application code.
+// Ref: #/components/schemas/RunNotFoundProblem
+type RunNotFoundProblem struct {
+	Type            RunNotFoundProblemType   `json:"type"`
+	Title           string                   `json:"title"`
+	Status          RunNotFoundProblemStatus `json:"status"`
+	Code            RunNotFoundProblemCode   `json:"code"`
+	Detail          OptString                `json:"detail"`
+	Instance        OptString                `json:"instance"`
+	AdditionalProps RunNotFoundProblemAdditional
+}
+
+// GetType returns the value of Type.
+func (s *RunNotFoundProblem) GetType() RunNotFoundProblemType {
+	return s.Type
+}
+
+// GetTitle returns the value of Title.
+func (s *RunNotFoundProblem) GetTitle() string {
+	return s.Title
+}
+
+// GetStatus returns the value of Status.
+func (s *RunNotFoundProblem) GetStatus() RunNotFoundProblemStatus {
+	return s.Status
+}
+
+// GetCode returns the value of Code.
+func (s *RunNotFoundProblem) GetCode() RunNotFoundProblemCode {
+	return s.Code
+}
+
+// GetDetail returns the value of Detail.
+func (s *RunNotFoundProblem) GetDetail() OptString {
+	return s.Detail
+}
+
+// GetInstance returns the value of Instance.
+func (s *RunNotFoundProblem) GetInstance() OptString {
+	return s.Instance
+}
+
+// GetAdditionalProps returns the value of AdditionalProps.
+func (s *RunNotFoundProblem) GetAdditionalProps() RunNotFoundProblemAdditional {
+	return s.AdditionalProps
+}
+
+// SetType sets the value of Type.
+func (s *RunNotFoundProblem) SetType(val RunNotFoundProblemType) {
+	s.Type = val
+}
+
+// SetTitle sets the value of Title.
+func (s *RunNotFoundProblem) SetTitle(val string) {
+	s.Title = val
+}
+
+// SetStatus sets the value of Status.
+func (s *RunNotFoundProblem) SetStatus(val RunNotFoundProblemStatus) {
+	s.Status = val
+}
+
+// SetCode sets the value of Code.
+func (s *RunNotFoundProblem) SetCode(val RunNotFoundProblemCode) {
+	s.Code = val
+}
+
+// SetDetail sets the value of Detail.
+func (s *RunNotFoundProblem) SetDetail(val OptString) {
+	s.Detail = val
+}
+
+// SetInstance sets the value of Instance.
+func (s *RunNotFoundProblem) SetInstance(val OptString) {
+	s.Instance = val
+}
+
+// SetAdditionalProps sets the value of AdditionalProps.
+func (s *RunNotFoundProblem) SetAdditionalProps(val RunNotFoundProblemAdditional) {
+	s.AdditionalProps = val
+}
+
+func (*RunNotFoundProblem) getAlarmRunRes() {}
+
+type RunNotFoundProblemAdditional map[string]jx.Raw
+
+func (s *RunNotFoundProblemAdditional) init() RunNotFoundProblemAdditional {
+	m := *s
+	if m == nil {
+		m = map[string]jx.Raw{}
+		*s = m
+	}
+	return m
+}
+
+type RunNotFoundProblemCode string
+
+const (
+	RunNotFoundProblemCodeRunNotFound RunNotFoundProblemCode = "run_not_found"
+)
+
+// AllValues returns all RunNotFoundProblemCode values.
+func (RunNotFoundProblemCode) AllValues() []RunNotFoundProblemCode {
+	return []RunNotFoundProblemCode{
+		RunNotFoundProblemCodeRunNotFound,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s RunNotFoundProblemCode) MarshalText() ([]byte, error) {
+	switch s {
+	case RunNotFoundProblemCodeRunNotFound:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *RunNotFoundProblemCode) UnmarshalText(data []byte) error {
+	switch RunNotFoundProblemCode(data) {
+	case RunNotFoundProblemCodeRunNotFound:
+		*s = RunNotFoundProblemCodeRunNotFound
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+type RunNotFoundProblemStatus int
+
+const (
+	RunNotFoundProblemStatus404 RunNotFoundProblemStatus = 404
+)
+
+// AllValues returns all RunNotFoundProblemStatus values.
+func (RunNotFoundProblemStatus) AllValues() []RunNotFoundProblemStatus {
+	return []RunNotFoundProblemStatus{
+		RunNotFoundProblemStatus404,
+	}
+}
+
+type RunNotFoundProblemType string
+
+const (
+	RunNotFoundProblemTypeUrnHueriseProblemRunNotFound RunNotFoundProblemType = "urn:huerise:problem/run_not_found"
+)
+
+// AllValues returns all RunNotFoundProblemType values.
+func (RunNotFoundProblemType) AllValues() []RunNotFoundProblemType {
+	return []RunNotFoundProblemType{
+		RunNotFoundProblemTypeUrnHueriseProblemRunNotFound,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s RunNotFoundProblemType) MarshalText() ([]byte, error) {
+	switch s {
+	case RunNotFoundProblemTypeUrnHueriseProblemRunNotFound:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *RunNotFoundProblemType) UnmarshalText(data []byte) error {
+	switch RunNotFoundProblemType(data) {
+	case RunNotFoundProblemTypeUrnHueriseProblemRunNotFound:
+		*s = RunNotFoundProblemTypeUrnHueriseProblemRunNotFound
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// Ref: #/components/schemas/RunResponse
+type RunResponse struct {
+	RunID           uuid.UUID `json:"run_id"`
+	DurationSeconds int       `json:"duration_seconds"`
+	State           RunState  `json:"state"`
+}
+
+// GetRunID returns the value of RunID.
+func (s *RunResponse) GetRunID() uuid.UUID {
+	return s.RunID
+}
+
+// GetDurationSeconds returns the value of DurationSeconds.
+func (s *RunResponse) GetDurationSeconds() int {
+	return s.DurationSeconds
+}
+
+// GetState returns the value of State.
+func (s *RunResponse) GetState() RunState {
+	return s.State
+}
+
+// SetRunID sets the value of RunID.
+func (s *RunResponse) SetRunID(val uuid.UUID) {
+	s.RunID = val
+}
+
+// SetDurationSeconds sets the value of DurationSeconds.
+func (s *RunResponse) SetDurationSeconds(val int) {
+	s.DurationSeconds = val
+}
+
+// SetState sets the value of State.
+func (s *RunResponse) SetState(val RunState) {
+	s.State = val
+}
+
+func (*RunResponse) getAlarmRunRes() {}
+
+// Ref: #/components/schemas/RunState
+type RunState string
+
+const (
+	RunStateRunning    RunState = "running"
+	RunStateCompleted  RunState = "completed"
+	RunStateStopped    RunState = "stopped"
+	RunStateOverridden RunState = "overridden"
+	RunStateFailed     RunState = "failed"
+)
+
+// AllValues returns all RunState values.
+func (RunState) AllValues() []RunState {
+	return []RunState{
+		RunStateRunning,
+		RunStateCompleted,
+		RunStateStopped,
+		RunStateOverridden,
+		RunStateFailed,
+	}
+}
+
+// MarshalText implements encoding.TextMarshaler.
+func (s RunState) MarshalText() ([]byte, error) {
+	switch s {
+	case RunStateRunning:
+		return []byte(s), nil
+	case RunStateCompleted:
+		return []byte(s), nil
+	case RunStateStopped:
+		return []byte(s), nil
+	case RunStateOverridden:
+		return []byte(s), nil
+	case RunStateFailed:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
+	}
+}
+
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *RunState) UnmarshalText(data []byte) error {
+	switch RunState(data) {
+	case RunStateRunning:
+		*s = RunStateRunning
+		return nil
+	case RunStateCompleted:
+		*s = RunStateCompleted
+		return nil
+	case RunStateStopped:
+		*s = RunStateStopped
+		return nil
+	case RunStateOverridden:
+		*s = RunStateOverridden
+		return nil
+	case RunStateFailed:
+		*s = RunStateFailed
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
+	}
+}
+
+// RFC 9457 Problem Details with a stable application code.
 // Ref: #/components/schemas/SceneNotFoundProblem
 type SceneNotFoundProblem struct {
 	Type            SceneNotFoundProblemType   `json:"type"`
@@ -4125,9 +4947,12 @@ func (s *SceneNotFoundProblem) SetAdditionalProps(val SceneNotFoundProblemAdditi
 	s.AdditionalProps = val
 }
 
+func (*SceneNotFoundProblem) applyProfilesRes()                 {}
 func (*SceneNotFoundProblem) doctorRes()                        {}
+func (*SceneNotFoundProblem) getDaylightAlarmConfigurationRes() {}
 func (*SceneNotFoundProblem) setDaylightAlarmConfigurationRes() {}
 func (*SceneNotFoundProblem) startDaylightAlarmRes()            {}
+func (*SceneNotFoundProblem) validateProfilesRes()              {}
 
 type SceneNotFoundProblemAdditional map[string]jx.Raw
 
@@ -4603,6 +5428,7 @@ func (*SetDaylightAlarmConfigurationUnprocessableEntity) setDaylightAlarmConfigu
 // StartDaylightAlarmConflict represents sum type.
 type StartDaylightAlarmConflict struct {
 	Type                       StartDaylightAlarmConflictType // switch on this field
+	RequestIdConflictProblem   RequestIdConflictProblem
 	AlarmAlreadyRunningProblem AlarmAlreadyRunningProblem
 	LightingOverriddenProblem  LightingOverriddenProblem
 }
@@ -4612,9 +5438,15 @@ type StartDaylightAlarmConflictType string
 
 // Possible values for StartDaylightAlarmConflictType.
 const (
+	RequestIdConflictProblemStartDaylightAlarmConflict   StartDaylightAlarmConflictType = "urn:huerise:problem/request_id_conflict"
 	AlarmAlreadyRunningProblemStartDaylightAlarmConflict StartDaylightAlarmConflictType = "urn:huerise:problem/alarm_already_running"
 	LightingOverriddenProblemStartDaylightAlarmConflict  StartDaylightAlarmConflictType = "urn:huerise:problem/lighting_overridden"
 )
+
+// IsRequestIdConflictProblem reports whether StartDaylightAlarmConflict is RequestIdConflictProblem.
+func (s StartDaylightAlarmConflict) IsRequestIdConflictProblem() bool {
+	return s.Type == RequestIdConflictProblemStartDaylightAlarmConflict
+}
 
 // IsAlarmAlreadyRunningProblem reports whether StartDaylightAlarmConflict is AlarmAlreadyRunningProblem.
 func (s StartDaylightAlarmConflict) IsAlarmAlreadyRunningProblem() bool {
@@ -4624,6 +5456,27 @@ func (s StartDaylightAlarmConflict) IsAlarmAlreadyRunningProblem() bool {
 // IsLightingOverriddenProblem reports whether StartDaylightAlarmConflict is LightingOverriddenProblem.
 func (s StartDaylightAlarmConflict) IsLightingOverriddenProblem() bool {
 	return s.Type == LightingOverriddenProblemStartDaylightAlarmConflict
+}
+
+// SetRequestIdConflictProblem sets StartDaylightAlarmConflict to RequestIdConflictProblem.
+func (s *StartDaylightAlarmConflict) SetRequestIdConflictProblem(v RequestIdConflictProblem) {
+	s.Type = RequestIdConflictProblemStartDaylightAlarmConflict
+	s.RequestIdConflictProblem = v
+}
+
+// GetRequestIdConflictProblem returns RequestIdConflictProblem and true boolean if StartDaylightAlarmConflict is RequestIdConflictProblem.
+func (s StartDaylightAlarmConflict) GetRequestIdConflictProblem() (v RequestIdConflictProblem, ok bool) {
+	if !s.IsRequestIdConflictProblem() {
+		return v, false
+	}
+	return s.RequestIdConflictProblem, true
+}
+
+// NewRequestIdConflictProblemStartDaylightAlarmConflict returns new StartDaylightAlarmConflict from RequestIdConflictProblem.
+func NewRequestIdConflictProblemStartDaylightAlarmConflict(v RequestIdConflictProblem) StartDaylightAlarmConflict {
+	var s StartDaylightAlarmConflict
+	s.SetRequestIdConflictProblem(v)
+	return s
 }
 
 // SetAlarmAlreadyRunningProblem sets StartDaylightAlarmConflict to AlarmAlreadyRunningProblem.
@@ -4673,6 +5526,7 @@ func (*StartDaylightAlarmConflict) startDaylightAlarmRes() {}
 // StartDaylightAlarmUnprocessableEntity represents sum type.
 type StartDaylightAlarmUnprocessableEntity struct {
 	Type                        StartDaylightAlarmUnprocessableEntityType // switch on this field
+	SceneRoomMismatchProblem    SceneRoomMismatchProblem
 	ConfigurationInvalidProblem ConfigurationInvalidProblem
 	RequestValidationProblem    RequestValidationProblem
 }
@@ -4682,9 +5536,15 @@ type StartDaylightAlarmUnprocessableEntityType string
 
 // Possible values for StartDaylightAlarmUnprocessableEntityType.
 const (
-	ConfigurationInvalidProblemStartDaylightAlarmUnprocessableEntity StartDaylightAlarmUnprocessableEntityType = "configuration_invalid"
-	RequestValidationProblemStartDaylightAlarmUnprocessableEntity    StartDaylightAlarmUnprocessableEntityType = "request_validation_error"
+	SceneRoomMismatchProblemStartDaylightAlarmUnprocessableEntity    StartDaylightAlarmUnprocessableEntityType = "urn:huerise:problem/scene_room_mismatch"
+	ConfigurationInvalidProblemStartDaylightAlarmUnprocessableEntity StartDaylightAlarmUnprocessableEntityType = "urn:huerise:problem/configuration_invalid"
+	RequestValidationProblemStartDaylightAlarmUnprocessableEntity    StartDaylightAlarmUnprocessableEntityType = "urn:huerise:problem/request_validation_error"
 )
+
+// IsSceneRoomMismatchProblem reports whether StartDaylightAlarmUnprocessableEntity is SceneRoomMismatchProblem.
+func (s StartDaylightAlarmUnprocessableEntity) IsSceneRoomMismatchProblem() bool {
+	return s.Type == SceneRoomMismatchProblemStartDaylightAlarmUnprocessableEntity
+}
 
 // IsConfigurationInvalidProblem reports whether StartDaylightAlarmUnprocessableEntity is ConfigurationInvalidProblem.
 func (s StartDaylightAlarmUnprocessableEntity) IsConfigurationInvalidProblem() bool {
@@ -4694,6 +5554,27 @@ func (s StartDaylightAlarmUnprocessableEntity) IsConfigurationInvalidProblem() b
 // IsRequestValidationProblem reports whether StartDaylightAlarmUnprocessableEntity is RequestValidationProblem.
 func (s StartDaylightAlarmUnprocessableEntity) IsRequestValidationProblem() bool {
 	return s.Type == RequestValidationProblemStartDaylightAlarmUnprocessableEntity
+}
+
+// SetSceneRoomMismatchProblem sets StartDaylightAlarmUnprocessableEntity to SceneRoomMismatchProblem.
+func (s *StartDaylightAlarmUnprocessableEntity) SetSceneRoomMismatchProblem(v SceneRoomMismatchProblem) {
+	s.Type = SceneRoomMismatchProblemStartDaylightAlarmUnprocessableEntity
+	s.SceneRoomMismatchProblem = v
+}
+
+// GetSceneRoomMismatchProblem returns SceneRoomMismatchProblem and true boolean if StartDaylightAlarmUnprocessableEntity is SceneRoomMismatchProblem.
+func (s StartDaylightAlarmUnprocessableEntity) GetSceneRoomMismatchProblem() (v SceneRoomMismatchProblem, ok bool) {
+	if !s.IsSceneRoomMismatchProblem() {
+		return v, false
+	}
+	return s.SceneRoomMismatchProblem, true
+}
+
+// NewSceneRoomMismatchProblemStartDaylightAlarmUnprocessableEntity returns new StartDaylightAlarmUnprocessableEntity from SceneRoomMismatchProblem.
+func NewSceneRoomMismatchProblemStartDaylightAlarmUnprocessableEntity(v SceneRoomMismatchProblem) StartDaylightAlarmUnprocessableEntity {
+	var s StartDaylightAlarmUnprocessableEntity
+	s.SetSceneRoomMismatchProblem(v)
+	return s
 }
 
 // SetConfigurationInvalidProblem sets StartDaylightAlarmUnprocessableEntity to ConfigurationInvalidProblem.
@@ -4742,20 +5623,140 @@ func (*StartDaylightAlarmUnprocessableEntity) startDaylightAlarmRes() {}
 
 // Ref: #/components/schemas/StartRequest
 type StartRequest struct {
-	DurationSeconds int `json:"duration_seconds"`
+	DurationSeconds OptNilInt    `json:"duration_seconds"`
+	Profile         OptNilString `json:"profile"`
+	RequestID       OptNilUUID   `json:"request_id"`
 }
 
 // GetDurationSeconds returns the value of DurationSeconds.
-func (s *StartRequest) GetDurationSeconds() int {
+func (s *StartRequest) GetDurationSeconds() OptNilInt {
 	return s.DurationSeconds
 }
 
+// GetProfile returns the value of Profile.
+func (s *StartRequest) GetProfile() OptNilString {
+	return s.Profile
+}
+
+// GetRequestID returns the value of RequestID.
+func (s *StartRequest) GetRequestID() OptNilUUID {
+	return s.RequestID
+}
+
 // SetDurationSeconds sets the value of DurationSeconds.
-func (s *StartRequest) SetDurationSeconds(val int) {
+func (s *StartRequest) SetDurationSeconds(val OptNilInt) {
 	s.DurationSeconds = val
+}
+
+// SetProfile sets the value of Profile.
+func (s *StartRequest) SetProfile(val OptNilString) {
+	s.Profile = val
+}
+
+// SetRequestID sets the value of RequestID.
+func (s *StartRequest) SetRequestID(val OptNilUUID) {
+	s.RequestID = val
 }
 
 // StopDaylightAlarmNoContent is response for StopDaylightAlarm operation.
 type StopDaylightAlarmNoContent struct{}
 
 func (*StopDaylightAlarmNoContent) stopDaylightAlarmRes() {}
+
+// ValidateProfilesUnprocessableEntity represents sum type.
+type ValidateProfilesUnprocessableEntity struct {
+	Type                        ValidateProfilesUnprocessableEntityType // switch on this field
+	SceneRoomMismatchProblem    SceneRoomMismatchProblem
+	ConfigurationInvalidProblem ConfigurationInvalidProblem
+	RequestValidationProblem    RequestValidationProblem
+}
+
+// ValidateProfilesUnprocessableEntityType is oneOf type of ValidateProfilesUnprocessableEntity.
+type ValidateProfilesUnprocessableEntityType string
+
+// Possible values for ValidateProfilesUnprocessableEntityType.
+const (
+	SceneRoomMismatchProblemValidateProfilesUnprocessableEntity    ValidateProfilesUnprocessableEntityType = "urn:huerise:problem/scene_room_mismatch"
+	ConfigurationInvalidProblemValidateProfilesUnprocessableEntity ValidateProfilesUnprocessableEntityType = "urn:huerise:problem/configuration_invalid"
+	RequestValidationProblemValidateProfilesUnprocessableEntity    ValidateProfilesUnprocessableEntityType = "urn:huerise:problem/request_validation_error"
+)
+
+// IsSceneRoomMismatchProblem reports whether ValidateProfilesUnprocessableEntity is SceneRoomMismatchProblem.
+func (s ValidateProfilesUnprocessableEntity) IsSceneRoomMismatchProblem() bool {
+	return s.Type == SceneRoomMismatchProblemValidateProfilesUnprocessableEntity
+}
+
+// IsConfigurationInvalidProblem reports whether ValidateProfilesUnprocessableEntity is ConfigurationInvalidProblem.
+func (s ValidateProfilesUnprocessableEntity) IsConfigurationInvalidProblem() bool {
+	return s.Type == ConfigurationInvalidProblemValidateProfilesUnprocessableEntity
+}
+
+// IsRequestValidationProblem reports whether ValidateProfilesUnprocessableEntity is RequestValidationProblem.
+func (s ValidateProfilesUnprocessableEntity) IsRequestValidationProblem() bool {
+	return s.Type == RequestValidationProblemValidateProfilesUnprocessableEntity
+}
+
+// SetSceneRoomMismatchProblem sets ValidateProfilesUnprocessableEntity to SceneRoomMismatchProblem.
+func (s *ValidateProfilesUnprocessableEntity) SetSceneRoomMismatchProblem(v SceneRoomMismatchProblem) {
+	s.Type = SceneRoomMismatchProblemValidateProfilesUnprocessableEntity
+	s.SceneRoomMismatchProblem = v
+}
+
+// GetSceneRoomMismatchProblem returns SceneRoomMismatchProblem and true boolean if ValidateProfilesUnprocessableEntity is SceneRoomMismatchProblem.
+func (s ValidateProfilesUnprocessableEntity) GetSceneRoomMismatchProblem() (v SceneRoomMismatchProblem, ok bool) {
+	if !s.IsSceneRoomMismatchProblem() {
+		return v, false
+	}
+	return s.SceneRoomMismatchProblem, true
+}
+
+// NewSceneRoomMismatchProblemValidateProfilesUnprocessableEntity returns new ValidateProfilesUnprocessableEntity from SceneRoomMismatchProblem.
+func NewSceneRoomMismatchProblemValidateProfilesUnprocessableEntity(v SceneRoomMismatchProblem) ValidateProfilesUnprocessableEntity {
+	var s ValidateProfilesUnprocessableEntity
+	s.SetSceneRoomMismatchProblem(v)
+	return s
+}
+
+// SetConfigurationInvalidProblem sets ValidateProfilesUnprocessableEntity to ConfigurationInvalidProblem.
+func (s *ValidateProfilesUnprocessableEntity) SetConfigurationInvalidProblem(v ConfigurationInvalidProblem) {
+	s.Type = ConfigurationInvalidProblemValidateProfilesUnprocessableEntity
+	s.ConfigurationInvalidProblem = v
+}
+
+// GetConfigurationInvalidProblem returns ConfigurationInvalidProblem and true boolean if ValidateProfilesUnprocessableEntity is ConfigurationInvalidProblem.
+func (s ValidateProfilesUnprocessableEntity) GetConfigurationInvalidProblem() (v ConfigurationInvalidProblem, ok bool) {
+	if !s.IsConfigurationInvalidProblem() {
+		return v, false
+	}
+	return s.ConfigurationInvalidProblem, true
+}
+
+// NewConfigurationInvalidProblemValidateProfilesUnprocessableEntity returns new ValidateProfilesUnprocessableEntity from ConfigurationInvalidProblem.
+func NewConfigurationInvalidProblemValidateProfilesUnprocessableEntity(v ConfigurationInvalidProblem) ValidateProfilesUnprocessableEntity {
+	var s ValidateProfilesUnprocessableEntity
+	s.SetConfigurationInvalidProblem(v)
+	return s
+}
+
+// SetRequestValidationProblem sets ValidateProfilesUnprocessableEntity to RequestValidationProblem.
+func (s *ValidateProfilesUnprocessableEntity) SetRequestValidationProblem(v RequestValidationProblem) {
+	s.Type = RequestValidationProblemValidateProfilesUnprocessableEntity
+	s.RequestValidationProblem = v
+}
+
+// GetRequestValidationProblem returns RequestValidationProblem and true boolean if ValidateProfilesUnprocessableEntity is RequestValidationProblem.
+func (s ValidateProfilesUnprocessableEntity) GetRequestValidationProblem() (v RequestValidationProblem, ok bool) {
+	if !s.IsRequestValidationProblem() {
+		return v, false
+	}
+	return s.RequestValidationProblem, true
+}
+
+// NewRequestValidationProblemValidateProfilesUnprocessableEntity returns new ValidateProfilesUnprocessableEntity from RequestValidationProblem.
+func NewRequestValidationProblemValidateProfilesUnprocessableEntity(v RequestValidationProblem) ValidateProfilesUnprocessableEntity {
+	var s ValidateProfilesUnprocessableEntity
+	s.SetRequestValidationProblem(v)
+	return s
+}
+
+func (*ValidateProfilesUnprocessableEntity) validateProfilesRes() {}

@@ -17,7 +17,9 @@ type SecuritySource interface {
 
 // operationRolesAPIKeyHeader is a private map storing roles per operation.
 var operationRolesAPIKeyHeader = map[string][]string{
+	ApplyProfilesOperation:                 []string{},
 	DoctorOperation:                        []string{},
+	GetAlarmRunOperation:                   []string{},
 	GetDaylightAlarmConfigurationOperation: []string{},
 	GetHueBridgeOperation:                  []string{},
 	ListHueBridgesOperation:                []string{},
@@ -27,6 +29,7 @@ var operationRolesAPIKeyHeader = map[string][]string{
 	SetDaylightAlarmConfigurationOperation: []string{},
 	StartDaylightAlarmOperation:            []string{},
 	StopDaylightAlarmOperation:             []string{},
+	ValidateProfilesOperation:              []string{},
 }
 
 // GetRolesForAPIKeyHeader returns the required roles for the given operation.

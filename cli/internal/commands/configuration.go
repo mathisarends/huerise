@@ -1,8 +1,10 @@
 package commands
 
 import (
+	"context"
 	"errors"
 	"fmt"
+	"os"
 	"slices"
 	"sort"
 
@@ -17,8 +19,10 @@ const nonInteractiveHint = "Pass room and scene explicitly: huerise configuratio
 var errCancelled = errors.New("cancelled")
 
 type configurationCommand struct {
-	Show configurationShowCommand `cmd:"" default:"withargs" help:"Show the saved configuration."`
-	Set  configurationSetCommand  `cmd:"" help:"Save the alarm's room, scene, and duration."`
+	Validate profileValidateCommand   `cmd:"" help:"Check a profile YAML file against the bridge."`
+	Apply    profileApplyCommand      `cmd:"" help:"Activate a validated profile YAML file."`
+	Show     configurationShowCommand `cmd:"" default:"withargs" help:"Show the saved configuration."`
+	Set      configurationSetCommand  `cmd:"" help:"Save the alarm's room, scene, and duration."`
 }
 
 type configurationShowCommand struct{}
@@ -253,4 +257,31 @@ func writeConfiguration(runtime *Runtime, config *client.DaylightAlarmConfigurat
 		})
 	}
 	return writeRecord(runtime.stdout, fields...)
+}
+
+type profileFile struct {
+	File string `short:"f" required:"" type:"existingfile" help:"Profile YAML file."`
+}
+
+type profileValidateCommand profileFile
+type profileApplyCommand profileFile
+
+func (command profileValidateCommand) Run(runtime *Runtime) error {
+	return submitProfiles(runtime, command.File, (*client.Client).ValidateProfiles)
+}
+
+func (command profileApplyCommand) Run(runtime *Runtime) error {
+	return submitProfiles(runtime, command.File, (*client.Client).ApplyProfiles)
+}
+
+func submitProfiles[R any](runtime *Runtime, path string, invoke func(*client.Client, context.Context, *client.ProfileInput) (R, error)) error {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return err
+	}
+	result, err := send[*client.ProfileRevision](runtime, "profile configuration", invoke, &client.ProfileInput{Contents: string(data)})
+	if err != nil {
+		return err
+	}
+	return runtime.output(result, func() error { return writeLines(runtime.stdout, "Revision "+result.Revision) })
 }

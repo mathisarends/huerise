@@ -6,7 +6,9 @@ package client
 type OperationName = string
 
 const (
+	ApplyProfilesOperation                 OperationName = "ApplyProfiles"
 	DoctorOperation                        OperationName = "Doctor"
+	GetAlarmRunOperation                   OperationName = "GetAlarmRun"
 	GetDaylightAlarmConfigurationOperation OperationName = "GetDaylightAlarmConfiguration"
 	GetHealthOperation                     OperationName = "GetHealth"
 	GetHueBridgeOperation                  OperationName = "GetHueBridge"
@@ -18,4 +20,5 @@ const (
 	SetDaylightAlarmConfigurationOperation OperationName = "SetDaylightAlarmConfiguration"
 	StartDaylightAlarmOperation            OperationName = "StartDaylightAlarm"
 	StopDaylightAlarmOperation             OperationName = "StopDaylightAlarm"
+	ValidateProfilesOperation              OperationName = "ValidateProfiles"
 )

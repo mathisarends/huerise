@@ -44,7 +44,9 @@ def make_doctor(client: FakeHueClient) -> Doctor:
 
 
 async def test_checks_configuration_bridge_and_scene_without_changing_lights() -> None:
-    client = FakeHueClient([Room(ROOM_ID, "Bedroom", (Scene(SCENE_ID, "Sunrise"),))])
+    client = FakeHueClient(
+        [Room(ROOM_ID, "Bedroom", (Scene(SCENE_ID, "Sunrise", 80),))]
+    )
     doctor = make_doctor(client)
 
     report = await doctor.check()

@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/go-faster/errors"
+	"github.com/ogen-go/ogen/conv"
 	ht "github.com/ogen-go/ogen/http"
 	"github.com/ogen-go/ogen/ogenerrors"
 	"github.com/ogen-go/ogen/uri"
@@ -20,12 +21,24 @@ func trimTrailingSlashes(u *url.URL) {
 
 // Invoker invokes operations described by OpenAPI v3 specification.
 type Invoker interface {
+	// ApplyProfiles invokes applyProfiles operation.
+	//
+	// Apply Profiles.
+	//
+	// PUT /daylight-alarm/profiles
+	ApplyProfiles(ctx context.Context, request *ProfileInput) (ApplyProfilesRes, error)
 	// Doctor invokes doctor operation.
 	//
 	// Doctor.
 	//
 	// GET /doctor
 	Doctor(ctx context.Context) (DoctorRes, error)
+	// GetAlarmRun invokes getAlarmRun operation.
+	//
+	// Get Run.
+	//
+	// GET /daylight-alarm/runs/{run_id}
+	GetAlarmRun(ctx context.Context, params GetAlarmRunParams) (GetAlarmRunRes, error)
 	// GetDaylightAlarmConfiguration invokes getDaylightAlarmConfiguration operation.
 	//
 	// Get Configuration.
@@ -92,6 +105,12 @@ type Invoker interface {
 	//
 	// POST /daylight-alarm/stop
 	StopDaylightAlarm(ctx context.Context) (StopDaylightAlarmRes, error)
+	// ValidateProfiles invokes validateProfiles operation.
+	//
+	// Validate Profiles.
+	//
+	// POST /daylight-alarm/configuration/validate
+	ValidateProfiles(ctx context.Context, request *ProfileInput) (ValidateProfilesRes, error)
 }
 
 // Client implements OAS client.
@@ -133,6 +152,79 @@ func (c *Client) requestURL(ctx context.Context) *url.URL {
 		return c.serverURL
 	}
 	return u
+}
+
+// ApplyProfiles invokes applyProfiles operation.
+//
+// Apply Profiles.
+//
+// PUT /daylight-alarm/profiles
+func (c *Client) ApplyProfiles(ctx context.Context, request *ProfileInput) (ApplyProfilesRes, error) {
+	res, err := c.sendApplyProfiles(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendApplyProfiles(ctx context.Context, request *ProfileInput) (res ApplyProfilesRes, err error) {
+
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/daylight-alarm/profiles"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	r, err := ht.NewRequest(ctx, "PUT", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeApplyProfilesRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	{
+		type bitset = [1]uint8
+		var satisfied bitset
+		{
+
+			switch err := c.securityAPIKeyHeader(ctx, ApplyProfilesOperation, r); {
+			case err == nil: // if NO error
+				satisfied[0] |= 1 << 0
+			case errors.Is(err, ogenerrors.ErrSkipClientSecurity):
+				// Skip this security.
+			default:
+				return res, errors.Wrap(err, "security \"APIKeyHeader\"")
+			}
+		}
+
+		if ok := func() bool {
+		nextRequirement:
+			for _, requirement := range []bitset{
+				{0b00000001},
+			} {
+				for i, mask := range requirement {
+					if satisfied[i]&mask != mask {
+						continue nextRequirement
+					}
+				}
+				return true
+			}
+			return false
+		}(); !ok {
+			return res, ogenerrors.ErrSecurityRequirementIsNotSatisfied
+		}
+	}
+
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer body.Close()
+
+	result, err := decodeApplyProfilesResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
 }
 
 // Doctor invokes doctor operation.
@@ -198,6 +290,94 @@ func (c *Client) sendDoctor(ctx context.Context) (res DoctorRes, err error) {
 	defer body.Close()
 
 	result, err := decodeDoctorResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// GetAlarmRun invokes getAlarmRun operation.
+//
+// Get Run.
+//
+// GET /daylight-alarm/runs/{run_id}
+func (c *Client) GetAlarmRun(ctx context.Context, params GetAlarmRunParams) (GetAlarmRunRes, error) {
+	res, err := c.sendGetAlarmRun(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendGetAlarmRun(ctx context.Context, params GetAlarmRunParams) (res GetAlarmRunRes, err error) {
+
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [2]string
+	pathParts[0] = "/daylight-alarm/runs/"
+	{
+		// Encode "run_id" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "run_id",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.RunID))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	uri.AddPathParts(u, pathParts[:]...)
+
+	r, err := ht.NewRequest(ctx, "GET", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	{
+		type bitset = [1]uint8
+		var satisfied bitset
+		{
+
+			switch err := c.securityAPIKeyHeader(ctx, GetAlarmRunOperation, r); {
+			case err == nil: // if NO error
+				satisfied[0] |= 1 << 0
+			case errors.Is(err, ogenerrors.ErrSkipClientSecurity):
+				// Skip this security.
+			default:
+				return res, errors.Wrap(err, "security \"APIKeyHeader\"")
+			}
+		}
+
+		if ok := func() bool {
+		nextRequirement:
+			for _, requirement := range []bitset{
+				{0b00000001},
+			} {
+				for i, mask := range requirement {
+					if satisfied[i]&mask != mask {
+						continue nextRequirement
+					}
+				}
+				return true
+			}
+			return false
+		}(); !ok {
+			return res, ogenerrors.ErrSecurityRequirementIsNotSatisfied
+		}
+	}
+
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer body.Close()
+
+	result, err := decodeGetAlarmRunResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
@@ -911,6 +1091,79 @@ func (c *Client) sendStopDaylightAlarm(ctx context.Context) (res StopDaylightAla
 	defer body.Close()
 
 	result, err := decodeStopDaylightAlarmResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// ValidateProfiles invokes validateProfiles operation.
+//
+// Validate Profiles.
+//
+// POST /daylight-alarm/configuration/validate
+func (c *Client) ValidateProfiles(ctx context.Context, request *ProfileInput) (ValidateProfilesRes, error) {
+	res, err := c.sendValidateProfiles(ctx, request)
+	return res, err
+}
+
+func (c *Client) sendValidateProfiles(ctx context.Context, request *ProfileInput) (res ValidateProfilesRes, err error) {
+
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/daylight-alarm/configuration/validate"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeValidateProfilesRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	{
+		type bitset = [1]uint8
+		var satisfied bitset
+		{
+
+			switch err := c.securityAPIKeyHeader(ctx, ValidateProfilesOperation, r); {
+			case err == nil: // if NO error
+				satisfied[0] |= 1 << 0
+			case errors.Is(err, ogenerrors.ErrSkipClientSecurity):
+				// Skip this security.
+			default:
+				return res, errors.Wrap(err, "security \"APIKeyHeader\"")
+			}
+		}
+
+		if ok := func() bool {
+		nextRequirement:
+			for _, requirement := range []bitset{
+				{0b00000001},
+			} {
+				for i, mask := range requirement {
+					if satisfied[i]&mask != mask {
+						continue nextRequirement
+					}
+				}
+				return true
+			}
+			return false
+		}(); !ok {
+			return res, ogenerrors.ErrSecurityRequirementIsNotSatisfied
+		}
+	}
+
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	body := resp.Body
+	defer body.Close()
+
+	result, err := decodeValidateProfilesResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}

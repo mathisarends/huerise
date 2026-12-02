@@ -709,11 +709,14 @@
             }
           },
           "422": {
-            "description": "The YAML configuration is missing or invalid.",
+            "description": "Possible problems: Scene does not belong to room, Invalid configuration",
             "content": {
               "application/problem+json": {
                 "schema": {
                   "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/SceneRoomMismatchProblem"
+                    },
                     {
                       "$ref": "#/components/schemas/ConfigurationInvalidProblem"
                     },
@@ -722,12 +725,33 @@
                     }
                   ],
                   "discriminator": {
-                    "propertyName": "code",
+                    "propertyName": "type",
                     "mapping": {
-                      "configuration_invalid": "#/components/schemas/ConfigurationInvalidProblem",
-                      "request_validation_error": "#/components/schemas/RequestValidationProblem"
+                      "urn:huerise:problem/scene_room_mismatch": "#/components/schemas/SceneRoomMismatchProblem",
+                      "urn:huerise:problem/configuration_invalid": "#/components/schemas/ConfigurationInvalidProblem",
+                      "urn:huerise:problem/request_validation_error": "#/components/schemas/RequestValidationProblem"
                     }
                   }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The selected Hue scene does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SceneNotFoundProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The Hue Bridge is not configured, reachable, or authenticated.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HueUnavailableProblem"
                 }
               }
             }
@@ -912,11 +936,14 @@
             }
           },
           "409": {
-            "description": "Possible problems: Alarm already running, Lights controlled elsewhere",
+            "description": "Possible problems: Request id conflict, Alarm already running, Lights controlled elsewhere",
             "content": {
               "application/problem+json": {
                 "schema": {
                   "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/RequestIdConflictProblem"
+                    },
                     {
                       "$ref": "#/components/schemas/AlarmAlreadyRunningProblem"
                     },
@@ -927,8 +954,37 @@
                   "discriminator": {
                     "propertyName": "type",
                     "mapping": {
+                      "urn:huerise:problem/request_id_conflict": "#/components/schemas/RequestIdConflictProblem",
                       "urn:huerise:problem/alarm_already_running": "#/components/schemas/AlarmAlreadyRunningProblem",
                       "urn:huerise:problem/lighting_overridden": "#/components/schemas/LightingOverriddenProblem"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Possible problems: Scene does not belong to room, Invalid configuration",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/SceneRoomMismatchProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ConfigurationInvalidProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/RequestValidationProblem"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "type",
+                    "mapping": {
+                      "urn:huerise:problem/scene_room_mismatch": "#/components/schemas/SceneRoomMismatchProblem",
+                      "urn:huerise:problem/configuration_invalid": "#/components/schemas/ConfigurationInvalidProblem",
+                      "urn:huerise:problem/request_validation_error": "#/components/schemas/RequestValidationProblem"
                     }
                   }
                 }
@@ -945,12 +1001,173 @@
               }
             }
           },
+          "503": {
+            "description": "The Hue Bridge is not configured, reachable, or authenticated.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HueUnavailableProblem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalServerProblem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ]
+      }
+    },
+    "/daylight-alarm/runs/{run_id}": {
+      "get": {
+        "tags": [
+          "daylight-alarm"
+        ],
+        "summary": "Get Run",
+        "operationId": "getAlarmRun",
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Run Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationRequiredProblem"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Run not found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunNotFoundProblem"
+                }
+              }
+            }
+          },
           "422": {
-            "description": "The YAML configuration is missing or invalid.",
+            "description": "Request validation failed",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RequestValidationProblem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalServerProblem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/daylight-alarm/configuration/validate": {
+      "post": {
+        "tags": [
+          "daylight-alarm"
+        ],
+        "summary": "Validate Profiles",
+        "operationId": "validateProfiles",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileRevision"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationRequiredProblem"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Possible problems: Scene does not belong to room, Invalid configuration",
             "content": {
               "application/problem+json": {
                 "schema": {
                   "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/SceneRoomMismatchProblem"
+                    },
                     {
                       "$ref": "#/components/schemas/ConfigurationInvalidProblem"
                     },
@@ -959,12 +1176,134 @@
                     }
                   ],
                   "discriminator": {
-                    "propertyName": "code",
+                    "propertyName": "type",
                     "mapping": {
-                      "configuration_invalid": "#/components/schemas/ConfigurationInvalidProblem",
-                      "request_validation_error": "#/components/schemas/RequestValidationProblem"
+                      "urn:huerise:problem/scene_room_mismatch": "#/components/schemas/SceneRoomMismatchProblem",
+                      "urn:huerise:problem/configuration_invalid": "#/components/schemas/ConfigurationInvalidProblem",
+                      "urn:huerise:problem/request_validation_error": "#/components/schemas/RequestValidationProblem"
                     }
                   }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The selected Hue scene does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SceneNotFoundProblem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The Hue Bridge is not configured, reachable, or authenticated.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HueUnavailableProblem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalServerProblem"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "APIKeyHeader": []
+          }
+        ]
+      }
+    },
+    "/daylight-alarm/profiles": {
+      "put": {
+        "tags": [
+          "daylight-alarm"
+        ],
+        "summary": "Apply Profiles",
+        "operationId": "applyProfiles",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileRevision"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Authentication required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthenticationRequiredProblem"
+                }
+              }
+            },
+            "headers": {
+              "WWW-Authenticate": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Possible problems: Scene does not belong to room, Invalid configuration",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/SceneRoomMismatchProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ConfigurationInvalidProblem"
+                    },
+                    {
+                      "$ref": "#/components/schemas/RequestValidationProblem"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "type",
+                    "mapping": {
+                      "urn:huerise:problem/scene_room_mismatch": "#/components/schemas/SceneRoomMismatchProblem",
+                      "urn:huerise:problem/configuration_invalid": "#/components/schemas/ConfigurationInvalidProblem",
+                      "urn:huerise:problem/request_validation_error": "#/components/schemas/RequestValidationProblem"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The selected Hue scene does not exist.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SceneNotFoundProblem"
                 }
               }
             }
@@ -1106,11 +1445,17 @@
           "duration_seconds": {
             "type": "integer",
             "title": "Duration Seconds"
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
           }
         },
         "type": "object",
         "required": [
-          "duration_seconds"
+          "duration_seconds",
+          "run_id"
         ],
         "title": "AlarmStatusResponse"
       },
@@ -1263,6 +1608,19 @@
         ],
         "title": "DoctorResponse"
       },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
       "HealthResponse": {
         "properties": {
           "status": {
@@ -1346,6 +1704,32 @@
         ],
         "title": "OnboardingStatusResponse"
       },
+      "ProfileInput": {
+        "properties": {
+          "contents": {
+            "type": "string",
+            "title": "Contents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "contents"
+        ],
+        "title": "ProfileInput"
+      },
+      "ProfileRevision": {
+        "properties": {
+          "revision": {
+            "type": "string",
+            "title": "Revision"
+          }
+        },
+        "type": "object",
+        "required": [
+          "revision"
+        ],
+        "title": "ProfileRevision"
+      },
       "RoomResponse": {
         "properties": {
           "id": {
@@ -1372,6 +1756,39 @@
           "scenes"
         ],
         "title": "RoomResponse"
+      },
+      "RunResponse": {
+        "properties": {
+          "run_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Run Id"
+          },
+          "duration_seconds": {
+            "type": "integer",
+            "title": "Duration Seconds"
+          },
+          "state": {
+            "$ref": "#/components/schemas/RunState"
+          }
+        },
+        "type": "object",
+        "required": [
+          "run_id",
+          "duration_seconds",
+          "state"
+        ],
+        "title": "RunResponse"
+      },
+      "RunState": {
+        "type": "string",
+        "enum": [
+          "running",
+          "completed",
+          "stopped",
+          "overridden",
+          "failed"
+        ]
       },
       "SceneResponse": {
         "properties": {
@@ -1407,16 +1824,84 @@
       "StartRequest": {
         "properties": {
           "duration_seconds": {
-            "type": "integer",
-            "minimum": 1.0,
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Duration Seconds"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          }
+        },
+        "type": "object",
+        "title": "StartRequest"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
           }
         },
         "type": "object",
         "required": [
-          "duration_seconds"
+          "loc",
+          "msg",
+          "type"
         ],
-        "title": "StartRequest"
+        "title": "ValidationError"
       },
       "Problem": {
         "type": "object",
@@ -1929,6 +2414,50 @@
         "additionalProperties": true,
         "x-canon-problem": true
       },
+      "RequestIdConflictProblem": {
+        "type": "object",
+        "title": "RequestIdConflictProblem",
+        "description": "RFC 9457 Problem Details with a stable application code.",
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri-reference",
+            "enum": [
+              "urn:huerise:problem/request_id_conflict"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "enum": [
+              409
+            ]
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "request_id_conflict"
+            ]
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string",
+            "format": "uri-reference"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code"
+        ],
+        "additionalProperties": true,
+        "x-canon-problem": true
+      },
       "AlarmAlreadyRunningProblem": {
         "type": "object",
         "title": "AlarmAlreadyRunningProblem",
@@ -1998,6 +2527,50 @@
             "type": "string",
             "enum": [
               "lighting_overridden"
+            ]
+          },
+          "detail": {
+            "type": "string"
+          },
+          "instance": {
+            "type": "string",
+            "format": "uri-reference"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code"
+        ],
+        "additionalProperties": true,
+        "x-canon-problem": true
+      },
+      "RunNotFoundProblem": {
+        "type": "object",
+        "title": "RunNotFoundProblem",
+        "description": "RFC 9457 Problem Details with a stable application code.",
+        "properties": {
+          "type": {
+            "type": "string",
+            "format": "uri-reference",
+            "enum": [
+              "urn:huerise:problem/run_not_found"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "integer",
+            "enum": [
+              404
+            ]
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "run_not_found"
             ]
           },
           "detail": {
