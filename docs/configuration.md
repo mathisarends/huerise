@@ -10,8 +10,12 @@
    recalls the scene again. The bridge fades every light to the brightness and
    color stored in the scene.
 
-Huerise exits after the second call. Any other command to those lights ends
-the fade where it is, so a wall switch or the Hue app always wins.
+Huerise exits after the second call. The brightness rises linearly. Any other
+command to those lights ends the fade where it is, so a wall switch or the Hue
+app always wins.
+
+Lights the bridge cannot reach miss the fade. `huego device list` shows their
+connectivity.
 
 ## Profiles
 
@@ -27,7 +31,8 @@ profiles:
 
 - `scene` is anything `huego scene activate` accepts: a full name, a
   `<room or zone>/<name>`, or a UUID.
-- `duration` is a positive duration such as `90s`, `30m`, or `1h`.
+- `duration` is a duration such as `90s`, `30m`, or `1h`, at most `100m`:
+  the bridge rejects longer scene transitions.
 - Profile names may contain letters, digits, `-` and `_`.
 - With one profile, that profile is the default. With several, one must be
   named `default`.

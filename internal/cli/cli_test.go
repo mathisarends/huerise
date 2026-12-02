@@ -129,6 +129,7 @@ func TestStartFailuresBeforeHuego(t *testing.T) {
 		{"unknown profile", config, []string{"start", "loud"}, "not_found", exitNotFound},
 		{"invalid config", "profiles: {a: {scene: S}}", []string{"start"}, "config_invalid", exitUsage},
 		{"non-positive duration", config, []string{"start", "--duration", "0s"}, "usage", exitUsage},
+		{"duration above the bridge limit", config, []string{"start", "--duration", "2h"}, "usage", exitUsage},
 		{"bad flag", config, []string{"start", "--fast"}, "usage", exitUsage},
 	}
 	for _, c := range cases {

@@ -44,7 +44,7 @@ profiles:
 | Start another profile | `huerise start weekend` |
 | Fade faster or slower this once | `huerise start --duration 20m` |
 | See your profiles | `huerise profiles` |
-| Stop a sunrise | Touch the lights: a switch, the Hue app, or `huego room off Bedroom` |
+| Stop a sunrise | Touch the lights: a switch, the Hue app, or `huego room update Bedroom --off` |
 
 To wake up at a fixed time, schedule `huerise start`, for example with cron:
 
