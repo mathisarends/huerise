@@ -2,6 +2,7 @@ from collections.abc import AsyncIterator
 
 from dishka import Provider, Scope, provide
 from hueify import Hue, MissingCredentialsError
+from pydantic import ValidationError
 
 from huerise.env import EnvSettings
 from huerise.features.sunrise.application.ports import Bridge, Profiles
@@ -24,7 +25,7 @@ class SunriseProvider(Provider):
     async def hue(self) -> AsyncIterator[Hue | None]:
         try:
             hue = Hue()
-        except MissingCredentialsError:
+        except MissingCredentialsError, ValidationError:
             yield None
             return
         async with hue:

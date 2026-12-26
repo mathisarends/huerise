@@ -2,6 +2,7 @@ import asyncio
 from datetime import UTC, datetime, timedelta
 
 import httpx2
+import pytest
 from fastapi import FastAPI
 from fastapi_canon.integrations.database import installed_database
 from fastapi_canon.testing import running
@@ -76,10 +77,18 @@ async def test_real_job_claims_one_alarm_after_restart(
     assert len(bridge.starts) == 1
 
 
-async def test_real_app_health_and_missing_credentials(tmp_path, monkeypatch) -> None:
+@pytest.mark.parametrize(
+    "credentials", [None, ("", ""), ("192.0.2.1", "invalid-secret")]
+)
+async def test_real_app_health_and_missing_credentials(
+    tmp_path, monkeypatch, credentials, caplog
+) -> None:
     monkeypatch.chdir(tmp_path)
     for name in ("HUE_BRIDGE_IP", "HUE_APP_KEY", "HUE_CLIENT_KEY"):
         monkeypatch.delenv(name, raising=False)
+    if credentials is not None:
+        monkeypatch.setenv("HUE_BRIDGE_IP", credentials[0])
+        monkeypatch.setenv("HUE_APP_KEY", credentials[1])
     monkeypatch.setenv("HUERISE_API_KEY", "test-api-key")
     monkeypatch.setenv("HUERISE_DATABASE", str(tmp_path / "test.sqlite3"))
     app = create_app()
@@ -103,3 +112,5 @@ async def test_real_app_health_and_missing_credentials(tmp_path, monkeypatch) ->
         )
         assert result.status_code == 503
         assert result.json()["code"] == "bridge_not_configured"
+        assert "invalid-secret" not in result.text
+        assert "invalid-secret" not in caplog.text
