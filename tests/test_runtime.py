@@ -91,6 +91,12 @@ async def test_real_app_health_and_missing_credentials(tmp_path, monkeypatch) ->
         ) as client,
     ):
         assert (await client.get("/health")).json() == {"status": "ok"}
+        page = await client.get("/")
+        assert page.status_code == 200 and "test-api-key" not in page.text
+        assert "frame-ancestors 'none'" in page.headers["content-security-policy"]
+        for asset in ("app.js", "style.css", "dawn.svg", "sun.svg"):
+            assert (await client.get(f"/assets/{asset}")).status_code == 200
+        assert (await client.get("/assets/index.html")).status_code == 404
         assert (await client.get("/api/v1/scenes")).status_code == 401
         result = await client.get(
             "/api/v1/scenes", headers={"Authorization": "Bearer test-api-key"}

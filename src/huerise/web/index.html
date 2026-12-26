@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#191822" />
+    <title>Huerise · Sunrise alarms</title>
+    <link rel="icon" href="/assets/sun.svg" />
+    <link rel="stylesheet" href="/assets/style.css" />
+    <script type="module" src="/assets/app.js"></script>
+  </head>
+  <body>
+    <header class="row">
+      <div class="brand"><img src="/assets/sun.svg" alt="" width="34" height="34" />Huerise</div>
+      <div class="actions">
+        <a href="/docs">API docs</a>
+        <button id="disconnect" class="quiet" hidden>Disconnect</button>
+      </div>
+    </header>
+    <main>
+      <section id="welcome" class="panorama">
+        <div>
+          <h1>Wake up with light.</h1>
+          <p>Connect to manage your Hue sunrise alarms.</p>
+          <form id="login">
+            <label for="key">Huerise API key</label>
+            <div class="actions">
+              <input id="key" type="password" required autocomplete="off" spellcheck="false" />
+              <button type="submit" class="primary">Connect</button>
+            </div>
+            <p id="loginError" class="error" role="alert"></p>
+          </form>
+        </div>
+      </section>
+      <section id="dashboard" hidden>
+        <div class="panorama">
+          <div>
+            <p class="eyebrow" id="nextLabel">Next sunrise</p>
+            <h1 id="nextTime"></h1>
+            <p id="nextDetail"></p>
+            <button id="start" class="light">Start a sunrise now</button>
+          </div>
+        </div>
+        <div class="heading row">
+          <h2>Alarms</h2>
+          <div class="actions">
+            <button type="button" class="quiet" id="refresh">Refresh</button>
+            <button type="button" id="create" class="primary">+ New alarm</button>
+          </div>
+        </div>
+        <p id="notice" role="status"></p>
+        <div id="alarms"></div>
+        <p id="empty" hidden>Choose a scene and a wake time to schedule your first sunrise.</p>
+      </section>
+    </main>
+
+    <template id="alarm">
+      <article>
+        <div class="row">
+          <div>
+            <h3></h3>
+            <p class="days"></p>
+          </div>
+          <button type="button" class="toggle" role="switch" aria-checked="false"><span></span></button>
+        </div>
+        <p class="target"></p>
+        <p class="when"></p>
+        <p class="outcome"></p>
+        <div class="actions">
+          <button class="edit">Edit</button>
+          <button class="skip">Skip next</button>
+          <button class="quiet danger remove">Delete</button>
+        </div>
+      </article>
+    </template>
+
+    <dialog id="dialog" aria-labelledby="dialogTitle">
+      <form id="editor">
+        <div class="row">
+          <h2 id="dialogTitle">New alarm</h2>
+          <button class="quiet close" type="button" aria-label="Close">×</button>
+        </div>
+        <fieldset id="schedule">
+          <div class="fields">
+            <label>Wake time<input type="time" step="1" name="wakeTime" required /></label>
+            <label>Time zone<input name="timezone" list="zones" required /></label>
+            <datalist id="zones"></datalist>
+          </div>
+          <div class="segments">
+            <label><input type="radio" name="mode" value="once" checked />Once</label>
+            <label><input type="radio" name="mode" value="weekly" />Weekly</label>
+          </div>
+          <label id="dateField">Wake date<input type="date" name="onDate" required /></label>
+          <div id="days" hidden></div>
+        </fieldset>
+        <label>Light source<select name="source"></select></label>
+        <label id="manual">Scene name or UUID<input name="scene" placeholder="Bedroom/Energize" /></label>
+        <p class="info" id="sourceNote"></p>
+        <div class="fields duration">
+          <label>Fade duration<input type="number" step="1" min="1" name="duration" required /></label>
+          <label
+            >Unit<select name="unit">
+              <option value="60">Minutes</option>
+              <option value="1">Seconds</option>
+            </select></label
+          >
+        </div>
+        <p class="info" id="timing"></p>
+        <p id="editError" class="error" role="alert"></p>
+        <div class="actions bottom">
+          <button class="quiet close" type="button">Cancel</button>
+          <button id="submit" type="submit" class="primary">Save alarm</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="confirm" aria-labelledby="confirmText">
+      <h2 id="confirmText"></h2>
+      <p id="confirmDetail"></p>
+      <div class="actions bottom">
+        <button class="quiet close" type="button">Cancel</button>
+        <button class="primary" id="proceed" type="button">Continue</button>
+      </div>
+    </dialog>
+  </body>
+</html>
