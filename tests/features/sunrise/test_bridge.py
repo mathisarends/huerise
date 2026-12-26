@@ -1,3 +1,4 @@
+import asyncio
 import json
 from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock
@@ -57,8 +58,9 @@ async def test_two_recalls_leave_the_fade_to_the_bridge(
     monkeypatch, target: str
 ) -> None:
     wait = AsyncMock()
+    monkeypatch.setattr("huerise.features.sunrise.infrastructure.bridge.sleep", wait)
     monkeypatch.setattr(
-        "huerise.features.sunrise.infrastructure.bridge.asyncio.sleep", wait
+        "huerise.features.sunrise.infrastructure.bridge.monotonic", lambda: 10
     )
     wire = Wire()
     async with wire.client() as hue:
@@ -101,3 +103,25 @@ async def test_no_fade_after_dim_failure() -> None:
     assert len(wire.writes) == 1
     with pytest.raises(BridgeNotConfigured):
         await HueBridge(None).list_scenes()
+
+
+async def test_concurrent_starts_keep_recalls_paired_and_spaced(monkeypatch) -> None:
+    wire = Wire()
+    waits = []
+
+    async def pause(seconds: float) -> None:
+        waits.append(seconds)
+        await asyncio.sleep(0)
+
+    monkeypatch.setattr("huerise.features.sunrise.infrastructure.bridge.sleep", pause)
+    monkeypatch.setattr(
+        "huerise.features.sunrise.infrastructure.bridge.monotonic", lambda: 5
+    )
+    async with wire.client() as hue:
+        bridge = HueBridge(hue)
+        await asyncio.gather(
+            bridge.start(Sunrise(None, "Relax", 30)),
+            bridge.start(Sunrise(None, "Relax", 90)),
+        )
+    assert waits == [1, 1, 1]
+    assert [w["recall"]["duration"] for w in wire.writes] == [0, 30000, 0, 90000]
