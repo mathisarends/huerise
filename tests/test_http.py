@@ -1,0 +1,106 @@
+from uuid import UUID
+
+import pytest
+
+from huerise.client import HueriseClient, SunriseRequest
+from huerise.features.sunrise.domain.model import Sunrise
+
+ROOT = "/api/v1"
+
+
+@pytest.mark.parametrize("value", ["", "Bearer wrong", "Basic test-api-key"])
+async def test_authentication_protects_reads_writes_and_mcp_discovery(
+    api, bridge, value
+) -> None:
+    api.headers["Authorization"] = value
+    for method, path in [
+        ("GET", "profiles"),
+        ("GET", "scenes"),
+        ("POST", "sunrises"),
+        ("GET", "alarms"),
+        ("POST", "alarms"),
+    ]:
+        result = await api.request(method, f"{ROOT}/{path}", json={})
+        assert result.status_code == 401, result.text
+        assert result.headers["www-authenticate"] == "Bearer"
+        assert result.json()["code"] == "authentication_required"
+    denied = await api.post(
+        f"{ROOT}/mcp/", json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"}
+    )
+    assert denied.status_code == 401, denied.text
+    assert not bridge.starts
+
+
+async def test_generated_client_lists_profiles_and_starts_a_sunrise(
+    api, bridge
+) -> None:
+    async with HueriseClient("http://testserver", http_client=api) as client:
+        profiles = await client.huerise.list_profiles()
+        scenes = await client.huerise.list_scenes()
+        started = await client.huerise.start(body=SunriseRequest(duration_seconds=45))
+    assert profiles[0].name == "morning"
+    assert scenes[0].id == UUID(int=10)
+    assert started.profile == "morning"
+    assert started.duration_seconds == 45
+    assert bridge.starts == [Sunrise("morning", "Bedroom/Dawn", 45)]
+
+
+async def test_one_time_alarm_wire_contract(api) -> None:
+    result = await api.post(
+        f"{ROOT}/alarms",
+        json={"onDate": "2026-12-28", "wakeTime": "07:30", "timezone": "Europe/Berlin"},
+    )
+    assert result.status_code == 201, result.text
+    alarm = result.json()
+    assert alarm["nextStartAt"] == "2026-12-28T06:00:00Z"
+    assert alarm["nextWakeAt"] == "2026-12-28T06:30:00Z"
+    assert alarm["enabled"]
+    assert alarm["scene"] == "Bedroom/Dawn"
+    assert (await api.get(f"{ROOT}/alarms")).json() == [alarm]
+    url = f"{ROOT}/alarms/{alarm['id']}"
+    updated = (await api.patch(url, json={"durationSeconds": 60})).json()
+    assert updated["nextStartAt"] == "2026-12-28T06:29:00Z"
+    skipped = (await api.post(f"{url}/skip-next")).json()
+    assert skipped["lastResult"] == "skipped"
+    assert not skipped["enabled"]
+    again = await api.post(f"{url}/skip-next")
+    assert again.status_code == 409
+    assert again.json()["code"] == "no_next_occurrence"
+    assert (await api.delete(url)).status_code == 204
+    assert (await api.delete(url)).status_code == 404
+    assert (await api.get(f"{ROOT}/alarms")).json() == []
+
+
+@pytest.mark.parametrize(
+    ("path", "body", "code"),
+    [
+        ("sunrises", {"durationSeconds": 6001}, "validation_error"),
+        ("sunrises", {"profile": "missing"}, "profile_not_found"),
+        ("sunrises", {"profile": "morning", "scene": "Else"}, "invalid_sunrise"),
+        (
+            "alarms",
+            {"wakeTime": "07:00", "timezone": "UTC", "onDate": "2020-12-12"},
+            "invalid_schedule",
+        ),
+        ("alarms", {"wakeTime": "07:00", "timezone": "UTC"}, "invalid_schedule"),
+        (
+            "alarms",
+            {"wakeTime": "07:00", "timezone": "UTC", "weekdays": ["mon", "mon"]},
+            "invalid_schedule",
+        ),
+        (
+            "alarms",
+            {"wakeTime": "07:00", "timezone": "bad", "weekdays": ["tue"]},
+            "invalid_schedule",
+        ),
+    ],
+)
+async def test_invalid_requests_are_side_effect_free(
+    api, bridge, path, body, code
+) -> None:
+    result = await api.post(f"{ROOT}/{path}", json=body)
+    assert result.status_code in {404, 422}, result.text
+    assert result.headers["content-type"].startswith("application/problem+json")
+    assert result.json()["code"] == code
+    assert not bridge.starts
+    assert (await api.get(f"{ROOT}/alarms")).json() == []

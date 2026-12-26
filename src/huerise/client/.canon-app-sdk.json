@@ -1,0 +1,63 @@
+{
+  "files": [
+    "client/.canon-app-sdk.json",
+    "client/__init__.py",
+    "client/auth.py",
+    "client/client.py",
+    "client/formats.py",
+    "client/http.py",
+    "client/http_errors.py",
+    "client/models.py",
+    "client/namespaces/__init__.py",
+    "client/namespaces/huerise.py",
+    "client/namespaces/system.py",
+    "client/problem.py",
+    "client/py.typed"
+  ],
+  "generation": {
+    "generator": "fastapi-canon",
+    "generator_version": "0.48.0",
+    "schema_sha256": "3acc906f2ed57d5b52cf8d6c06991f1543743dd710e073d0c52d17fdd6855401",
+    "schema_hash_encoding": "canonical-json-v1",
+    "target": "python",
+    "python_http_client": "httpx2"
+  },
+  "operations": {
+    "http:huerise.list_alarms": {
+      "route": "GET /api/v1/alarms",
+      "client": "huerise.list_alarms"
+    },
+    "http:huerise.create_alarm": {
+      "route": "POST /api/v1/alarms",
+      "client": "huerise.create_alarm"
+    },
+    "http:huerise.delete_alarm": {
+      "route": "DELETE /api/v1/alarms/{alarm_id}",
+      "client": "huerise.delete_alarm"
+    },
+    "http:huerise.update_alarm": {
+      "route": "PATCH /api/v1/alarms/{alarm_id}",
+      "client": "huerise.update_alarm"
+    },
+    "http:huerise.skip_next": {
+      "route": "POST /api/v1/alarms/{alarm_id}/skip-next",
+      "client": "huerise.skip_next"
+    },
+    "http:huerise.list_profiles": {
+      "route": "GET /api/v1/profiles",
+      "client": "huerise.list_profiles"
+    },
+    "http:huerise.list_scenes": {
+      "route": "GET /api/v1/scenes",
+      "client": "huerise.list_scenes"
+    },
+    "http:huerise.start": {
+      "route": "POST /api/v1/sunrises",
+      "client": "huerise.start"
+    },
+    "http:system.health_check": {
+      "route": "GET /health",
+      "client": "system.health_check"
+    }
+  }
+}
