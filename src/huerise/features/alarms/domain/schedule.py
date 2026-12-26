@@ -33,6 +33,9 @@ class Schedule:
             raise InvalidSchedule
         if len(set(self.weekdays)) != len(self.weekdays):
             raise InvalidSchedule
+        object.__setattr__(
+            self, "weekdays", tuple(sorted(self.weekdays, key=_DAYS.index))
+        )
         if self.on_date and self.on_date.year in (1, 9999):
             raise InvalidSchedule
         try:

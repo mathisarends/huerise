@@ -25,6 +25,15 @@ def test_next_weekday_is_local_and_start_may_cross_midnight() -> None:
     )
 
 
+def test_reordering_weekdays_does_not_restore_a_skipped_alarm() -> None:
+    schedule = Schedule(time(7), "UTC", weekdays=(Weekday.FRI, Weekday.MON))
+    alarm = Alarm.create(schedule, DAWN, NOW, enabled=True)
+    skipped = alarm.advance(NOW, Outcome.SKIPPED)
+    reordered = Schedule(time(7), "UTC", weekdays=(Weekday.MON, Weekday.FRI))
+    edited = skipped.update(reordered, DAWN, NOW, enabled=True)
+    assert edited.next_wake_at == datetime(2027, 1, 1, 7, tzinfo=UTC)
+
+
 def test_repeated_hour_only_runs_once() -> None:
     schedule = Schedule(time(2, 30), "Europe/Berlin", weekdays=(Weekday.SUN,))
     first = datetime(2026, 10, 25, 0, 30, tzinfo=UTC)
