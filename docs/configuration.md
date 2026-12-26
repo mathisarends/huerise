@@ -1,23 +1,45 @@
 # Configuration
 
-## How a sunrise works
+The server reads environment variables and a local `.env` file. Environment
+variables take precedence. Restart the server to change these settings.
 
-`huerise start` makes two calls to huego:
+| Setting | Purpose |
+| --- | --- |
+| `HUERISE_API_KEY` | Required shared bearer token for the web app, REST, MCP and CLI. Use a random printable ASCII string without spaces. |
+| `HUE_BRIDGE_IP` | Bridge IPv4 address, used on the server only. |
+| `HUE_APP_KEY` | Hue application key, used on the server only. |
+| `HUERISE_CONFIG` | Optional path to the server's YAML profile file. |
+| `HUERISE_DATABASE` | SQLite path, default `huerise.sqlite3` in the working directory. The example uses `data/huerise.sqlite3`. |
+| `HUERISE_URL` | CLI base URL, default `http://127.0.0.1:8000`. |
+| `HUERISE_PORT` | Host port for Docker Compose, default `8000`. Set the CLI URL to match. |
 
-1. `huego scene activate <scene> --brightness 1 --transition 0` shows the
-   scene's colors at 1%.
-2. One second later, `huego scene activate <scene> --transition <duration>`
-   recalls the scene again. The bridge fades every light to the brightness and
-   color stored in the scene.
+The server can start without Hue credentials so you can set up alarms.
+Scene discovery and sunrise execution require a reachable, paired bridge.
+Check the connection with `uv run huerise scenes` before relying on an alarm.
+A saved alarm alone does not confirm that its scene exists.
 
-Huerise exits after the second call. The brightness rises linearly. Any other
-command to those lights ends the fade where it is, so a wall switch or the Hue
-app always wins.
+## Network access
 
-Lights the bridge cannot reach miss the fade. `huego device list` shows their
-connectivity.
+`huerise serve` listens on `127.0.0.1:8000`. Use `--host` and `--port` to
+choose a different address. Docker Compose publishes the same loopback address.
+For a client on another device, use a private network with an HTTPS reverse
+proxy or an authenticated tunnel. Forward the Authorization header and allow
+streaming on `/api/v1/mcp/`. Use the server's reachable address in the client.
+
+The API key grants control of every scene and alarm on this server. Keep
+it out of source control, URLs, screenshots and shared client configuration.
+The web app shell, health probe and API documentation are public. Every
+operation that reads or changes profiles, scenes or alarms requires the key.
+Huerise uses Hueify's default local bridge connection settings. Keep the
+bridge and server on a trusted network.
 
 ## Profiles
+
+Without `HUERISE_CONFIG`, the server looks for `huerise/profiles.yml` under
+the user's configuration directory. On Linux this is normally `~/.config`,
+on macOS `~/Library/Application Support`, and on Windows `%APPDATA%`.
+The example environment and Docker Compose use `config/profiles.yml` in the
+checkout. Compose mounts the directory at `/config`.
 
 ```yaml
 profiles:
@@ -25,58 +47,63 @@ profiles:
     scene: Bedroom/Energize
     duration: 30m
   weekend:
-    scene: 6f1c0e9a-1b2c-4d3e-8f90-123456789abc
+    scene: Bedroom/Relax
     duration: 45m
 ```
 
-- `scene` is anything `huego scene activate` accepts: a full name, a
-  `<room or zone>/<name>`, or a UUID.
-- `duration` is a duration such as `90s`, `30m`, or `1h`, at most `100m`:
-  the bridge rejects longer scene transitions.
-- Profile names may contain letters, digits, `-` and `_`.
-- With one profile, that profile is the default. With several, one must be
-  named `default`.
+- A scene can be a UUID, a unique name, or `Room/Name` or `Zone/Name`.
+  A UUID avoids ambiguity between groups with the same name.
+- Use letters, digits, hyphens and underscores for profile names. A lone
+  profile is the default. With several profiles, name one `default` or
+  select a profile explicitly.
+- Durations must resolve to whole seconds from 1 to 6000. Examples include
+  `90s`, `30m`, `1h15m` and `100m`. The bridge rejects longer transitions.
+- You can also pass a scene directly. Its default fade lasts 30 minutes.
+  Setting both a scene and a profile is an error.
+- Alarms store a snapshot of the scene reference and duration. To apply a
+  changed profile to an existing alarm, select that profile again. Changing
+  only the wake time keeps the snapshot. Editing the actual Hue scene on the
+  bridge changes the colours and brightness the next recall uses.
 
-The file lives at `<config dir>/huerise/profiles.yml`: `~/.config/huerise` on
-Linux, `~/Library/Application Support/huerise` on macOS, `%AppData%\huerise`
-on Windows.
+## Scheduling and interruptions
 
-| Setting | Effect |
-| --- | --- |
-| `--config <file>` | Read profiles from another file for this run |
-| `HUERISE_CONFIG` | Read profiles from another file |
-| `HUERISE_HUEGO` | Use this huego binary instead of the one on `PATH` |
+The wake time is the target for full brightness. The server subtracts the fade
+duration from that instant in UTC. The start can fall on the previous day.
+Weekdays refer to the local wake date. Use IANA zone names such as
+`Europe/Berlin`. During the spring clock change, a missing time moves forward
+by the size of the gap. A repeated time in autumn runs only on its first occurrence.
 
-The bridge address and key belong to huego: see `huego setup` and its
-`HUEGO_*` variables.
+Run one server process per bridge and keep its clock synchronised. The scheduler
+checks for due alarms about once a second. If it starts during a fade window,
+it uses the remaining duration. A passed wake time is recorded as `missed`.
+Skipping a one-time alarm makes it inactive. A weekly alarm moves on to
+the next selected day. Disabling, skipping or deleting an alarm leaves a
+sunrise already handed to the bridge alone.
 
-## Scripts and agents
+The scheduler commits a claim in SQLite before sending light commands.
+A restart cannot replay that claim. A crash between the claim and the bridge
+acknowledgement can leave the outcome at `claimed`. A bridge error records
+`failed`. Check the lights before starting again. The server does not retry
+an uncertain write, which could reset the scene to 1%.
 
-`--json` works on every command.
+Huerise recalls the scene at 1%, waits one second for the bridge to settle,
+then recalls the saved scene with a transition. Allow for polling, this delay
+and network latency. Once the second call succeeds, the bridge runs the fade
+independently. `started` confirms handoff. A switch, the Hue app or another
+scene command can interrupt the fade. Unreachable lights can miss it.
 
-- `huerise start --json` prints
-  `{"profile", "scene", "duration_seconds", "ends_at"}`.
-- `huerise profiles --json` prints an array of
-  `{"name", "scene", "duration_seconds", "default"}`.
+## Migration from v0.3
 
-Errors go to stderr, with `--json` as `{"error", "code"}`. An unknown profile
-adds `candidates` with the profile names. Errors from huego are passed through
-unchanged, with huego's exit code.
+1. Keep your profiles file. Point `HUERISE_CONFIG` on the server at its existing
+   location if you use the example environment. Convert fractional-second
+   durations to whole seconds.
+2. Configure Hueify with the bridge IP and Hue app key or pair it once.
+   The server no longer calls `huego`. Remove `HUERISE_HUEGO` and configure
+   a separate `HUERISE_API_KEY` for Huerise clients.
+3. Start the server and use `uv run huerise profiles --json` to check the file.
+   The old `--config` option becomes the server's `HUERISE_CONFIG` setting.
+4. Either keep your cron job calling the new HTTP CLI or replace it with a
+   stored alarm. Remove duplicate triggers. A cron start at 07:00 with a
+   30-minute fade corresponds to a Huerise wake time of 07:30.
 
-| Exit code | `code` | Meaning |
-| --- | --- | --- |
-| 0 | | Success |
-| 1 | `error`, `bridge_error` | Another failure |
-| 2 | `usage`, `config_invalid` | Bad arguments or profiles file. Nothing was sent. |
-| 3 | `not_found`, `ambiguous` | Unknown profile or scene |
-| 4 | `not_configured`, `huego_missing`, `unauthorized` | No profiles file, no huego, or huego is not paired |
-| 5 | `unreachable` | The bridge did not answer |
-
-## After the alarm
-
-To switch to another scene later, schedule it separately:
-
-```cron
-30 6 * * 1-5  huerise start
-15 7 * * 1-5  huego scene activate Bedroom/Concentrate
-```
+The last standalone Go CLI remains available at tag `v0.3.0`.
