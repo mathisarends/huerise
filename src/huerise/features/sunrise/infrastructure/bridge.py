@@ -1,5 +1,5 @@
 import asyncio
-from collections.abc import Generator
+from collections.abc import Generator, Mapping
 from contextlib import contextmanager
 from uuid import UUID
 
@@ -11,6 +11,7 @@ from hueify import (
     ResourceNotFoundError,
 )
 from hueify import Scene as HueScene
+from hueify.clip import models
 
 from huerise.features.sunrise.domain.errors import (
     AmbiguousScene,
@@ -25,14 +26,16 @@ from huerise.features.sunrise.domain.model import Scene, Sunrise
 def _translate_errors() -> Generator[None]:
     try:
         yield
-    except ResourceNotFoundError as error:
-        raise UnknownScene from error
-    except AmbiguousResourceError as error:
-        raise AmbiguousScene from error
     except AuthenticationError as error:
         raise BridgeNotConfigured from error
     except HueifyError as error:
         raise BridgeUnavailable from error
+
+
+def _scene_info(scene: models.Scene, groups: Mapping[UUID, str | None]) -> Scene:
+    return Scene(
+        scene.id, scene.name, groups.get(scene.group.rid), scene.group.rtype.value
+    )
 
 
 class HueBridge:
@@ -50,12 +53,7 @@ class HueBridge:
         with _translate_errors():
             groups = {item.id: item.name for item in await self.hue.groups.list()}
             scenes = await self.hue.scenes.read_all()
-        return [
-            Scene(
-                item.id, item.name, groups.get(item.group.rid), item.group.rtype.value
-            )
-            for item in scenes
-        ]
+        return [_scene_info(item, groups) for item in scenes]
 
     async def _resolve(self, target: str) -> HueScene:
         group, slash, name = target.partition("/")
@@ -70,9 +68,14 @@ class HueBridge:
 
     async def start(self, sunrise: Sunrise) -> None:
         with _translate_errors():
-            scene = await self._resolve(sunrise.scene)
-            async with self._recalls:
-                await scene.activate(brightness=1, fade=0)
-                # The bridge throttles group commands to about one per second.
-                await asyncio.sleep(1)
-                await scene.activate(fade=sunrise.duration_seconds)
+            try:
+                scene = await self._resolve(sunrise.scene)
+                async with self._recalls:
+                    await scene.activate(brightness=1, fade=0)
+                    # The bridge throttles group commands to about one per second.
+                    await asyncio.sleep(1)
+                    await scene.activate(fade=sunrise.duration_seconds)
+            except ResourceNotFoundError as error:
+                raise UnknownScene from error
+            except AmbiguousResourceError as error:
+                raise AmbiguousScene from error

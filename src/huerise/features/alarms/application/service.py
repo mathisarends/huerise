@@ -45,8 +45,8 @@ class AlarmService:
         self.plans = plans
         self.clock = clock
 
-    async def get(self, alarm_id: UUID) -> Alarm:
-        alarm = await self.alarms.get(alarm_id)
+    async def get_alarm(self, alarm_id: UUID) -> Alarm:
+        alarm = await self.alarms.get_by_id(alarm_id)
         if alarm is None:
             raise AlarmNotFound
         return alarm
@@ -68,7 +68,7 @@ class AlarmService:
         return alarm
 
     async def update(self, alarm_id: UUID, changes: Changes) -> Alarm:
-        alarm = await self.get(alarm_id)
+        alarm = await self.get_alarm(alarm_id)
         schedule = changes.apply_to(alarm.schedule)
         sunrise = alarm.sunrise
         if changes.profile is not None or changes.scene is not None:
@@ -85,7 +85,7 @@ class AlarmService:
         )
 
     async def skip_next(self, alarm_id: UUID) -> Alarm:
-        alarm = await self.get(alarm_id)
+        alarm = await self.get_alarm(alarm_id)
         return await self._save(alarm.advance(self.clock.now(), Outcome.SKIPPED))
 
     async def _save(self, alarm: Alarm) -> Alarm:

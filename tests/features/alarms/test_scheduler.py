@@ -88,7 +88,7 @@ async def test_claim_survives_new_sessions_and_never_replays(
             await Dispatch(StartSunrise(bridge), repo, clock)(occurrence)
 
     async with sessions.begin() as session:
-        saved = await SqlAlarmRepository(session).get(alarm.id)
+        saved = await SqlAlarmRepository(session).get_by_id(alarm.id)
         assert saved and not saved.enabled
         assert saved.last_result == outcome
         assert saved.last_wake_at == WAKE
@@ -146,4 +146,4 @@ async def test_edit_once_to_weekly_skip_disable_reenable_delete(
         with pytest.raises(AlarmNotFound):
             await service.delete(single.id)
         with pytest.raises(AlarmNotFound):
-            await service.get(single.id)
+            await service.get_alarm(single.id)

@@ -5,8 +5,10 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from huerise.features.alarms.domain.alarm import Alarm, Outcome
+from huerise.features.alarms.domain.errors import InvalidSchedule
 from huerise.features.alarms.domain.schedule import Schedule, Weekday
 from huerise.features.alarms.infrastructure.orm import AlarmRow
+from huerise.features.sunrise.domain.errors import InvalidSunrise
 from huerise.features.sunrise.domain.model import Sunrise
 
 
@@ -20,15 +22,20 @@ def _seconds(value: datetime | None) -> int | None:
 
 def _to_alarm(row: AlarmRow) -> Alarm:
     start = _utc(row.next_start_utc)
-    return Alarm(
-        id=row.id,
-        schedule=Schedule(
+    try:
+        schedule = Schedule(
             row.wake_time,
             row.timezone,
             row.on_date,
             tuple(Weekday(day) for day in row.weekdays),
-        ),
-        sunrise=Sunrise(row.profile, row.scene, row.duration_seconds),
+        )
+        sunrise = Sunrise(row.profile, row.scene, row.duration_seconds)
+    except (InvalidSchedule, InvalidSunrise, ValueError) as error:
+        raise RuntimeError(f"Invalid stored alarm {row.id}") from error
+    return Alarm(
+        id=row.id,
+        schedule=schedule,
+        sunrise=sunrise,
         next_wake_at=start + timedelta(seconds=row.duration_seconds) if start else None,
         last_wake_at=_utc(row.last_wake_utc),
         last_result=Outcome(row.last_result) if row.last_result else None,
@@ -62,7 +69,7 @@ class SqlAlarmRepository:
         )
         return [_to_alarm(row) for row in await self.session.scalars(query)]
 
-    async def get(self, alarm_id: UUID) -> Alarm | None:
+    async def get_by_id(self, alarm_id: UUID) -> Alarm | None:
         row = await self.session.get(AlarmRow, alarm_id)
         return _to_alarm(row) if row else None
 

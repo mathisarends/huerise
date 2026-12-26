@@ -33,6 +33,8 @@ class Schedule:
             raise InvalidSchedule
         if len(set(self.weekdays)) != len(self.weekdays):
             raise InvalidSchedule
+        if self.on_date and self.on_date.year in (1, 9999):
+            raise InvalidSchedule
         try:
             ZoneInfo(self.timezone)
         except (ValueError, ZoneInfoNotFoundError) as error:
@@ -50,10 +52,7 @@ class Schedule:
                 continue
             # fold=0 chooses the first repeated time and moves a missing time forward by the DST gap.
             local = datetime.combine(day, self.wake_time, zone).replace(fold=0)
-            try:
-                wake = local.astimezone(UTC)
-            except OverflowError as error:
-                raise InvalidSchedule from error
+            wake = local.astimezone(UTC)
             if wake > instant:
                 return wake
         return None

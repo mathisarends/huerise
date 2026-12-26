@@ -1,0 +1,23 @@
+app = "huerise.main:app"
+
+[database]
+app = "huerise.main:app"
+
+[checks.composition]
+fail-on = "warning"
+
+[checks.errors]
+roots = ["src"]
+fail-on = "warning"
+require-complete = true
+
+[codegen]
+version = 2
+contracts = "schema"
+
+[codegen.targets.api]
+language = "python"
+transports = ["http"]
+output = "src/huerise"
+package = "client"
+client-name = "HueriseClient"
