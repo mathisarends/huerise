@@ -1110,6 +1110,13 @@
         "title": "Weekday",
         "type": "string"
       }
+    },
+    "securitySchemes": {
+      "HueriseKey": {
+        "description": "Use HUERISE_API_KEY.",
+        "scheme": "bearer",
+        "type": "http"
+      }
     }
   },
   "info": {
@@ -1157,6 +1164,11 @@
             "description": "Internal Server Error"
           }
         },
+        "security": [
+          {
+            "HueriseKey": []
+          }
+        ],
         "summary": "List Alarms",
         "tags": [
           "alarms"
@@ -1254,6 +1266,11 @@
             "description": "Config invalid"
           }
         },
+        "security": [
+          {
+            "HueriseKey": []
+          }
+        ],
         "summary": "Create Alarm",
         "tags": [
           "alarms"
@@ -1320,6 +1337,11 @@
             "description": "Internal Server Error"
           }
         },
+        "security": [
+          {
+            "HueriseKey": []
+          }
+        ],
         "summary": "Delete Alarm",
         "tags": [
           "alarms"
@@ -1453,6 +1475,11 @@
             "description": "Config invalid"
           }
         },
+        "security": [
+          {
+            "HueriseKey": []
+          }
+        ],
         "summary": "Update Alarm",
         "tags": [
           "alarms"
@@ -1550,6 +1577,11 @@
             "description": "Internal Server Error"
           }
         },
+        "security": [
+          {
+            "HueriseKey": []
+          }
+        ],
         "summary": "Skip Next",
         "tags": [
           "alarms"
@@ -1605,6 +1637,11 @@
             "description": "Config invalid"
           }
         },
+        "security": [
+          {
+            "HueriseKey": []
+          }
+        ],
         "summary": "List Profiles",
         "tags": [
           "sunrise"
@@ -1670,6 +1707,11 @@
             "description": "Bridge not configured"
           }
         },
+        "security": [
+          {
+            "HueriseKey": []
+          }
+        ],
         "summary": "List Scenes",
         "tags": [
           "sunrise"
@@ -1813,6 +1855,11 @@
             "description": "Possible problems: Config invalid, Bridge not configured"
           }
         },
+        "security": [
+          {
+            "HueriseKey": []
+          }
+        ],
         "summary": "Start",
         "tags": [
           "sunrise"

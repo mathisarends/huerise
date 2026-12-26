@@ -58,7 +58,7 @@ async def test_mcp_and_http_share_alarms_and_bridge(app, api, bridge) -> None:
         (upcoming,) = (await api.get("/api/v1/alarms")).json()
         assert upcoming["nextWakeAt"] == "2027-01-01T07:00:00Z"
         alarms = await client.call_tool("huerise_list_alarms", {})
-        assert alarm["id"] in str(alarms.data)
+        assert alarms.structured_content == {"result": [upcoming]}
         await client.call_tool("huerise_delete_alarm", key)
         assert (await api.get("/api/v1/alarms")).json() == []
         missing = await client.call_tool(

@@ -8,6 +8,15 @@ from huerise.features.sunrise.domain.model import Sunrise
 ROOT = "/api/v1"
 
 
+def test_openapi_declares_bearer_authentication(app) -> None:
+    schema = app.openapi()
+    assert schema["components"]["securitySchemes"]["HueriseKey"]["scheme"] == "bearer"
+    for path, methods in schema["paths"].items():
+        if path.startswith(ROOT):
+            for operation in methods.values():
+                assert operation["security"] == [{"HueriseKey": []}]
+
+
 @pytest.mark.parametrize("value", ["", "Bearer wrong", "Basic test-api-key"])
 async def test_authentication_protects_reads_writes_and_mcp_discovery(
     api, bridge, value

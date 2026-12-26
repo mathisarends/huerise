@@ -1,10 +1,18 @@
 from hmac import compare_digest
 
+from fastapi import Depends
+from fastapi.security import HTTPBearer
 from fastapi_canon import Error, Inject, authenticated
 from fastmcp.server.auth import AccessToken, TokenVerifier
 from starlette.requests import HTTPConnection
 
 from huerise.env import EnvSettings
+
+bearer = Depends(
+    HTTPBearer(
+        auto_error=False, scheme_name="HueriseKey", description="Use HUERISE_API_KEY."
+    )
+)
 
 
 class AuthenticationRequired(Exception):

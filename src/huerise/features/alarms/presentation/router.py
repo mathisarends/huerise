@@ -17,14 +17,17 @@ from huerise.features.alarms.presentation.schema import (
     CreateAlarm,
     UpdateAlarm,
 )
-from huerise.platform.auth import signed_in
+from huerise.platform.auth import bearer, signed_in
 
 router = Router(
-    namespace="huerise", prefix="/alarms", tags=["alarms"], requires=signed_in
+    namespace="huerise",
+    prefix="/alarms",
+    tags=["alarms"],
+    requires=signed_in,
 )
 
 
-@router.get("")
+@router.get("", dependencies=[bearer])
 @router.mcp.tool(
     description="List alarms with their IDs, upcoming start and wake times, and last outcome."
 )
@@ -32,7 +35,7 @@ async def list_alarms(alarms: Inject[AlarmRepository]) -> list[AlarmResponse]:
     return [to_response(alarm) for alarm in await alarms.list_alarms()]
 
 
-@router.post("", status_code=201, raises=CREATE_ERRORS)
+@router.post("", status_code=201, raises=CREATE_ERRORS, dependencies=[bearer])
 @router.mcp.tool(
     raises=CREATE_ERRORS,
     description="Schedule a sunrise to finish at wakeTime. Choose onDate once or weekdays weekly, and a profile or scene.",
@@ -51,7 +54,7 @@ async def create_alarm(
     return to_response(created)
 
 
-@router.patch("/{alarm_id}", raises=UPDATE_ERRORS)
+@router.patch("/{alarm_id}", raises=UPDATE_ERRORS, dependencies=[bearer])
 @router.mcp.tool(
     raises=UPDATE_ERRORS,
     description="Edit only the supplied fields. Setting weekdays replaces onDate and vice versa. Use enabled to pause or resume.",
@@ -62,7 +65,12 @@ async def update_alarm(
     return to_response(await service.update(alarm_id, to_changes(changes)))
 
 
-@router.delete("/{alarm_id}", response=CanonResponse.empty(), raises=[ALARM_MISSING])
+@router.delete(
+    "/{alarm_id}",
+    response=CanonResponse.empty(),
+    raises=[ALARM_MISSING],
+    dependencies=[bearer],
+)
 @router.mcp.tool(
     raises=[ALARM_MISSING],
     description="Permanently remove an alarm. This leaves an already running sunrise alone.",
@@ -71,7 +79,7 @@ async def delete_alarm(alarm_id: UUID, service: Inject[AlarmService]) -> None:
     await service.delete(alarm_id)
 
 
-@router.post("/{alarm_id}/skip-next", raises=SKIP_ERRORS)
+@router.post("/{alarm_id}/skip-next", raises=SKIP_ERRORS, dependencies=[bearer])
 @router.mcp.tool(
     raises=SKIP_ERRORS,
     description="Skip the next occurrence only. A one-time alarm becomes inactive.",
