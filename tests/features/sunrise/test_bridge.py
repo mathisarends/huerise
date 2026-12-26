@@ -1,0 +1,103 @@
+import json
+from datetime import UTC, datetime, timedelta
+from unittest.mock import AsyncMock
+from uuid import UUID
+
+import httpx2
+import pytest
+from hueify import Hue
+
+from huerise.features.sunrise.application.service import StartSunrise
+from huerise.features.sunrise.domain.errors import (
+    AmbiguousScene,
+    BridgeNotConfigured,
+    BridgeUnavailable,
+    UnknownScene,
+)
+from huerise.features.sunrise.domain.model import Scene, Sunrise
+from huerise.features.sunrise.infrastructure.bridge import HueBridge
+
+ROOM = {
+    "type": "room",
+    "id": str(UUID(int=1)),
+    "metadata": {"name": "Bedroom", "archetype": "bedroom"},
+}
+SCENE = {
+    "type": "scene",
+    "id": str(UUID(int=2)),
+    "metadata": {"name": "Relax"},
+    "group": {"rid": ROOM["id"], "rtype": "room"},
+}
+
+
+class Wire:
+    def __init__(self) -> None:
+        self.writes: list[dict] = []
+        self.scenes = [SCENE]
+        self.fail_on: int | None = None
+
+    def send(self, request: httpx2.Request) -> httpx2.Response:
+        if request.method == "PUT":
+            assert request.url.path == f"/clip/v2/resource/scene/{SCENE['id']}"
+            self.writes.append(json.loads(request.content))
+            if len(self.writes) == self.fail_on:
+                raise httpx2.ConnectError("unreachable")
+            return httpx2.Response(200, json={"data": [], "errors": []})
+        resources = {"room": [ROOM], "zone": [], "scene": self.scenes}
+        return httpx2.Response(
+            200, json={"data": resources[request.url.path.split("/")[-1]], "errors": []}
+        )
+
+    def client(self) -> Hue:
+        return Hue("192.0.2.1", "x" * 40, transport=httpx2.MockTransport(self.send))
+
+
+@pytest.mark.parametrize("target", ["Bedroom/Relax", "relax", SCENE["id"]])
+async def test_two_recalls_leave_the_fade_to_the_bridge(
+    monkeypatch, target: str
+) -> None:
+    wait = AsyncMock()
+    monkeypatch.setattr(
+        "huerise.features.sunrise.infrastructure.bridge.asyncio.sleep", wait
+    )
+    wire = Wire()
+    async with wire.client() as hue:
+        bridge = HueBridge(hue)
+        assert await bridge.list_scenes() == [
+            Scene(UUID(int=2), "Relax", "Bedroom", "room")
+        ]
+        before = datetime.now(UTC)
+        result = await StartSunrise(bridge)(Sunrise("weekend", target, 2700))
+        assert (
+            before + timedelta(minutes=45)
+            <= result.ends_at
+            <= datetime.now(UTC) + timedelta(minutes=45)
+        )
+    wait.assert_awaited_once_with(1)
+    assert wire.writes == [
+        {"recall": {"action": "active", "duration": 0, "dimming": {"brightness": 1}}},
+        {"recall": {"action": "active", "duration": 2700000}},
+    ]
+
+
+async def test_missing_and_ambiguous_names_leave_lights_untouched() -> None:
+    wire = Wire()
+    wire.scenes.append({**SCENE, "id": str(UUID(int=4))})
+    async with wire.client() as hue:
+        bridge = HueBridge(hue)
+        with pytest.raises(UnknownScene):
+            await bridge.start(Sunrise(None, "Other", 30))
+        with pytest.raises(AmbiguousScene):
+            await bridge.start(Sunrise(None, "Relax", 30))
+    assert not wire.writes
+
+
+async def test_no_fade_after_dim_failure() -> None:
+    wire = Wire()
+    wire.fail_on = 1
+    async with wire.client() as hue:
+        with pytest.raises(BridgeUnavailable):
+            await HueBridge(hue).start(Sunrise(None, "Relax", 30))
+    assert len(wire.writes) == 1
+    with pytest.raises(BridgeNotConfigured):
+        await HueBridge(None).list_scenes()

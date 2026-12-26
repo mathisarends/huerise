@@ -1,5 +1,14 @@
-/huerise
-/huerise.exe
+.venv/
+__pycache__/
+*.egg-info/
+.ruff_cache/
+.pytest_cache/
+.coverage*
+htmlcov/
+build/
+*.sqlite3*
+.env.*
+!.env.example
 dist/
 coverage.out
 .env
