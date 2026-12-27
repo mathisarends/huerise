@@ -26,3 +26,7 @@ class BridgeUnavailable(Exception):
 
 class BridgeNotConfigured(Exception):
     pass
+
+
+class SunriseInterrupted(Exception):
+    pass

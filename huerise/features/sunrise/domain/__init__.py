@@ -4,6 +4,7 @@ from .errors import (
     BridgeUnavailable,
     InvalidProfiles,
     InvalidSunrise,
+    SunriseInterrupted,
     UnknownProfile,
     UnknownScene,
 )
@@ -31,6 +32,7 @@ __all__ = [
     "Scene",
     "StopMode",
     "Sunrise",
+    "SunriseInterrupted",
     "Target",
     "UnknownProfile",
     "UnknownScene",

@@ -24,6 +24,7 @@ from huerise.features.sunrise.domain import (
     Scene,
     StopMode,
     Sunrise,
+    SunriseInterrupted,
     Target,
     UnknownScene,
 )
@@ -81,9 +82,17 @@ class HueBridge:
         with _scene_errors():
             scene = await self._resolve(sunrise.scene)
             async with self._recalls:
+                await self._wait_for_slot()
                 resource = await scene.read()
                 target = scene_target(resource)
                 await self._recall(scene, brightness=1, fade=0)
+                await self._wait_for_slot()
+                current = await readings(self.hue, target)
+                observation = target.check(current)
+                if not observation.available:
+                    raise BridgeUnavailable
+                if observation.changed or not observation.dim:
+                    raise SunriseInterrupted
                 await self._recall(scene, fade=sunrise.duration_seconds)
                 return target
 
@@ -101,6 +110,7 @@ class HueBridge:
         with _scene_errors():
             scenes = self.hue.scenes
             async with self._recalls:
+                await self._wait_for_slot()
                 await self._recall(scenes.by_id(target.scene_id), brightness=1, fade=0)
 
     async def stop(self, target: Target, mode: StopMode) -> None:
@@ -115,6 +125,7 @@ class HueBridge:
         with _scene_errors():
             scenes = self.hue.scenes
             async with self._recalls:
+                await self._wait_for_slot()
                 scene = scenes.by_id(target.scene_id)
                 current = await scene.read()
                 if scene_target(current) != target:
@@ -140,12 +151,14 @@ class HueBridge:
             return await hue.scenes.by_name(target)
         return hue.scenes.by_id(scene_id)
 
-    async def _recall(
-        self, scene: HueScene, *, brightness: int | None = None, fade: int
-    ) -> None:
+    async def _wait_for_slot(self) -> None:
         delay = self._next_recall - monotonic()
         if delay > 0:
             await sleep(delay)
+
+    async def _recall(
+        self, scene: HueScene, *, brightness: int | None = None, fade: int
+    ) -> None:
         try:
             await scene.activate(brightness=brightness, fade=fade)
         finally:

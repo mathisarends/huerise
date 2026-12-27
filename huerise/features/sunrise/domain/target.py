@@ -44,7 +44,7 @@ class Target:
                 changed = True
             if lamp.brightness is not None and not _matches(lamp.brightness, level):
                 reached = False
-            if level is None or level > 3:
+            if level is not None and level > 3:
                 dim = False
             peak = lamp.peak if level is None else max(lamp.peak, level)
             lamps.append(replace(lamp, peak=peak))

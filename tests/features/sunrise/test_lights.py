@@ -56,6 +56,7 @@ TARGET = Target(SCENE_ID, (Lamp(LIGHT_ID, 80),))
 class Hardware:
     def __init__(self) -> None:
         self.writes = []
+        self.fail_first = False
         self.scene = SCENE
         self.link = LINK
 
@@ -63,6 +64,8 @@ class Hardware:
         path = request.url.path.removeprefix("/clip/v2/resource/")
         if request.method == "PUT":
             self.writes.append((path, json.loads(request.content)))
+            if self.fail_first and len(self.writes) == 1:
+                raise httpx2.ReadTimeout("no answer")
             return httpx2.Response(200, json={"data": [], "errors": []})
         resources = {
             "light": [LIGHT, {**LIGHT, "id": str(UUID(int=10))}],
@@ -172,3 +175,24 @@ async def test_event_stream_reports_off_after_normal_fade_progress() -> None:
         async with asyncio.timeout(3):
             assert await anext(events) == LIGHT_ID
         await events.aclose()
+
+
+async def test_stop_attempts_the_remaining_lamps_after_one_timeout(
+    adapter, hardware
+) -> None:
+    hardware.fail_first = True
+    other = Lamp(UUID(int=42), 60)
+    target = Target(SCENE_ID, (*TARGET.lamps, other))
+    with pytest.raises(BridgeUnavailable):
+        await adapter.stop(target, StopMode.OFF)
+    assert [resource for resource, _ in hardware.writes] == [
+        f"light/{LIGHT_ID}",
+        f"light/{other.id}",
+    ]
+
+
+async def test_hold_cannot_confirm_an_unreachable_light(adapter, hardware) -> None:
+    hardware.link = {**LINK, "status": "disconnected"}
+    with pytest.raises(BridgeUnavailable):
+        await adapter.stop(TARGET, StopMode.HOLD)
+    assert not hardware.writes

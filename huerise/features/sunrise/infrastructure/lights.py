@@ -1,11 +1,13 @@
 from collections.abc import AsyncIterator
 from uuid import UUID
 
-from hueify import Hue
+from hueify import AuthenticationError, Hue, HueifyError
 from hueify.clip import models
 from hueify.handles import results
+from pydantic import ValidationError
 
 from huerise.features.sunrise.domain import (
+    BridgeUnavailable,
     Lamp,
     Reading,
     StopMode,
@@ -27,13 +29,24 @@ def scene_target(scene: models.Scene) -> Target:
 
 
 async def stop_lamps(hue: Hue, target: Target, mode: StopMode) -> None:
-    if mode == StopMode.OFF:
-        for lamp in target.lamps:
-            await hue.lights.by_id(lamp.id).off(fade=0)
-        return
-    for light in await readings(hue, target):
-        if light.is_on and light.brightness is not None:
-            await hue.lights.by_id(light.id).set(brightness=light.brightness, fade=0)
+    current = await readings(hue, target) if mode == StopMode.HOLD else ()
+    levels = {state.id: state for state in current if state.reachable}
+    failed = False
+    for lamp in target.lamps:
+        light = hue.lights.by_id(lamp.id)
+        try:
+            if mode == StopMode.OFF:
+                await light.off(fade=0)
+            elif (state := levels.get(lamp.id)) is None:
+                failed = True
+            elif state.is_on and state.brightness is not None:
+                await light.set(brightness=state.brightness, fade=0)
+        except AuthenticationError:
+            raise
+        except HueifyError, ValidationError:
+            failed = True
+    if failed:
+        raise BridgeUnavailable
 
 
 async def readings(hue: Hue, target: Target) -> tuple[Reading, ...]:

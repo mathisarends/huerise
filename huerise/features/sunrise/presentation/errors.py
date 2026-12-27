@@ -6,6 +6,7 @@ from huerise.features.sunrise.domain import (
     BridgeUnavailable,
     InvalidProfiles,
     InvalidSunrise,
+    SunriseInterrupted,
     UnknownProfile,
     UnknownScene,
 )
@@ -53,6 +54,19 @@ _SCENE_AMBIGUOUS = Error(
     detail="Use a room or zone prefix, or the scene UUID.",
 )
 
+_INTERRUPTED = Error(
+    error=SunriseInterrupted,
+    status=409,
+    code="sunrise_interrupted",
+    detail="The lights changed before the fade. No second command was sent.",
+)
+
 PLAN_ERRORS = (PROFILES_INVALID, _PROFILE_MISSING, _INVALID_SUNRISE)
 BRIDGE_ERRORS = (_NO_BRIDGE, _BRIDGE_UNAVAILABLE)
-START_ERRORS = (*PLAN_ERRORS, *BRIDGE_ERRORS, _SCENE_MISSING, _SCENE_AMBIGUOUS)
+START_ERRORS = (
+    *PLAN_ERRORS,
+    *BRIDGE_ERRORS,
+    _SCENE_MISSING,
+    _SCENE_AMBIGUOUS,
+    _INTERRUPTED,
+)

@@ -13,6 +13,7 @@ from huerise.features.sunrise.domain import (
     BridgeUnavailable,
     Scene,
     Sunrise,
+    SunriseInterrupted,
     UnknownScene,
 )
 from huerise.features.sunrise.infrastructure import bridge as adapter
@@ -42,6 +43,7 @@ class Wire:
         self.writes: list[dict] = []
         self.scenes = [SCENE]
         self.fail_on: int | None = None
+        self.light_on = True
 
     def send(self, request: httpx2.Request) -> httpx2.Response:
         if request.method == "PUT":
@@ -53,6 +55,17 @@ class Wire:
         resources = {
             "room": [ROOM],
             "zone": [],
+            "light": [
+                {
+                    "type": "light",
+                    "id": str(UUID(int=20)),
+                    "owner": {"rid": str(UUID(int=21)), "rtype": "device"},
+                    "metadata": {"name": "Bed"},
+                    "on": {"on": self.light_on},
+                    "dimming": {"brightness": 1},
+                }
+            ],
+            "zigbee_connectivity": [],
             "scene": self.scenes,
             SCENE["id"]: self.scenes,
         }
@@ -127,3 +140,16 @@ async def test_concurrent_starts_keep_recalls_paired_and_spaced(monkeypatch) -> 
         )
     assert waits == [1, 1, 1]
     assert [w["recall"]["duration"] for w in wire.writes] == [0, 30000, 0, 90000]
+
+
+async def test_manual_off_between_immediate_recalls_is_respected(monkeypatch) -> None:
+    wire = Wire()
+
+    async def manual_off(seconds):
+        wire.light_on = False
+
+    monkeypatch.setattr(adapter, "sleep", manual_off)
+    async with wire.client() as hue:
+        with pytest.raises(SunriseInterrupted):
+            await HueBridge(hue).start(Sunrise(None, "Relax", 30))
+    assert len(wire.writes) == 1
