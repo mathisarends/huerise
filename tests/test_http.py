@@ -1,3 +1,4 @@
+from datetime import UTC, datetime
 from uuid import UUID
 
 import pytest
@@ -28,6 +29,7 @@ async def test_authentication_protects_reads_writes_and_mcp_discovery(
         ("POST", "sunrises"),
         ("GET", "alarms"),
         ("POST", "alarms"),
+        ("POST", f"alarms/{UUID(int=42)}/undo-skip"),
         ("GET", "alarm-runs"),
         ("GET", "alarm-runs/active"),
         ("POST", f"alarm-runs/{UUID(int=42)}/cancel"),
@@ -120,6 +122,60 @@ async def test_stale_actions_cannot_change_or_delete_an_updated_alarm(api) -> No
     current = {"expectedRevision": edited["revision"]}
     assert (await api.delete(url, params=current)).status_code == 204
     assert (await api.delete(url, params=current)).status_code == 404
+
+
+@pytest.mark.parametrize(
+    "plan",
+    [{"weekdays": ["mon", "fri"]}, {"onDate": "2026-12-28"}],
+    ids=["weekly", "once"],
+)
+async def test_undo_skip_restores_the_original_wake_and_history(api, plan) -> None:
+    body = {"wakeTime": "07:30", "timezone": "UTC", **plan}
+    alarm = (await api.post(f"{ROOT}/alarms", json=body)).json()
+    url = f"{ROOT}/alarms/{alarm['id']}"
+    skipped = (await api.post(f"{url}/skip-next")).json()
+    assert skipped["skippedWakeAt"] == alarm["nextWakeAt"]
+    stale = await api.post(
+        f"{url}/undo-skip", params={"expectedRevision": alarm["revision"]}
+    )
+    assert stale.json()["code"] == "alarm_changed"
+    restored = (await api.post(f"{url}/undo-skip")).json()
+    assert restored["nextWakeAt"] == alarm["nextWakeAt"]
+    assert restored["nextStartAt"] == alarm["nextStartAt"]
+    assert restored["skippedWakeAt"] is None
+    assert restored["enabled"]
+    assert (await api.post(f"{url}/undo-skip")).json()[
+        "code"
+    ] == "no_skipped_occurrence"
+    (run,) = (await api.get(f"{ROOT}/alarm-runs")).json()
+    assert run["status"] == "restored"
+    assert (await api.get(f"{ROOT}/alarm-runs/active")).json() == []
+
+
+@pytest.mark.parametrize(
+    "change", [{"enabled": False}, {"wakeTime": "08:00"}], ids=["paused", "changed"]
+)
+async def test_undo_cannot_reenable_paused_or_changed_occurrences(api, change) -> None:
+    body = {"wakeTime": "07:30", "timezone": "UTC", "weekdays": ["mon"]}
+    alarm = (await api.post(f"{ROOT}/alarms", json=body)).json()
+    url = f"{ROOT}/alarms/{alarm['id']}"
+    await api.post(f"{url}/skip-next")
+    before = (await api.patch(url, json=change)).json()
+    assert before["skippedWakeAt"] is None
+    assert (await api.post(f"{url}/undo-skip")).status_code == 409
+    assert (await api.get(f"{ROOT}/alarms")).json() == [before]
+
+
+async def test_undo_rejects_elapsed_occurrences(api, clock) -> None:
+    body = {"wakeTime": "07:30", "timezone": "UTC", "weekdays": ["mon"]}
+    alarm = (await api.post(f"{ROOT}/alarms", json=body)).json()
+    url = f"{ROOT}/alarms/{alarm['id']}"
+    before = (await api.post(f"{url}/skip-next")).json()
+    clock.instant = datetime(2026, 12, 28, 7, 30, tzinfo=UTC)
+    denied = await api.post(f"{url}/undo-skip")
+    assert denied.status_code == 409
+    assert denied.json()["code"] == "no_skipped_occurrence"
+    assert (await api.get(f"{ROOT}/alarms")).json() == [before]
 
 
 async def test_scene_update_keeps_the_fade_until_a_profile_is_selected(api) -> None:

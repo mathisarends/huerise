@@ -23,6 +23,7 @@ class RunStatus(StrEnum):
     CANCELLED = "cancelled"
     SNOOZED = "snoozed"
     SKIPPED = "skipped"
+    RESTORED = "restored"
 
 
 class Failure(StrEnum):

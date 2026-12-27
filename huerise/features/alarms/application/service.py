@@ -90,6 +90,16 @@ class AlarmService:
         await self.runs.add(run.finish(RunStatus.SKIPPED, now))
         return skipped
 
+    async def undo_skip(
+        self, alarm_id: UUID, *, expected_revision: int | None = None
+    ) -> Alarm:
+        alarm = await self.get_alarm(alarm_id, expected_revision=expected_revision)
+        now = self.clock()
+        restored = await self._save(alarm.undo_skip(now))
+        assert restored.next_wake_at is not None
+        await self.runs.restore_skip(alarm_id, restored.next_wake_at, now)
+        return restored
+
     async def get_alarm(
         self, alarm_id: UUID, *, expected_revision: int | None = None
     ) -> Alarm:

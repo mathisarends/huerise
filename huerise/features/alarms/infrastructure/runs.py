@@ -82,6 +82,24 @@ class SqlRuns:
         )
         return [_to_run(row) for row in await self._session.scalars(query)]
 
+    async def restore_skip(
+        self, alarm_id: UUID, wake_at: datetime, now: datetime
+    ) -> None:
+        await self._session.execute(
+            update(RunRow)
+            .where(
+                RunRow.alarm_id == alarm_id,
+                RunRow.wake_utc == seconds(wake_at),
+                RunRow.status == RunStatus.SKIPPED,
+            )
+            .values(
+                status=RunStatus.RESTORED,
+                updated_utc=seconds(now),
+                finished_utc=seconds(now),
+                revision=RunRow.revision + 1,
+            )
+        )
+
     async def history(self, *, alarm_id: UUID | None, limit: int) -> list[AlarmRun]:
         query = select(RunRow).order_by(RunRow.scheduled_utc.desc(), RunRow.id)
         if alarm_id is not None:

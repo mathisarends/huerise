@@ -52,6 +52,7 @@ class AlarmResponse(Schema):
     enabled: bool
     next_start_at: datetime | None
     next_wake_at: datetime | None
+    skipped_wake_at: datetime | None
     last_wake_at: datetime | None
     last_result: Outcome | None
 

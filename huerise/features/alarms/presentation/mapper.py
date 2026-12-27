@@ -33,6 +33,7 @@ def to_response(alarm: Alarm) -> AlarmResponse:
         enabled=alarm.enabled,
         next_start_at=alarm.next_start_at,
         next_wake_at=alarm.next_wake_at,
+        skipped_wake_at=alarm.skipped_wake_at,
         last_wake_at=alarm.last_wake_at,
         last_result=alarm.last_result,
     )

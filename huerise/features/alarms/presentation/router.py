@@ -12,6 +12,7 @@ from .errors import (
     CREATE_ERRORS,
     DELETE_ERRORS,
     SKIP_ERRORS,
+    UNDO_ERRORS,
     UPDATE_ERRORS,
 )
 from .mapper import to_changes, to_response
@@ -136,3 +137,23 @@ async def skip_next(
 ) -> AlarmResponse:
     skipped = await service.skip_next(alarm_id, expected_revision=expected_revision)
     return to_response(skipped)
+
+
+@router.post("/{alarm_id}/undo-skip", raises=UNDO_ERRORS, dependencies=[bearer])
+@mcp.tool(
+    raises=UNDO_ERRORS,
+    annotations={
+        "readOnlyHint": False,
+        "destructiveHint": True,
+        "idempotentHint": True,
+        "openWorldHint": False,
+    },
+    description="Restore the last skipped wake time if it is still in the future.",
+)
+async def undo_skip(
+    alarm_id: UUID,
+    service: Inject[AlarmService],
+    expected_revision: _Revision = None,
+) -> AlarmResponse:
+    restored = await service.undo_skip(alarm_id, expected_revision=expected_revision)
+    return to_response(restored)
