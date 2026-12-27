@@ -1,10 +1,16 @@
 from datetime import date, datetime, time
 from typing import Annotated
-from uuid import UUID
 
 from pydantic import Field, StrictBool, StringConstraints
 
-from huerise.features.alarms.domain import Failure, Outcome, RunStatus, Weekday
+from huerise.features.alarms.domain import (
+    AlarmId,
+    Failure,
+    Outcome,
+    RunId,
+    RunStatus,
+    Weekday,
+)
 from huerise.features.sunrise.domain import StopMode
 from huerise.features.sunrise.presentation import SunriseRequest
 from huerise.presentation import Schema
@@ -39,7 +45,7 @@ class UpdateAlarm(SunriseRequest):
 
 
 class AlarmResponse(Schema):
-    id: UUID
+    id: AlarmId
     revision: int
     name: str | None
     wake_time: time
@@ -66,10 +72,10 @@ class Snooze(Schema):
 
 
 class RunResponse(Schema):
-    id: UUID
-    alarm_id: UUID | None
+    id: RunId
+    alarm_id: AlarmId | None
     alarm_name: str | None
-    parent_id: UUID | None
+    parent_id: RunId | None
     status: RunStatus
     scene: str
     profile: str | None
@@ -82,6 +88,14 @@ class RunResponse(Schema):
     next_check_at: datetime | None
     attempts: int
     last_error: Failure | None
+
+
+class StartedResponse(Schema):
+    run_id: RunId
+    profile: str | None
+    scene: str
+    duration_seconds: int
+    ends_at: datetime
 
 
 class StatusResponse(Schema):

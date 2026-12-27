@@ -1,11 +1,12 @@
 from dataclasses import replace
 from datetime import timedelta
-from uuid import UUID, uuid4
+from uuid import uuid4
 
 from huerise.clock import Clock
 from huerise.features.alarms.domain import (
     AlarmRun,
     Failure,
+    RunId,
     RunInactive,
     RunNotFound,
     RunStatus,
@@ -37,7 +38,7 @@ class RunControl:
             target = await self.bridge.start(plan)
             now = self.clock()
             run = AlarmRun(
-                id=uuid4(),
+                id=RunId(uuid4()),
                 alarm_id=None,
                 sunrise=plan,
                 target=target,
@@ -52,12 +53,12 @@ class RunControl:
             await self.access.track(active)
             return active
 
-    async def cancel(self, run_id: UUID, mode: StopMode) -> AlarmRun:
+    async def cancel(self, run_id: RunId, mode: StopMode) -> AlarmRun:
         async with self.access.lock:
             run = await self._active(run_id)
             return await self._cancel(run, mode)
 
-    async def snooze(self, run_id: UUID, minutes: int) -> AlarmRun:
+    async def snooze(self, run_id: RunId, minutes: int) -> AlarmRun:
         async with self.access.lock:
             run = await self._active(run_id)
             if not run.target:
@@ -70,7 +71,7 @@ class RunControl:
                 await runs.add(child)
             return child
 
-    async def _active(self, run_id: UUID) -> AlarmRun:
+    async def _active(self, run_id: RunId) -> AlarmRun:
         run = await self.access.get(run_id)
         if run is None:
             raise RunNotFound

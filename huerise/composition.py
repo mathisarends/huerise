@@ -7,6 +7,7 @@ from fastapi_canon.integrations import Logging, Mcp
 from .clock import Clock
 from .env import EnvSettings
 from .features.alarms.feature import feature as alarms
+from .features.alarms.jobs import jobs as alarm_jobs
 from .features.sunrise.feature import feature as sunrise
 from .platform.database import create_database
 from .presentation import ApiKeyVerifier
@@ -28,6 +29,7 @@ def create_composition(env: EnvSettings) -> Composition:
     platform = Feature(name="platform", providers=[SettingsProvider(env)])
     return Composition(
         features=[platform, sunrise, alarms],
+        background=[alarm_jobs],
         prefix="/api/v1",
         service=Service(name="huerise", version=version("huerise")),
         logging=Logging(),

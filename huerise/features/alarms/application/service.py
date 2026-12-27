@@ -1,11 +1,11 @@
 from dataclasses import dataclass, replace
 from datetime import date, time
-from uuid import UUID
 
 from huerise.clock import Clock
 from huerise.features.alarms.domain import (
     Alarm,
     AlarmChanged,
+    AlarmId,
     AlarmNotFound,
     AlarmRepository,
     AlarmRun,
@@ -57,7 +57,11 @@ class AlarmService:
         self.clock = clock
 
     async def update(
-        self, alarm_id: UUID, changes: Changes, *, expected_revision: int | None = None
+        self,
+        alarm_id: AlarmId,
+        changes: Changes,
+        *,
+        expected_revision: int | None = None,
     ) -> Alarm:
         alarm = await self.get_alarm(alarm_id, expected_revision=expected_revision)
         schedule = changes.apply_to(alarm.schedule)
@@ -81,7 +85,7 @@ class AlarmService:
         )
 
     async def skip_next(
-        self, alarm_id: UUID, *, expected_revision: int | None = None
+        self, alarm_id: AlarmId, *, expected_revision: int | None = None
     ) -> Alarm:
         alarm = await self.get_alarm(alarm_id, expected_revision=expected_revision)
         now = self.clock()
@@ -91,7 +95,7 @@ class AlarmService:
         return skipped
 
     async def undo_skip(
-        self, alarm_id: UUID, *, expected_revision: int | None = None
+        self, alarm_id: AlarmId, *, expected_revision: int | None = None
     ) -> Alarm:
         alarm = await self.get_alarm(alarm_id, expected_revision=expected_revision)
         now = self.clock()
@@ -101,7 +105,7 @@ class AlarmService:
         return restored
 
     async def get_alarm(
-        self, alarm_id: UUID, *, expected_revision: int | None = None
+        self, alarm_id: AlarmId, *, expected_revision: int | None = None
     ) -> Alarm:
         alarm = await self.alarms.get_by_id(alarm_id)
         if alarm is None:
@@ -130,7 +134,7 @@ class AlarmService:
         return alarm
 
     async def delete(
-        self, alarm_id: UUID, *, expected_revision: int | None = None
+        self, alarm_id: AlarmId, *, expected_revision: int | None = None
     ) -> None:
         if not await self.alarms.delete(alarm_id, revision=expected_revision):
             if expected_revision is not None and await self.alarms.get_by_id(alarm_id):

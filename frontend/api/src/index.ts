@@ -5,7 +5,7 @@ export type {
   AuthContext,
   AuthCredentials,
 } from "./runtime/auth.js";
-export type * from "./models.js";
+export * from "./models.js";
 export { problemFrom } from "./problems.js";
 export type {
   ProblemByCode,

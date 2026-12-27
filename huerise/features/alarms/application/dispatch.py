@@ -2,10 +2,15 @@ import logging
 from dataclasses import replace
 from datetime import timedelta
 from math import ceil
-from uuid import UUID
 
 from huerise.clock import Clock
-from huerise.features.alarms.domain import AlarmRun, Failure, RunChanged, RunStatus
+from huerise.features.alarms.domain import (
+    AlarmRun,
+    Failure,
+    RunChanged,
+    RunId,
+    RunStatus,
+)
 from huerise.features.sunrise.application import Bridge
 from huerise.features.sunrise.domain import (
     AmbiguousScene,
@@ -33,7 +38,7 @@ class Dispatch:
         self.bridge = bridge
         self.clock = clock
 
-    async def __call__(self, run_id: UUID) -> None:
+    async def __call__(self, run_id: RunId) -> None:
         async with self.access.lock:
             run = await self.access.get(run_id)
             if not run or not run.next_check_at or run.next_check_at > self.clock():

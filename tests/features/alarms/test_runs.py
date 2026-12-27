@@ -9,9 +9,11 @@ from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from huerise.features.alarms.domain import (
     Alarm,
+    AlarmId,
     AlarmRun,
     Outcome,
     RunChanged,
+    RunId,
     RunStatus,
     Schedule,
 )
@@ -58,7 +60,7 @@ async def test_runs_keep_their_snapshot_and_reject_stale_writes(sessions) -> Non
         assert not await runs.active()
         assert await runs.due(run.wake_at) is None
         assert await runs.history(alarm_id=alarm.id, limit=1) == [final]
-        assert await runs.history(alarm_id=UUID(int=0), limit=1) == []
+        assert await runs.history(alarm_id=AlarmId(UUID(int=0)), limit=1) == []
 
 
 async def test_rolled_back_claim_never_consumes_the_alarm(sessions) -> None:
@@ -79,7 +81,7 @@ async def test_rolled_back_claim_never_consumes_the_alarm(sessions) -> None:
 async def test_upgrade_preserves_existing_alarms_without_guessing_past_runs(
     composition,
 ) -> None:
-    app = composition.build(FastAPI(), jobs=False)
+    app = composition.build(FastAPI(), background=False)
     db = installed_database(app)
     assert db and db.migrations
     alarm = Alarm.create(SCHEDULE, PLAN, START, enabled=True)
@@ -101,7 +103,7 @@ async def test_upgrade_preserves_existing_alarms_without_guessing_past_runs(
 
 
 async def test_existing_runs_survive_the_name_migration(composition) -> None:
-    app = composition.build(FastAPI(), jobs=False)
+    app = composition.build(FastAPI(), background=False)
     db = installed_database(app)
     assert db and db.migrations
     async with db.database.open_engine() as engine:
@@ -115,7 +117,7 @@ async def test_existing_runs_survive_the_name_migration(composition) -> None:
             )
         await db.migrations.upgrade(engine)
         async with async_sessionmaker(engine).begin() as session:
-            run = await SqlRuns(session).get(UUID(int=42))
+            run = await SqlRuns(session).get(RunId(UUID(int=42)))
             assert run and run.status == RunStatus.COMPLETED
             assert run.alarm_name is None
             assert run.sunrise.scene == "Bedroom/Dawn"

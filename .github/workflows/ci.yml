@@ -35,7 +35,7 @@ jobs:
       - run: uv run --locked ty check
       - run: uv run --locked pytest --cov=huerise --cov-report=term-missing:skip-covered
       - run: uv run --locked fastapi-canon check composition
-      - run: uv run --isolated --locked fastapi-canon check errors
+      - run: uv run --locked fastapi-canon check errors
       - run: uv run --locked fastapi-canon db upgrade head
       - run: uv run --locked fastapi-canon db check
       - run: uv build --no-sources

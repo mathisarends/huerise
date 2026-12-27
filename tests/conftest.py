@@ -148,7 +148,7 @@ def composition(env: EnvSettings, bridge: TestBridge, clock: TestClock) -> Compo
 def app(composition: Composition) -> FastAPI:
     return composition.for_test(
         features=["platform", "sunrise", "alarms"], database=Database.for_test()
-    ).build(FastAPI(), jobs=False)
+    ).build(FastAPI(), background=False)
 
 
 @pytest.fixture

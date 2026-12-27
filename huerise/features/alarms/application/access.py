@@ -8,6 +8,7 @@ from fastapi_canon import ServiceScope
 from huerise.features.alarms.domain import (
     AlarmRun,
     Failure,
+    RunId,
     RunRepository,
     RunStatus,
 )
@@ -18,7 +19,7 @@ class RunAccess:
         self.scope = scope
         self.lock = Lock()
 
-    async def get(self, run_id: UUID) -> AlarmRun | None:
+    async def get(self, run_id: RunId) -> AlarmRun | None:
         async with self.scope() as runs:
             return await runs.get(run_id)
 

@@ -1,9 +1,12 @@
 import asyncio
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import httpx2
 import pytest
 from fastapi import FastAPI
+from fastapi_canon import inspect_app
+from fastapi_canon.integrations import Database
 from fastapi_canon.integrations.database import installed_database
 from fastapi_canon.testing import running
 
@@ -21,7 +24,7 @@ async def migrate(app: FastAPI) -> None:
 async def test_real_job_claims_one_alarm_after_restart(
     composition, clock, bridge
 ) -> None:
-    first = composition.build(FastAPI(), jobs=False)
+    first = composition.build(FastAPI(), background=False)
     await migrate(first)
     headers = {"Authorization": "Bearer test-api-key"}
     async with (
@@ -92,6 +95,55 @@ async def test_real_job_claims_one_alarm_after_restart(
         (alarm,) = (await client.get("/api/v1/alarms")).json()
         assert alarm["lastResult"] == "started"
     assert len(bridge.dims) == len(bridge.fades) == 1
+
+
+async def test_real_listener_interrupts_a_run_when_its_lamp_is_switched_off(
+    composition, bridge
+) -> None:
+    app = composition.for_test(
+        features=["platform", "sunrise", "alarms"], database=Database.for_test()
+    ).build(FastAPI())
+    async with (
+        running(app),
+        httpx2.AsyncClient(
+            transport=httpx2.ASGITransport(app),
+            base_url="http://testserver",
+            headers={"Authorization": "Bearer test-api-key"},
+        ) as client,
+    ):
+        started = await client.post("/api/v1/sunrises", json={})
+        assert started.status_code == 200, started.text
+        (lamp,) = bridge.readings
+        bridge.readings = (replace(lamp, is_on=False),)
+        bridge.events.put_nowait(lamp.id)
+        async with asyncio.timeout(10):
+            while (await client.get("/api/v1/alarm-runs/active")).json():
+                await asyncio.sleep(0.05)
+        (run,) = (await client.get("/api/v1/alarm-runs")).json()
+    assert run["status"] == "interrupted"
+    assert run["lastError"] == "light_changed"
+
+
+def test_only_the_probes_work_without_the_key(tmp_path, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("HUERISE_API_KEY", "test-api-key")
+    description = inspect_app(create_app())
+    operations = [
+        operation
+        for feature in description.features
+        for operation in (*feature.operations, *feature.websocket_operations)
+    ]
+    tools = [
+        tool for feature in description.features for tool in feature.mcp_operations
+    ]
+    assert {item.operation_id for item in operations if not item.gates} == {
+        "system.health_check",
+        "system.ready",
+    }
+    assert tools and all(tool.gates for tool in tools)
+    assert [(item.path, item.authenticated) for item in description.mcp_endpoints] == [
+        ("/api/v1/mcp", True)
+    ]
 
 
 @pytest.mark.parametrize(

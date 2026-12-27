@@ -10,7 +10,7 @@ uv run --locked smelt verify
 uv run --locked ty check
 uv run --locked pytest --cov=huerise --cov-report=term-missing:skip-covered
 uv run --locked fastapi-canon check composition
-uv run --isolated --locked fastapi-canon check errors
+uv run --locked fastapi-canon check errors
 uv run --locked fastapi-canon generate --check
 uv run --locked fastapi-canon db upgrade head
 uv run --locked fastapi-canon db check
@@ -64,7 +64,7 @@ WebKit too and run `npm run test:e2e -- --browser=all`.
 
 - The [app factory](../huerise/app.py) registers the public `/health` and
   `/ready` probes. [Composition](../huerise/composition.py) installs Canon
-  features, logging, SQLite and MCP under `/api/v1`.
+  features, the alarm jobs, logging, SQLite and MCP under `/api/v1`.
 - [Sunrise](../huerise/features/sunrise) owns the profile loader, scene
   lookup and Hueify adapter. One app-scoped client spaces scene recalls,
   observes the target lights and listens for Hue events. The bridge handles
@@ -87,15 +87,12 @@ WebKit too and run `npm run test:e2e -- --browser=all`.
   lives in `.smelt/`. Use `uv run smelt policy sync` after updating the
   pinned CLI. `smelt verify` checks both copies, Ruff, formatting and Smelt.
 
-The package lives directly under `huerise/`. Run the Canon error check with
-`--isolated` so it recognises dependencies as external to the repository
-import root, even if your usual virtual environment is `.venv/`.
-
 For a schema change, upgrade a scratch database first, edit the model, then run
 `uv run fastapi-canon db revision --autogenerate -m "describe the change"`.
 Review the new revision, upgrade again and check for drift.
-`huerise serve` runs migrations before Uvicorn starts. For a direct
-`uvicorn huerise.main:app` deployment, run the upgrade separately.
+`huerise serve` runs migrations, then hands over to `fastapi-canon serve`. If
+you start the app with Uvicorn or `fastapi-canon serve` yourself, run the
+upgrade first.
 
 ## Release
 

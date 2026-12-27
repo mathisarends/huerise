@@ -1,4 +1,4 @@
-import type { AlarmResponse } from "@huerise/api";
+import { AlarmId, type AlarmResponse } from "@huerise/api";
 import { describe, expect, it } from "vitest";
 import { catalog } from "../scenes/catalog";
 import { countdown, earliestDay, upcoming } from "../time";
@@ -13,7 +13,7 @@ import {
 
 const now = Date.parse("2026-12-27T21:00:00Z");
 const alarm: AlarmResponse = {
-  id: "work",
+  id: AlarmId.parse("00000000-0000-0000-0000-000000000001"),
   name: "Arbeit",
   enabled: true,
   wakeTime: "07:30:00",

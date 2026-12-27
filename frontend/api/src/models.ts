@@ -20,7 +20,7 @@ export type AlarmNotFoundProblem = {
 export type AlarmResponse = {
   durationSeconds: number;
   enabled: boolean;
-  id: string;
+  id: AlarmId;
   lastResult: Outcome | null;
   lastWakeAt: string | null;
   name: string | null;
@@ -197,15 +197,15 @@ export type RunNotFoundProblem = {
   [key: string]: unknown;
 };
 export type RunResponse = {
-  alarmId: string | null;
+  alarmId: AlarmId | null;
   alarmName: string | null;
   attempts: number;
   durationSeconds: number;
   finishedAt: string | null;
-  id: string;
+  id: RunId;
   lastError: Failure | null;
   nextCheckAt: string | null;
-  parentId: string | null;
+  parentId: RunId | null;
   profile: string | null;
   scene: string;
   scheduledAt: string;
@@ -256,7 +256,7 @@ export type StartedResponse = {
   durationSeconds: number;
   endsAt: string;
   profile: string | null;
-  runId: string;
+  runId: RunId;
   scene: string;
 };
 export type StatusResponse = {
@@ -308,3 +308,30 @@ export type UpdateAlarm = {
   weekdays?: Weekday[] | null;
 };
 export type Weekday = "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+function parseUuid(value: unknown, name: string): string {
+  const pattern = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+  if (typeof value !== "string" || !pattern.test(value)) {
+    throw new globalThis.TypeError(`Invalid ${name}`);
+  }
+  return value;
+}
+
+declare const brand: unique symbol;
+
+export type AlarmId = string & {
+  readonly [brand]: "AlarmId";
+};
+export const AlarmId = {
+  parse(value: unknown): AlarmId {
+    return parseUuid(value, "AlarmId") as AlarmId;
+  },
+};
+
+export type RunId = string & {
+  readonly [brand]: "RunId";
+};
+export const RunId = {
+  parse(value: unknown): RunId {
+    return parseUuid(value, "RunId") as RunId;
+  },
+};

@@ -14,6 +14,7 @@ app = "huerise.main:app"
 
 [checks.composition]
 fail-on = "warning"
+require-complete = true
 
 [checks.errors]
 roots = ["."]

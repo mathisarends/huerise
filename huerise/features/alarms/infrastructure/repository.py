@@ -1,5 +1,4 @@
 from datetime import date, datetime, time, timedelta
-from uuid import UUID
 
 from pydantic import BaseModel
 from sqlalchemy import delete, insert, select, update
@@ -7,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from huerise.features.alarms.domain import (
     Alarm,
+    AlarmId,
     InvalidSchedule,
     Outcome,
     Schedule,
@@ -28,7 +28,7 @@ class SqlAlarmRepository:
         )
         return [_to_alarm(row) for row in await self._session.scalars(query)]
 
-    async def get_by_id(self, alarm_id: UUID) -> Alarm | None:
+    async def get_by_id(self, alarm_id: AlarmId) -> Alarm | None:
         row = await self._session.get(AlarmRow, alarm_id)
         return _to_alarm(row) if row else None
 
@@ -56,7 +56,7 @@ class SqlAlarmRepository:
         )
         return await self._session.scalar(query) is not None
 
-    async def delete(self, alarm_id: UUID, *, revision: int | None = None) -> bool:
+    async def delete(self, alarm_id: AlarmId, *, revision: int | None = None) -> bool:
         query = delete(AlarmRow).where(AlarmRow.id == alarm_id).returning(AlarmRow.id)
         if revision is not None:
             query = query.where(AlarmRow.revision == revision)

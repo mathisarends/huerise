@@ -1,13 +1,15 @@
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from enum import StrEnum
-from typing import Self
+from typing import NewType, Self
 from uuid import UUID, uuid4
 
 from huerise.features.sunrise.domain import Sunrise
 
 from .errors import InvalidSchedule, NoNextOccurrence, NoSkippedOccurrence
 from .schedule import Schedule
+
+AlarmId = NewType("AlarmId", UUID)
 
 
 class Outcome(StrEnum):
@@ -24,7 +26,7 @@ class Outcome(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class Alarm:
-    id: UUID
+    id: AlarmId
     schedule: Schedule
     sunrise: Sunrise
     next_wake_at: datetime | None
@@ -68,7 +70,7 @@ class Alarm:
         if wake is None:
             raise InvalidSchedule
         return cls(
-            uuid4(),
+            AlarmId(uuid4()),
             schedule,
             sunrise,
             wake if enabled else None,

@@ -11,7 +11,7 @@ export class HueriseApi extends Resource {
    * HTTP POST /api/v1/alarm-runs/{run_id}/cancel
    */
   readonly cancelRun = Object.assign((
-    input: { runId: string; body?: M.CancelRun | null },
+    input: { runId: M.RunId; body?: M.CancelRun | null },
     options?: HttpOptions,
   ): Promise<M.RunResponse> => {
     return Resource.context(this).http.post(
@@ -48,7 +48,7 @@ export class HueriseApi extends Resource {
    * HTTP DELETE /api/v1/alarms/{alarm_id}
    */
   readonly deleteAlarm = Object.assign((
-    input: { alarmId: string; expectedRevision?: number | null },
+    input: { alarmId: M.AlarmId; expectedRevision?: number | null },
     options?: HttpOptions,
   ): Promise<void> => {
     return Resource.context(this).http.delete(
@@ -128,7 +128,7 @@ export class HueriseApi extends Resource {
    * HTTP GET /api/v1/alarm-runs
    */
   readonly listRuns = Object.assign((
-    input: { alarmId?: string | null; limit?: number } = {},
+    input: { alarmId?: M.AlarmId | null; limit?: number } = {},
     options?: HttpOptions,
   ): Promise<M.RunResponse[]> => {
     return Resource.context(this).http.get("/api/v1/alarm-runs", {
@@ -160,7 +160,7 @@ export class HueriseApi extends Resource {
    * HTTP POST /api/v1/alarms/{alarm_id}/skip-next
    */
   readonly skipNext = Object.assign((
-    input: { alarmId: string; expectedRevision?: number | null },
+    input: { alarmId: M.AlarmId; expectedRevision?: number | null },
     options?: HttpOptions,
   ): Promise<M.AlarmResponse> => {
     return Resource.context(this).http.post(
@@ -180,7 +180,7 @@ export class HueriseApi extends Resource {
    * HTTP POST /api/v1/alarm-runs/{run_id}/snooze
    */
   readonly snooze = Object.assign((
-    input: { runId: string; body: M.Snooze },
+    input: { runId: M.RunId; body: M.Snooze },
     options?: HttpOptions,
   ): Promise<M.RunResponse> => {
     return Resource.context(this).http.post(
@@ -217,7 +217,7 @@ export class HueriseApi extends Resource {
    * HTTP POST /api/v1/alarms/{alarm_id}/undo-skip
    */
   readonly undoSkip = Object.assign((
-    input: { alarmId: string; expectedRevision?: number | null },
+    input: { alarmId: M.AlarmId; expectedRevision?: number | null },
     options?: HttpOptions,
   ): Promise<M.AlarmResponse> => {
     return Resource.context(this).http.post(
@@ -238,7 +238,7 @@ export class HueriseApi extends Resource {
    */
   readonly updateAlarm = Object.assign((
     input: {
-      alarmId: string;
+      alarmId: M.AlarmId;
       expectedRevision?: number | null;
       body: M.UpdateAlarm;
     },
