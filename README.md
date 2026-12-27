@@ -4,53 +4,60 @@
 [![Python 3.14 and 3.15](https://img.shields.io/badge/python-3.14%20%7C%203.15-blue)](pyproject.toml)
 [![MIT license](https://img.shields.io/badge/license-MIT-informational)](LICENSE)
 
-**Turn your Philips Hue lights into a sunrise alarm.** Set your wake time
-to **07:30** and choose a 30-minute fade. At **07:00**, Huerise turns your
-bedroom lights on at 1%. Your Hue Bridge gradually brightens each lamp to
-the level you saved in your scene.
+**Turn your Philips Hue lights into a sunrise alarm.** Set an alarm for
+**07:30** on your phone and choose a 30-minute fade. At **07:00** your
+lamps turn on at 1% and gradually brighten to the levels in your Hue scene.
 
-[Try the demo](#try-the-web-app-with-simulated-lights) · [Mobile screenshots](#2-open-the-web-app) · [Watch the sunrise (9 seconds)](docs/sunrise.mp4)
+**Contents**<br>
+[Demo](#try-the-demo) · [Alarms](#set-an-alarm) · [Setup](#set-up-huerise) · [Phone](#open-on-your-phone) · [Guides](#guides)
 
 <picture>
-  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/alarms-light.png">
-  <img src="docs/screenshots/alarms-dark.png" alt="Huerise shows the next alarm at 07:30, the light start at 07:00 and three saved schedules.">
+  <source media="(max-width: 520px) and (prefers-color-scheme: light)" srcset="docs/screenshots/phone-light.png">
+  <source media="(max-width: 520px)" srcset="docs/screenshots/phone-dark.png">
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/phones-light.png">
+  <img src="docs/screenshots/phones-dark.png" alt="Huerise on a phone with a 07:30 weekday alarm, a 09:00 weekend alarm and a sunrise preview." width="100%">
 </picture>
 
-Set a weekday alarm in the [web app](#2-open-the-web-app), over
-[HTTP](docs/clients.md#http) or through an [MCP client](#connect-an-mcp-client).
-Huerise runs as a local Python server and saves alarms in SQLite, so you
-can close the client. Skip tomorrow’s sunrise or snooze for five minutes
-without changing your schedule.
+## Try the demo
 
-## Try the web app with simulated lights
-
-From a checkout, use Node.js 24 and [uv](https://docs.astral.sh/uv/).
+No Hue Bridge required. With Node.js 24 and [uv](https://docs.astral.sh/uv/)
+installed, run these commands from the repository root.
 
 ```sh
 npm --prefix frontend ci
 npm --prefix frontend run demo
 ```
 
-Open [the demo](http://127.0.0.1:8417/) and enter `demo`. It runs the
-real API and scheduler against simulated lamps and a temporary SQLite
-database with three example alarms. Stopping the demo discards its changes.
-No Hue Bridge or server key is needed.
+Open [the demo](http://127.0.0.1:8417/) and enter `demo`. Tap **⋯** next to
+the 07:30 alarm and choose **Lichtvorschau** to watch a 30-minute sunrise
+in 12 seconds. Pause or drag the slider to see how bright the room gets.
 
-Choose **Lichtvorschau** to watch the fade in seconds. You can pause
-the preview or drag the slider to see the room at any point in the sunrise.
+The demo uses the real scheduler with simulated lamps and three example
+alarms. Stopping it discards your changes.
 
-[![Two bedside lamps brighten from 1% at 07:00 to 85% at 07:30 while it’s still dark outside.](docs/sunrise.webp)](docs/sunrise.mp4 "Watch the 9-second demo")
+## Set an alarm
 
-## Quickstart
+1. Tap **Neuer Wecker**. Choose the hour, then the minute on the
+   [clock face](docs/screenshots/mobile-clock.png). Tap **Übernehmen**.
+2. Open **Zeitplan** and pick weekdays or a single date.
+3. Under [**Licht**](docs/screenshots/mobile-lighting.png), choose a scene
+   and set the fade duration. Tap **Speichern** to save.
 
-You can **try scheduling without a Hue Bridge**. To run a sunrise, you’ll
-need a bridge, a scene that turns at least one lamp on, and a computer
-that stays awake on the same network.
+In the [alarm list](docs/screenshots/mobile-alarms.png), tap a time to
+change it, a thumbnail to adjust the light or a name to edit everything.
+Tap **Überspringen** to skip one morning. During a sunrise, open **Wecker**
+to snooze or stop the lights.
+
+## Set up Huerise
+
+Your local server runs the alarm even when your phone is off. Use a
+computer that stays awake on the same network as your Hue Bridge and
+choose a Hue scene that turns on at least one lamp.
 
 ### 1. Start the server
 
-Use [uv](https://docs.astral.sh/uv/) with Python 3.14 or 3.15. Clone the
-repository and generate a key for your HTTP and MCP clients.
+Clone the repository and generate a key with [uv](https://docs.astral.sh/uv/)
+and Python 3.14 or 3.15.
 
 ```sh
 git clone https://github.com/mathisarends/huerise.git
@@ -58,121 +65,77 @@ cd huerise
 uv run --locked python -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
 
-Copy [.env.example](.env.example) to `.env` and set `HUERISE_API_KEY` to
-the printed value. If you have a bridge, add `HUE_BRIDGE_IP` and
-`HUE_APP_KEY` to the same file. Keep those two values on the server.
+Copy [.env.example](.env.example) to `.env`. Set `HUERISE_API_KEY` to the
+printed value. Add `HUE_BRIDGE_IP` and `HUE_APP_KEY` for your bridge.
+Keep both Hue credentials on the server.
 
 <details>
 <summary>How to pair your Hue Bridge</summary>
-
-Press the link button on the bridge when prompted, then copy the printed
-`HUE_BRIDGE_IP` and `HUE_APP_KEY` into `.env`.
 
 ```sh
 uv run python -c "from hueify.onboarding import setup; setup()"
 ```
 
+Press the link button on the bridge when prompted, then copy the printed
+`HUE_BRIDGE_IP` and `HUE_APP_KEY` into `.env`.
+
 </details>
 
-Start Huerise and leave it running.
+Run one server per bridge. With **Docker Compose**, start both the server
+and the web app, then open [Huerise](http://127.0.0.1:8080/).
+
+```sh
+docker compose up --build -d
+```
+
+Compose stores alarms and run history in the `alarms` volume.
+
+<details>
+<summary>Run locally with Python and Node.js 24</summary>
+
+Start the server and leave it running.
 
 ```sh
 uv run --locked huerise serve
 ```
 
-For Docker, use `docker compose up --build -d` with the same `.env`.
-Compose stores alarms and run history in a separate `alarms` volume.
-Run only one server per bridge.
-
-### 2. Open the web app
-
-With Docker Compose, open [Huerise](http://127.0.0.1:8080/). If you
-started the Python server directly, run the following in a second terminal
-from the repository root and open [the development app](http://localhost:5173/).
+In a second terminal at the repository root, start the web app and open
+[Huerise](http://localhost:5173/).
 
 ```sh
 npm --prefix frontend ci
 npm --prefix frontend run dev
 ```
 
-Enter `HUERISE_API_KEY`. Choose **Neuer Wecker**, tap the hour and
-minute, then choose **Übernehmen**. Set **Zeitplan** and **Licht** and
-choose **Speichern**. Without a bridge, you can enter a scene by name.
-Tap a saved time to change it directly, the name to edit all details or
-the scene image to adjust the light.
+</details>
 
-<p align="center">
-  <a href="docs/screenshots/mobile-alarms.png"><img src="docs/screenshots/mobile-alarms.png" width="32%" alt="Mobile alarm list with weekday and weekend alarms enabled."></a>
-  <a href="docs/screenshots/mobile-clock.png"><img src="docs/screenshots/mobile-clock.png" width="32%" alt="Touch dial with 07 selected on the outer ring of the 24-hour clock."></a>
-  <a href="docs/screenshots/mobile-lighting.png"><img src="docs/screenshots/mobile-lighting.png" width="32%" alt="Light settings with the Lavendel scene selected and a 30-minute fade."></a>
-</p>
+### 2. Open the web app
 
-**Lichtvorschau** simulates the sunrise in your browser. To turn on real
-lights, open **Lichtszenen**, select the sunrise icon on a scene and
-confirm **Licht starten**. You can snooze or stop an active fade on the
-**Wecker** tab. See [the web app guide](frontend/README.md) for details.
+Sign in with `HUERISE_API_KEY` and [set an alarm](#set-an-alarm).
+You can enter a scene by name before pairing a bridge. Huerise checks
+the scene when the sunrise starts.
 
-### 3. Set a weekday alarm over HTTP
+To test real lamps, open **Lichtszenen** and tap the sunrise icon on a
+scene. **Licht starten** turns on the lights immediately. You can stop
+the test under **Wecker**.
 
-Open the [interactive API](http://127.0.0.1:8000/docs), choose **Authorize**
-and paste your `HUERISE_API_KEY`. With a bridge connected, use
-`GET /api/v1/scenes` to find your own `Room/Scene` name.
+Check [server readiness](http://127.0.0.1:8000/ready) before relying on
+an alarm. A missing bridge returns HTTP 503. Keep a backup alarm for
+important mornings in case the server, bridge or lights lose power.
 
-In `POST /api/v1/alarms`, choose **Try it out**. Paste this example,
-adjust the scene and time zone, then choose **Execute**.
+## Open on your phone
 
-```json
-{
-  "scene": "Bedroom/Dawn",
-  "name": "Weekdays",
-  "wakeTime": "07:30",
-  "timezone": "Europe/Berlin",
-  "durationSeconds": 1800,
-  "weekdays": ["mon", "tue", "wed", "thu", "fri"]
-}
-```
+The local addresses above work only on the server. With Docker Compose,
+use a [private HTTPS proxy](docs/configuration.md#network-access) to forward
+the whole site to `127.0.0.1:8080` on that computer.
 
-`wakeTime` is local. The response shows `nextStartAt` and `nextWakeAt` in
-UTC. In winter, that’s 06:00 and 06:30 UTC for the Berlin alarm above.
-For a single morning, replace `weekdays` with `onDate` and a future date
-in `YYYY-MM-DD` format.
+Open the HTTPS address in your phone’s browser and sign in with
+`HUERISE_API_KEY`. On supported phones, choose **Add to Home Screen** to
+launch Huerise in its own window.
 
-### 4. Try a sunrise over HTTP
+## Guides
 
-Saving an alarm doesn’t check the scene. To test it in one minute, send
-the following to `POST /api/v1/sunrises` with your own scene name.
-**This turns on the lights immediately.**
-
-```json
-{"scene": "Bedroom/Dawn", "durationSeconds": 60}
-```
-
-Use the returned `runId` to [stop or snooze this sunrise](docs/clients.md#control-one-sunrise).
-Your weekday schedule stays intact.
-
-## Connect an MCP client
-
-Use Streamable HTTP at `http://127.0.0.1:8000/api/v1/mcp/` with the
-trailing slash. Send `Authorization: Bearer <HUERISE_API_KEY>` on every
-request. For clients that support this TOML format, set `HUERISE_API_KEY`
-in the client’s environment.
-
-```toml
-[mcp_servers.huerise]
-url = "http://127.0.0.1:8000/api/v1/mcp/"
-bearer_token_env_var = "HUERISE_API_KEY"
-```
-
-> Skip my next weekday sunrise and tell me when the lights will come on again.
-
-## Before you rely on it
-
-Check [readiness](http://127.0.0.1:8000/ready) for the scheduler, database
-and bridge connection. Without a bridge, expect HTTP 503. For details,
-use `GET /api/v1/status`.
-
-If the server starts partway through a sunrise, Huerise can shorten the
-fade to keep your wake time. A power cut or an unreachable lamp can still
-interrupt it. Keep a backup alarm for important mornings.
-
-[Video (MP4)](docs/sunrise.mp4) · [HTTP and MCP tools](docs/clients.md) · [Profiles](docs/configuration.md#profiles) · [Scheduling and recovery](docs/configuration.md#scheduling-and-interruptions) · [Development](docs/development.md) · [MIT license](LICENSE)
+- [Web app controls](frontend/README.md#using-the-app) · [Desktop screenshots](frontend/README.md#desktop)
+- [Light profiles](docs/configuration.md#profiles) · [Scheduling and recovery](docs/configuration.md#scheduling-and-interruptions)
+- [HTTP examples](docs/clients.md#http) · [MCP setup and tools](docs/clients.md#mcp)
+- [Development](docs/development.md) · [MIT license](LICENSE)

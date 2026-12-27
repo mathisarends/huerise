@@ -57,6 +57,16 @@ show and change alarms.
   active run intact. **Neu anlegen** opens a copy for review. Saving the
   copy creates a new alarm ID.
 
+## Desktop
+
+The same app puts navigation at the top and shows each alarm’s scene and
+fade duration alongside its wake time.
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="../docs/screenshots/alarms-light.png">
+  <img src="../docs/screenshots/alarms-dark.png" alt="Desktop alarm list with the next sunrise starting at 07:00 for a 07:30 wake time.">
+</picture>
+
 ## Storage and builds
 
 The browser stores theme, playback speed and snooze duration locally.
