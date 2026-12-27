@@ -5,6 +5,12 @@ TypeScript, Vite, TanStack Query and the [Canon SDK](api/). Python owns
 the database, schedules, sunrise runs and Hue connection. The browser
 can close while the server keeps running.
 
+<p align="center">
+  <a href="../docs/screenshots/mobile-alarms.png"><img src="../docs/screenshots/mobile-alarms.png" width="32%" alt="Mobile alarm list with weekday and weekend alarms enabled."></a>
+  <a href="../docs/screenshots/mobile-clock.png"><img src="../docs/screenshots/mobile-clock.png" width="32%" alt="Touch dial with 07 selected on the outer ring of the 24-hour clock."></a>
+  <a href="../docs/screenshots/mobile-lighting.png"><img src="../docs/screenshots/mobile-lighting.png" width="32%" alt="Light settings with the Lavendel scene selected and a 30-minute fade."></a>
+</p>
+
 ## Run locally
 
 From the repository root, install the workspace with Node.js 24 and

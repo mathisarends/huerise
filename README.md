@@ -9,13 +9,18 @@ to **07:30** and choose a 30-minute fade. At **07:00**, Huerise turns your
 bedroom lights on at 1%. Your Hue Bridge gradually brightens each lamp to
 the level you saved in your scene.
 
-[![Two bedside lamps brighten from 1% at 07:00 to 85% at 07:30 while it’s still dark outside.](docs/sunrise.webp)](docs/sunrise.mp4 "Watch the 9-second demo")
+[Try the demo](#try-the-web-app-with-simulated-lights) · [Mobile screenshots](#2-open-the-web-app) · [Watch the sunrise (9 seconds)](docs/sunrise.mp4)
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/alarms-light.png">
+  <img src="docs/screenshots/alarms-dark.png" alt="Huerise shows the next alarm at 07:30, the light start at 07:00 and three saved schedules.">
+</picture>
 
 Set a weekday alarm in the [web app](#2-open-the-web-app), over
 [HTTP](docs/clients.md#http) or through an [MCP client](#connect-an-mcp-client).
-Huerise runs as a local Python
-server and saves alarms in SQLite, so you can close the client. Skip
-tomorrow’s sunrise or snooze for five minutes without changing your schedule.
+Huerise runs as a local Python server and saves alarms in SQLite, so you
+can close the client. Skip tomorrow’s sunrise or snooze for five minutes
+without changing your schedule.
 
 ## Try the web app with simulated lights
 
@@ -30,6 +35,11 @@ Open [the demo](http://127.0.0.1:8417/) and enter `demo`. It runs the
 real API and scheduler against simulated lamps and a temporary SQLite
 database with three example alarms. Stopping the demo discards its changes.
 No Hue Bridge or server key is needed.
+
+Choose **Lichtvorschau** to watch the fade in seconds. You can pause
+the preview or drag the slider to see the room at any point in the sunrise.
+
+[![Two bedside lamps brighten from 1% at 07:00 to 85% at 07:30 while it’s still dark outside.](docs/sunrise.webp)](docs/sunrise.mp4 "Watch the 9-second demo")
 
 ## Quickstart
 
@@ -90,6 +100,12 @@ minute, then choose **Übernehmen**. Set **Zeitplan** and **Licht** and
 choose **Speichern**. Without a bridge, you can enter a scene by name.
 Tap a saved time to change it directly, the name to edit all details or
 the scene image to adjust the light.
+
+<p align="center">
+  <a href="docs/screenshots/mobile-alarms.png"><img src="docs/screenshots/mobile-alarms.png" width="32%" alt="Mobile alarm list with weekday and weekend alarms enabled."></a>
+  <a href="docs/screenshots/mobile-clock.png"><img src="docs/screenshots/mobile-clock.png" width="32%" alt="Touch dial with 07 selected on the outer ring of the 24-hour clock."></a>
+  <a href="docs/screenshots/mobile-lighting.png"><img src="docs/screenshots/mobile-lighting.png" width="32%" alt="Light settings with the Lavendel scene selected and a 30-minute fade."></a>
+</p>
 
 **Lichtvorschau** simulates the sunrise in your browser. To turn on real
 lights, open **Lichtszenen**, select the sunrise icon on a scene and
