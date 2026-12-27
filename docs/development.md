@@ -10,9 +10,9 @@ uv run --locked ruff format --check
 uv run --locked ruff check
 uv run --locked smelt check
 uv run --locked ty check
-uv run --locked pytest --cov=src/huerise --cov-report=term-missing:skip-covered
+uv run --locked pytest --cov=huerise --cov-report=term-missing:skip-covered
 uv run --locked fastapi-canon check composition
-uv run --locked fastapi-canon check errors
+uv run --isolated --locked fastapi-canon check errors
 uv run --locked fastapi-canon db upgrade head
 uv run --locked fastapi-canon db check
 uv build --no-sources
@@ -25,13 +25,13 @@ three fresh application instances.
 
 ## Application layout
 
-- The [app factory](../src/huerise/app.py) registers the public `/health`
-  probe. [Composition](../src/huerise/composition.py) installs Canon
+- The [app factory](../huerise/app.py) registers the public `/health`
+  probe. [Composition](../huerise/composition.py) installs Canon
   features, logging, SQLite and MCP under `/api/v1`.
-- [Sunrise](../src/huerise/features/sunrise) owns the profile loader, scene
+- [Sunrise](../huerise/features/sunrise) owns the profile loader, scene
   lookup and Hueify adapter. One app-scoped client serializes pairs of
   scene recalls. The bridge handles the full fade.
-- [Alarms](../src/huerise/features/alarms) owns schedules, the SQLAlchemy
+- [Alarms](../huerise/features/alarms) owns schedules, the SQLAlchemy
   repository and its background consumer. A request-scoped use case checks
   the stored revision and advances the alarm. Canon's `Scoped` commits this
   change before calling Hueify. The outcome is stored in a separate transaction.

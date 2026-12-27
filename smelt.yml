@@ -2,7 +2,8 @@
 version: 5
 
 project:
-  source_roots: [src]
+  source_roots: [.]
+  root_packages: [huerise]
   test_roots: [tests]
 
 architecture:
