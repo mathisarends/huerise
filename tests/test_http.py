@@ -53,6 +53,9 @@ async def test_http_lists_profiles_and_scenes_and_starts_a_sunrise(api, bridge) 
     assert profiles.status_code == scenes.status_code == started.status_code == 200
     assert profiles.json()[0]["name"] == "morning"
     assert scenes.json()[0]["id"] == str(UUID(int=10))
+    assert scenes.json()[0]["lights"] == [
+        {"brightness": 85, "colorX": None, "colorY": None, "mirek": None}
+    ]
     assert started.json()["profile"] == "morning"
     assert started.json()["durationSeconds"] == 45
     assert bridge.starts == [Sunrise("morning", "Bedroom/Dawn", 45)]

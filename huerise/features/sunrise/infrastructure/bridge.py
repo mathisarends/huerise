@@ -22,6 +22,7 @@ from huerise.features.sunrise.domain import (
     BridgeUnavailable,
     Reading,
     Scene,
+    SceneLight,
     StopMode,
     Sunrise,
     SunriseInterrupted,
@@ -29,7 +30,7 @@ from huerise.features.sunrise.domain import (
     UnknownScene,
 )
 
-from .lights import changes, readings, scene_target, stop_lamps
+from .lights import changes, on_actions, readings, scene_target, stop_lamps
 
 _RECALL_INTERVAL_SECONDS = 1
 
@@ -166,6 +167,22 @@ class HueBridge:
 
 
 def _scene_info(scene: models.Scene, groups: Mapping[UUID, str | None]) -> Scene:
+    lights = []
+    for item in on_actions(scene):
+        action = item.action
+        xy = action.xy
+        lights.append(
+            SceneLight(
+                brightness=action.brightness,
+                color_x=xy.x if xy else None,
+                color_y=xy.y if xy else None,
+                mirek=action.mirek,
+            )
+        )
     return Scene(
-        scene.id, scene.name, groups.get(scene.group.rid), scene.group.rtype.value
+        scene.id,
+        scene.name,
+        groups.get(scene.group.rid),
+        scene.group.rtype.value,
+        tuple(lights),
     )

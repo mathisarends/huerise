@@ -16,11 +16,20 @@ class Profile:
 
 
 @dataclass(frozen=True, slots=True)
+class SceneLight:
+    brightness: float | None
+    color_x: float | None = None
+    color_y: float | None = None
+    mirek: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class Scene:
     id: UUID
     name: str
     group: str | None
     kind: str
+    lights: tuple[SceneLight, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
