@@ -7,8 +7,7 @@ from typing import Annotated
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
-from huerise.features.sunrise.domain.errors import InvalidProfiles
-from huerise.features.sunrise.domain.model import MAX_SECONDS, Profile
+from huerise.features.sunrise.domain import MAX_SECONDS, InvalidProfiles, Profile
 
 _PART = re.compile(r"(\d+(?:\.\d+)?|\.\d+)(ms|h|m|s)")
 _SECONDS = {"h": 3600, "m": 60, "s": 1, "ms": Decimal("0.001")}

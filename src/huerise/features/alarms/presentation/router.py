@@ -2,9 +2,8 @@ from uuid import UUID
 
 from fastapi_canon import CanonResponse, Inject, Router
 
-from huerise.features.alarms.application.service import AlarmService
-from huerise.features.alarms.domain.repository import AlarmRepository
-from huerise.features.alarms.domain.schedule import Schedule
+from huerise.features.alarms.application import AlarmService
+from huerise.features.alarms.domain import AlarmRepository, Schedule
 from huerise.features.alarms.presentation.errors import (
     ALARM_MISSING,
     CREATE_ERRORS,

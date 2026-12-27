@@ -2,10 +2,15 @@ from datetime import UTC, date, datetime, time, timedelta
 
 import pytest
 
-from huerise.features.alarms.domain.alarm import Alarm, Outcome
-from huerise.features.alarms.domain.errors import InvalidSchedule, NoNextOccurrence
-from huerise.features.alarms.domain.schedule import Schedule, Weekday
-from huerise.features.sunrise.domain.model import Sunrise
+from huerise.features.alarms.domain import (
+    Alarm,
+    InvalidSchedule,
+    NoNextOccurrence,
+    Outcome,
+    Schedule,
+    Weekday,
+)
+from huerise.features.sunrise.domain import Sunrise
 
 NOW = datetime(2026, 12, 27, 21, tzinfo=UTC)
 DAWN = Sunrise("default", "Sun", 1800)

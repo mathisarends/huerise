@@ -5,7 +5,7 @@ from uuid import UUID, uuid4
 
 from huerise.features.alarms.domain.errors import InvalidSchedule, NoNextOccurrence
 from huerise.features.alarms.domain.schedule import Schedule
-from huerise.features.sunrise.domain.model import Sunrise
+from huerise.features.sunrise.domain import Sunrise
 
 
 class Outcome(StrEnum):

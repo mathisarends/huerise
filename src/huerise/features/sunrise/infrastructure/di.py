@@ -5,8 +5,12 @@ from hueify import Hue, MissingCredentialsError
 from pydantic import ValidationError
 
 from huerise.env import EnvSettings
-from huerise.features.sunrise.application.ports import Bridge, Profiles
-from huerise.features.sunrise.application.service import StartSunrise, SunrisePlans
+from huerise.features.sunrise.application import (
+    Bridge,
+    Profiles,
+    StartSunrise,
+    SunrisePlans,
+)
 from huerise.features.sunrise.infrastructure.bridge import HueBridge
 from huerise.features.sunrise.infrastructure.profiles import YamlProfiles
 

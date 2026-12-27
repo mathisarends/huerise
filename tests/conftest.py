@@ -14,9 +14,9 @@ from pydantic import SecretStr
 
 from huerise.composition import create_composition
 from huerise.env import EnvSettings
-from huerise.features.alarms.application.service import Clock
-from huerise.features.sunrise.application.ports import Bridge
-from huerise.features.sunrise.domain.model import Scene, Sunrise
+from huerise.features.alarms.application import Clock
+from huerise.features.sunrise.application import Bridge
+from huerise.features.sunrise.domain import Scene, Sunrise
 
 
 class TestClock(Clock):

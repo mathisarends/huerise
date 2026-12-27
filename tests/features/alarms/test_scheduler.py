@@ -5,16 +5,18 @@ from pathlib import Path
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from huerise.features.alarms.application.scheduler import ClaimDue, Dispatch
-from huerise.features.alarms.application.service import AlarmService, Changes, Clock
-from huerise.features.alarms.domain.alarm import Outcome
-from huerise.features.alarms.domain.errors import AlarmNotFound
-from huerise.features.alarms.domain.schedule import Schedule, Weekday
+from huerise.features.alarms.application import (
+    AlarmService,
+    Changes,
+    ClaimDue,
+    Clock,
+    Dispatch,
+)
+from huerise.features.alarms.domain import AlarmNotFound, Outcome, Schedule, Weekday
 from huerise.features.alarms.infrastructure.orm import Base
 from huerise.features.alarms.infrastructure.repository import SqlAlarmRepository
-from huerise.features.sunrise.application.service import StartSunrise, SunrisePlans
-from huerise.features.sunrise.domain.errors import BridgeUnavailable
-from huerise.features.sunrise.domain.model import Scene, Sunrise
+from huerise.features.sunrise.application import StartSunrise, SunrisePlans
+from huerise.features.sunrise.domain import BridgeUnavailable, Scene, Sunrise
 from huerise.features.sunrise.infrastructure.profiles import YamlProfiles
 
 WAKE = datetime(2026, 12, 28, 6, 30, tzinfo=UTC)

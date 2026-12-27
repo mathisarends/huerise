@@ -1,8 +1,13 @@
 from datetime import UTC, datetime, timedelta
 
 from huerise.features.sunrise.application.ports import Bridge, Profiles
-from huerise.features.sunrise.domain.errors import InvalidSunrise, UnknownProfile
-from huerise.features.sunrise.domain.model import DEFAULT_SECONDS, Started, Sunrise
+from huerise.features.sunrise.domain import (
+    DEFAULT_SECONDS,
+    InvalidSunrise,
+    Started,
+    Sunrise,
+    UnknownProfile,
+)
 
 
 class SunrisePlans:

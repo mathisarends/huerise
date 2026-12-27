@@ -4,12 +4,15 @@ from uuid import UUID
 from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from huerise.features.alarms.domain.alarm import Alarm, Outcome
-from huerise.features.alarms.domain.errors import InvalidSchedule
-from huerise.features.alarms.domain.schedule import Schedule, Weekday
+from huerise.features.alarms.domain import (
+    Alarm,
+    InvalidSchedule,
+    Outcome,
+    Schedule,
+    Weekday,
+)
 from huerise.features.alarms.infrastructure.orm import AlarmRow
-from huerise.features.sunrise.domain.errors import InvalidSunrise
-from huerise.features.sunrise.domain.model import Sunrise
+from huerise.features.sunrise.domain import InvalidSunrise, Sunrise
 
 
 def _utc(seconds: int | None) -> datetime | None:

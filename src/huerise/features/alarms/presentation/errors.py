@@ -1,6 +1,6 @@
 from fastapi_canon import Error
 
-from huerise.features.alarms.domain.errors import (
+from huerise.features.alarms.domain import (
     AlarmChanged,
     AlarmNotFound,
     InvalidSchedule,

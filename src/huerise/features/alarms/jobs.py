@@ -1,6 +1,6 @@
 from fastapi_canon import Background, Inject, Scoped
 
-from huerise.features.alarms.application.scheduler import ClaimDue, Dispatch, Occurrence
+from huerise.features.alarms.application import ClaimDue, Dispatch, Occurrence
 
 jobs = Background()
 

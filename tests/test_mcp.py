@@ -3,7 +3,7 @@ from fastmcp import Client
 from fastmcp.client.transports import StreamableHttpTransport
 from fastmcp.utilities.asgi_transport import StreamingASGITransport
 
-from huerise.features.sunrise.domain.model import Sunrise
+from huerise.features.sunrise.domain import Sunrise
 
 
 async def test_mcp_and_http_share_alarms_and_bridge(app, api, bridge) -> None:

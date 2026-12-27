@@ -2,13 +2,14 @@ from pathlib import Path
 
 import pytest
 
-from huerise.features.sunrise.application.service import SunrisePlans
-from huerise.features.sunrise.domain.errors import (
+from huerise.features.sunrise.application import SunrisePlans
+from huerise.features.sunrise.domain import (
     InvalidProfiles,
     InvalidSunrise,
+    Profile,
+    Sunrise,
     UnknownProfile,
 )
-from huerise.features.sunrise.domain.model import Profile, Sunrise
 from huerise.features.sunrise.infrastructure.profiles import (
     YamlProfiles,
     parse_duration,

@@ -1,5 +1,5 @@
-from huerise.features.alarms.application.service import Changes
-from huerise.features.alarms.domain.alarm import Alarm
+from huerise.features.alarms.application import Changes
+from huerise.features.alarms.domain import Alarm
 from huerise.features.alarms.presentation.schema import AlarmResponse, UpdateAlarm
 
 

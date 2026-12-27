@@ -8,14 +8,15 @@ import httpx2
 import pytest
 from hueify import Hue
 
-from huerise.features.sunrise.application.service import StartSunrise
-from huerise.features.sunrise.domain.errors import (
+from huerise.features.sunrise.application import StartSunrise
+from huerise.features.sunrise.domain import (
     AmbiguousScene,
     BridgeNotConfigured,
     BridgeUnavailable,
+    Scene,
+    Sunrise,
     UnknownScene,
 )
-from huerise.features.sunrise.domain.model import Scene, Sunrise
 from huerise.features.sunrise.infrastructure.bridge import HueBridge
 
 ROOM = {

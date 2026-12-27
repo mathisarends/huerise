@@ -4,8 +4,7 @@ from uuid import UUID
 
 from pydantic import Field, StrictBool
 
-from huerise.features.alarms.domain.alarm import Outcome
-from huerise.features.alarms.domain.schedule import Weekday
+from huerise.features.alarms.domain import Outcome, Weekday
 from huerise.features.sunrise.presentation.schema import SunriseRequest
 from huerise.presentation.schema import Schema
 

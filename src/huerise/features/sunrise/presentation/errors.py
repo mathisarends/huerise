@@ -1,6 +1,6 @@
 from fastapi_canon import Error
 
-from huerise.features.sunrise.domain.errors import (
+from huerise.features.sunrise.domain import (
     AmbiguousScene,
     BridgeNotConfigured,
     BridgeUnavailable,

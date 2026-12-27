@@ -14,13 +14,14 @@ from hueify import (
 from hueify import Scene as HueScene
 from hueify.clip import models
 
-from huerise.features.sunrise.domain.errors import (
+from huerise.features.sunrise.domain import (
     AmbiguousScene,
     BridgeNotConfigured,
     BridgeUnavailable,
+    Scene,
+    Sunrise,
     UnknownScene,
 )
-from huerise.features.sunrise.domain.model import Scene, Sunrise
 
 
 @contextmanager

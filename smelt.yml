@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.37.0/docs/schema/smelt.schema.json
+version: 5
+
+project:
+  source_roots: [src]
+  test_roots: [tests]
+
+architecture:
+  packages:
+    - match: [huerise.features.*.application, huerise.features.*.domain]
+      min_imports_to_bundle: 2
+      min_importers_to_export: 2
+      test_access: mirrored

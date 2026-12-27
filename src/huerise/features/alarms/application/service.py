@@ -2,11 +2,16 @@ from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, time
 from uuid import UUID
 
-from huerise.features.alarms.domain.alarm import Alarm, Outcome
-from huerise.features.alarms.domain.errors import AlarmChanged, AlarmNotFound
-from huerise.features.alarms.domain.repository import AlarmRepository
-from huerise.features.alarms.domain.schedule import Schedule, Weekday
-from huerise.features.sunrise.application.service import SunrisePlans
+from huerise.features.alarms.domain import (
+    Alarm,
+    AlarmChanged,
+    AlarmNotFound,
+    AlarmRepository,
+    Outcome,
+    Schedule,
+    Weekday,
+)
+from huerise.features.sunrise.application import SunrisePlans
 
 
 class Clock:

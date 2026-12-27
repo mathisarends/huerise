@@ -5,16 +5,15 @@ from math import ceil
 from uuid import UUID
 
 from huerise.features.alarms.application.service import Clock
-from huerise.features.alarms.domain.alarm import Outcome
-from huerise.features.alarms.domain.repository import AlarmRepository
-from huerise.features.sunrise.application.service import StartSunrise
-from huerise.features.sunrise.domain.errors import (
+from huerise.features.alarms.domain import AlarmRepository, Outcome
+from huerise.features.sunrise.application import StartSunrise
+from huerise.features.sunrise.domain import (
     AmbiguousScene,
     BridgeNotConfigured,
     BridgeUnavailable,
+    Sunrise,
     UnknownScene,
 )
-from huerise.features.sunrise.domain.model import Sunrise
 
 logger = logging.getLogger(__name__)
 

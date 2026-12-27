@@ -4,7 +4,7 @@ from uuid import UUID
 
 from pydantic import Field, StringConstraints
 
-from huerise.features.sunrise.domain.model import MAX_SECONDS
+from huerise.features.sunrise.domain import MAX_SECONDS
 from huerise.presentation.schema import Schema
 
 ProfileName = Annotated[str, Field(pattern=r"^[a-zA-Z0-9_-]+$")]

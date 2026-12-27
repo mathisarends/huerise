@@ -1,6 +1,6 @@
 from typing import Protocol
 
-from huerise.features.sunrise.domain.model import Profile, Scene, Sunrise
+from huerise.features.sunrise.domain import Profile, Scene, Sunrise
 
 
 class Profiles(Protocol):

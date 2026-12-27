@@ -8,7 +8,7 @@ from fastapi_canon.integrations.database import installed_database
 from fastapi_canon.testing import running
 
 from huerise.app import create_app
-from huerise.features.sunrise.domain.model import Sunrise
+from huerise.features.sunrise.domain import Sunrise
 
 
 async def migrate(app: FastAPI) -> None:
