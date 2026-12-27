@@ -1,0 +1,12 @@
+app = "huerise.main:app"
+
+[database]
+app = "huerise.main:app"
+
+[checks.composition]
+fail-on = "warning"
+
+[checks.errors]
+roots = ["src"]
+fail-on = "warning"
+require-complete = true

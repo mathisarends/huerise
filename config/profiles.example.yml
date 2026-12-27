@@ -1,0 +1,7 @@
+profiles:
+  default:
+    scene: Bedroom/Energize
+    duration: 30m
+  weekend:
+    scene: Bedroom/Relax
+    duration: 45m

@@ -1,0 +1,22 @@
+FROM python:3.14-slim-bookworm AS build
+COPY --from=ghcr.io/astral-sh/uv:0.13.6 /uv /usr/local/bin/uv
+ENV UV_PYTHON_DOWNLOADS=never UV_LINK_MODE=copy
+WORKDIR /app
+COPY pyproject.toml uv.lock ./
+RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-dev --no-install-project
+COPY README.md LICENSE ./
+COPY src/ src/
+RUN --mount=type=cache,target=/root/.cache/uv uv sync --locked --no-dev --no-editable
+
+FROM python:3.14-slim-bookworm
+WORKDIR /app
+COPY --from=build /app/.venv /app/.venv
+ENV PATH="/app/.venv/bin:$PATH" PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
+    HUERISE_DATABASE=/data/huerise.sqlite3 HUERISE_CONFIG=/config/profiles.yml
+RUN useradd --uid 10001 --create-home huerise && install -d -o huerise -g huerise /data
+USER huerise
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+    CMD ["python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=3).close()"]
+ENTRYPOINT ["huerise"]
+CMD ["serve", "--host", "0.0.0.0"]

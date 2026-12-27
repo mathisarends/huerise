@@ -1,0 +1,55 @@
+[project]
+name = "huerise"
+version = "0.4.0"
+description = "Schedule Philips Hue sunrises over HTTP and MCP"
+requires-python = ">=3.14,<3.16"
+readme = "README.md"
+license = "MIT"
+dependencies = [
+    "dishka>=1.10,<1.11",
+    "fastapi>=0.165,<1",
+    "fastapi-canon[mcp,migrations,settings,sqlite]==0.48.0",
+    "fastmcp>=4.2,<5",
+    "hueify==0.13.0",
+    "platformdirs>=4,<5",
+    "pydantic>=2.12,<3",
+    "pydantic-settings>=2.12,<3",
+    "pyyaml>=6,<7",
+    "sqlalchemy[asyncio]>=2.0.38,<3",
+    "tzdata>=2025.2",
+    "uvicorn[standard]>=0.35,<1",
+]
+
+[project.scripts]
+huerise = "huerise.server:main"
+
+[build-system]
+requires = ["uv_build>=0.13,<0.14"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "httpx2>=2.17,<3",
+    "pytest>=9,<10",
+    "anyio>=4.12,<5",
+    "pytest-cov>=7.1,<8",
+    "ruff>=0.14",
+    "ty>=1",
+    "smelt-cli==0.37.0",
+]
+
+[tool.pytest.ini_options]
+addopts = ["--import-mode=importlib", "--strict-markers"]
+anyio_mode = "auto"
+testpaths = ["tests"]
+
+[tool.coverage.run]
+branch = true
+source = ["src/huerise"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF", "ASYNC"]
+ignore = ["E501"]
+
+[tool.ty.src]
+include = ["src", "tests"]

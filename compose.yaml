@@ -1,0 +1,16 @@
+services:
+  huerise:
+    build: .
+    ports:
+      - "127.0.0.1:${HUERISE_PORT:-8000}:8000"
+    environment:
+      HUERISE_API_KEY: ${HUERISE_API_KEY:?Set HUERISE_API_KEY in .env}
+      HUE_BRIDGE_IP: ${HUE_BRIDGE_IP:-}
+      HUE_APP_KEY: ${HUE_APP_KEY:-}
+    volumes:
+      - alarms:/data
+      - ./config:/config:ro
+    restart: unless-stopped
+
+volumes:
+  alarms:
