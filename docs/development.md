@@ -90,8 +90,9 @@ WebKit too and run `npm run test:e2e -- --browser=all`.
 For a schema change, upgrade a scratch database first, edit the model, then run
 `uv run fastapi-canon db revision --autogenerate -m "describe the change"`.
 Review the new revision, upgrade again and check for drift.
-`huerise serve` runs migrations before Uvicorn starts. For a direct
-`uvicorn huerise.main:app` deployment, run the upgrade separately.
+`huerise serve` runs migrations, then hands over to `fastapi-canon serve`. If
+you start the app with Uvicorn or `fastapi-canon serve` yourself, run the
+upgrade first.
 
 ## Release
 

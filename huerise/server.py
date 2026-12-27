@@ -1,14 +1,14 @@
 import argparse
 from importlib.metadata import version
 
-import uvicorn
+from fastapi_canon.cli import main as canon
 from fastapi_canon.integrations.database import run_migrations
 from pydantic import ValidationError
 
 from .env import EnvSettings
 
 
-def main(argv: list[str] | None = None) -> None:
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="huerise")
     parser.add_argument("--version", action="version", version=version("huerise"))
     serve = parser.add_subparsers(required=True).add_parser(
@@ -26,6 +26,5 @@ def main(argv: list[str] | None = None) -> None:
 
     env.database.resolve().parent.mkdir(parents=True, exist_ok=True)
     run_migrations("huerise.main:app", "upgrade", "head")
-    uvicorn.run(
-        "huerise.main:app", host=args.host, port=args.port, workers=1, access_log=False
-    )
+    address = ["--host", args.host, "--port", str(args.port)]
+    return canon(["serve", "--app", "huerise.main:app", *address])

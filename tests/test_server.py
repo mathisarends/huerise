@@ -6,21 +6,30 @@ import pytest
 from huerise import server
 
 
-def test_serve_migrates_before_starting_one_worker(tmp_path, monkeypatch) -> None:
+def test_serve_migrates_before_starting_the_server(tmp_path, monkeypatch) -> None:
     database = tmp_path / "data" / "alarms.sqlite3"
     monkeypatch.setenv("HUERISE_DATABASE", str(database))
     monkeypatch.setenv("HUERISE_API_KEY", "test-api-key")
-    process = Mock(spec=["migrate", "run"])
+    process = Mock(spec=["migrate", "canon"])
+    process.canon.return_value = 3
     monkeypatch.setattr(server, "run_migrations", process.migrate)
-    monkeypatch.setattr(server.uvicorn, "run", process.run)
+    monkeypatch.setattr(server, "canon", process.canon)
 
-    server.main(["serve", "--port", "8123"])
+    assert server.main(["serve", "--port", "8123"]) == 3
 
     assert database.parent.is_dir()
     assert process.mock_calls == [
         call.migrate("huerise.main:app", "upgrade", "head"),
-        call.run(
-            "huerise.main:app", host="127.0.0.1", port=8123, workers=1, access_log=False
+        call.canon(
+            [
+                "serve",
+                "--app",
+                "huerise.main:app",
+                "--host",
+                "127.0.0.1",
+                "--port",
+                "8123",
+            ]
         ),
     ]
 
