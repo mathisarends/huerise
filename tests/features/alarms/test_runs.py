@@ -86,9 +86,36 @@ async def test_upgrade_preserves_existing_alarms_without_guessing_past_runs(
     async with db.database.open_engine() as engine:
         await db.migrations.upgrade(engine, "0001")
         sessions = async_sessionmaker(engine)
-        async with sessions.begin() as session:
-            await SqlAlarmRepository(session).add(alarm)
+        async with engine.begin() as connection:
+            await connection.exec_driver_sql(
+                "INSERT INTO alarms (id, wake_time, timezone, on_date, weekdays, "
+                "profile, scene, duration_seconds, next_start_utc, revision) "
+                "VALUES (?, '07:30:00', 'Europe/Berlin', '2026-12-28', '[]', "
+                "'morning', 'Bedroom/Dawn', 1800, ?, 0)",
+                (alarm.id.hex, int(START.timestamp())),
+            )
         await db.migrations.upgrade(engine)
         async with sessions.begin() as session:
             assert await SqlAlarmRepository(session).get_by_id(alarm.id) == alarm
             assert await SqlRuns(session).history(alarm_id=None, limit=1) == []
+
+
+async def test_existing_runs_survive_the_name_migration(composition) -> None:
+    app = composition.build(FastAPI(), jobs=False)
+    db = installed_database(app)
+    assert db and db.migrations
+    async with db.database.open_engine() as engine:
+        await db.migrations.upgrade(engine, "0002")
+        async with engine.begin() as connection:
+            await connection.exec_driver_sql(
+                "INSERT INTO alarm_runs (id, scene, duration_seconds, scheduled_utc, "
+                "wake_utc, updated_utc, finished_utc, status, attempts, revision) "
+                "VALUES (?, 'Bedroom/Dawn', 1800, 0, 1800, 1800, 1800, 'completed', 1, 0)",
+                (UUID(int=42).hex,),
+            )
+        await db.migrations.upgrade(engine)
+        async with async_sessionmaker(engine).begin() as session:
+            run = await SqlRuns(session).get(UUID(int=42))
+            assert run and run.status == RunStatus.COMPLETED
+            assert run.alarm_name is None
+            assert run.sunrise.scene == "Bedroom/Dawn"
