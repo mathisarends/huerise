@@ -79,7 +79,7 @@ async def test_rolled_back_claim_never_consumes_the_alarm(sessions) -> None:
 async def test_upgrade_preserves_existing_alarms_without_guessing_past_runs(
     composition,
 ) -> None:
-    app = composition.build(FastAPI(), jobs=False)
+    app = composition.build(FastAPI(), background=False)
     db = installed_database(app)
     assert db and db.migrations
     alarm = Alarm.create(SCHEDULE, PLAN, START, enabled=True)
@@ -101,7 +101,7 @@ async def test_upgrade_preserves_existing_alarms_without_guessing_past_runs(
 
 
 async def test_existing_runs_survive_the_name_migration(composition) -> None:
-    app = composition.build(FastAPI(), jobs=False)
+    app = composition.build(FastAPI(), background=False)
     db = installed_database(app)
     assert db and db.migrations
     async with db.database.open_engine() as engine:

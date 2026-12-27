@@ -64,7 +64,7 @@ WebKit too and run `npm run test:e2e -- --browser=all`.
 
 - The [app factory](../huerise/app.py) registers the public `/health` and
   `/ready` probes. [Composition](../huerise/composition.py) installs Canon
-  features, logging, SQLite and MCP under `/api/v1`.
+  features, the alarm jobs, logging, SQLite and MCP under `/api/v1`.
 - [Sunrise](../huerise/features/sunrise) owns the profile loader, scene
   lookup and Hueify adapter. One app-scoped client spaces scene recalls,
   observes the target lights and listens for Hue events. The bridge handles

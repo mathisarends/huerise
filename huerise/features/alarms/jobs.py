@@ -23,7 +23,7 @@ async def run_alarm(run_id: UUID, dispatch: Inject[Dispatch]) -> None:
     await dispatch(run_id)
 
 
-@jobs.task()
+@jobs.listener()
 async def watch_lights(
     bridge: Inject[Bridge], access: Inject[RunAccess], clock: Inject[Clock]
 ) -> None:

@@ -1,9 +1,11 @@
 import asyncio
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
 import httpx2
 import pytest
 from fastapi import FastAPI
+from fastapi_canon.integrations import Database
 from fastapi_canon.integrations.database import installed_database
 from fastapi_canon.testing import running
 
@@ -21,7 +23,7 @@ async def migrate(app: FastAPI) -> None:
 async def test_real_job_claims_one_alarm_after_restart(
     composition, clock, bridge
 ) -> None:
-    first = composition.build(FastAPI(), jobs=False)
+    first = composition.build(FastAPI(), background=False)
     await migrate(first)
     headers = {"Authorization": "Bearer test-api-key"}
     async with (
@@ -92,6 +94,33 @@ async def test_real_job_claims_one_alarm_after_restart(
         (alarm,) = (await client.get("/api/v1/alarms")).json()
         assert alarm["lastResult"] == "started"
     assert len(bridge.dims) == len(bridge.fades) == 1
+
+
+async def test_real_listener_interrupts_a_run_when_its_lamp_is_switched_off(
+    composition, bridge
+) -> None:
+    app = composition.for_test(
+        features=["platform", "sunrise", "alarms"], database=Database.for_test()
+    ).build(FastAPI())
+    async with (
+        running(app),
+        httpx2.AsyncClient(
+            transport=httpx2.ASGITransport(app),
+            base_url="http://testserver",
+            headers={"Authorization": "Bearer test-api-key"},
+        ) as client,
+    ):
+        started = await client.post("/api/v1/sunrises", json={})
+        assert started.status_code == 200, started.text
+        (lamp,) = bridge.readings
+        bridge.readings = (replace(lamp, is_on=False),)
+        bridge.events.put_nowait(lamp.id)
+        async with asyncio.timeout(10):
+            while (await client.get("/api/v1/alarm-runs/active")).json():
+                await asyncio.sleep(0.05)
+        (run,) = (await client.get("/api/v1/alarm-runs")).json()
+    assert run["status"] == "interrupted"
+    assert run["lastError"] == "light_changed"
 
 
 @pytest.mark.parametrize(
