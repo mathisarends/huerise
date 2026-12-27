@@ -1,0 +1,94 @@
+{
+  "files": [
+    ".canon-app-sdk.json",
+    "package.json",
+    "src/client.ts",
+    "src/context.ts",
+    "src/index.ts",
+    "src/models.ts",
+    "src/namespaces/huerise.ts",
+    "src/namespaces/system.ts",
+    "src/problems.ts",
+    "src/runtime/auth.ts",
+    "src/runtime/fields.ts",
+    "src/runtime/http-errors.ts",
+    "src/runtime/http.ts",
+    "src/runtime/problem.ts",
+    "src/runtime/url.ts",
+    "tsconfig.json"
+  ],
+  "generation": {
+    "generator": "fastapi-canon",
+    "generator_version": "0.48.0",
+    "schema_sha256": "3fec75be5ed94f8a22476eaceb41f67cbe95c59517a3f94b79264e9ce2bcd858",
+    "schema_hash_encoding": "canonical-json-v1",
+    "target": "typescript",
+    "python_http_client": null
+  },
+  "operations": {
+    "http:huerise.list_runs": {
+      "route": "GET /api/v1/alarm-runs",
+      "client": "huerise.listRuns"
+    },
+    "http:huerise.list_active_runs": {
+      "route": "GET /api/v1/alarm-runs/active",
+      "client": "huerise.listActiveRuns"
+    },
+    "http:huerise.cancel_run": {
+      "route": "POST /api/v1/alarm-runs/{run_id}/cancel",
+      "client": "huerise.cancelRun"
+    },
+    "http:huerise.snooze": {
+      "route": "POST /api/v1/alarm-runs/{run_id}/snooze",
+      "client": "huerise.snooze"
+    },
+    "http:huerise.list_alarms": {
+      "route": "GET /api/v1/alarms",
+      "client": "huerise.listAlarms"
+    },
+    "http:huerise.create_alarm": {
+      "route": "POST /api/v1/alarms",
+      "client": "huerise.createAlarm"
+    },
+    "http:huerise.delete_alarm": {
+      "route": "DELETE /api/v1/alarms/{alarm_id}",
+      "client": "huerise.deleteAlarm"
+    },
+    "http:huerise.update_alarm": {
+      "route": "PATCH /api/v1/alarms/{alarm_id}",
+      "client": "huerise.updateAlarm"
+    },
+    "http:huerise.skip_next": {
+      "route": "POST /api/v1/alarms/{alarm_id}/skip-next",
+      "client": "huerise.skipNext"
+    },
+    "http:huerise.undo_skip": {
+      "route": "POST /api/v1/alarms/{alarm_id}/undo-skip",
+      "client": "huerise.undoSkip"
+    },
+    "http:huerise.list_profiles": {
+      "route": "GET /api/v1/profiles",
+      "client": "huerise.listProfiles"
+    },
+    "http:huerise.list_scenes": {
+      "route": "GET /api/v1/scenes",
+      "client": "huerise.listScenes"
+    },
+    "http:huerise.get_status": {
+      "route": "GET /api/v1/status",
+      "client": "huerise.getStatus"
+    },
+    "http:huerise.start": {
+      "route": "POST /api/v1/sunrises",
+      "client": "huerise.start"
+    },
+    "http:system.health_check": {
+      "route": "GET /health",
+      "client": "system.healthCheck"
+    },
+    "http:system.ready": {
+      "route": "GET /ready",
+      "client": "system.ready"
+    }
+  }
+}

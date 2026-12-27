@@ -20,3 +20,8 @@ Thumbs.db
 .cache/
 data/
 config/profiles.yml
+node_modules/
+frontend/playwright-report/
+frontend/test-results/
+frontend/coverage/
+*.tsbuildinfo

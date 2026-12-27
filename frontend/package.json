@@ -1,0 +1,40 @@
+{
+  "name": "huerise-frontend",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "api"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "prepare": "npm run build --workspace @huerise/api",
+    "dev": "vite",
+    "build": "npm run typecheck && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "generate:api": "node scripts/generate-api.mjs && npm run prepare"
+  },
+  "dependencies": {
+    "@huerise/api": "0.0.0",
+    "@js-temporal/polyfill": "^0.5.1",
+    "@tanstack/react-query": "^5.108.11",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
