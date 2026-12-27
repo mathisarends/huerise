@@ -1,12 +1,12 @@
-from huerise.features.alarms.domain.alarm import Alarm, Outcome
-from huerise.features.alarms.domain.errors import (
+from .alarm import Alarm, Outcome
+from .errors import (
     AlarmChanged,
     AlarmNotFound,
     InvalidSchedule,
     NoNextOccurrence,
 )
-from huerise.features.alarms.domain.repository import AlarmRepository
-from huerise.features.alarms.domain.schedule import Schedule, Weekday
+from .repository import AlarmRepository
+from .schedule import Schedule, Weekday
 
 __all__ = [
     "Alarm",

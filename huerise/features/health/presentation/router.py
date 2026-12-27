@@ -1,11 +1,6 @@
 from fastapi_canon import Router
 
-from huerise.presentation.schema import Schema
-
-
-class Health(Schema):
-    status: str = "ok"
-
+from .schema import Health
 
 router = Router(namespace="system", tags=["system"])
 

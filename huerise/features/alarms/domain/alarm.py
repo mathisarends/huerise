@@ -1,11 +1,13 @@
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from enum import StrEnum
+from typing import Self
 from uuid import UUID, uuid4
 
-from huerise.features.alarms.domain.errors import InvalidSchedule, NoNextOccurrence
-from huerise.features.alarms.domain.schedule import Schedule
 from huerise.features.sunrise.domain import Sunrise
+
+from .errors import InvalidSchedule, NoNextOccurrence
+from .schedule import Schedule
 
 
 class Outcome(StrEnum):
@@ -38,16 +40,16 @@ class Alarm:
 
     @classmethod
     def create(
-        cls, schedule: Schedule, sunrise: Sunrise, now: datetime, enabled: bool
-    ) -> Alarm:
+        cls, schedule: Schedule, sunrise: Sunrise, now: datetime, *, enabled: bool
+    ) -> Self:
         wake = schedule.next_after(now)
         if wake is None:
             raise InvalidSchedule
         return cls(uuid4(), schedule, sunrise, wake if enabled else None)
 
     def update(
-        self, schedule: Schedule, sunrise: Sunrise, now: datetime, enabled: bool
-    ) -> Alarm:
+        self, schedule: Schedule, sunrise: Sunrise, now: datetime, *, enabled: bool
+    ) -> Self:
         wake = self.next_wake_at
         if not enabled:
             wake = None
@@ -63,7 +65,7 @@ class Alarm:
             revision=self.revision + 1,
         )
 
-    def advance(self, now: datetime, outcome: Outcome) -> Alarm:
+    def advance(self, now: datetime, outcome: Outcome) -> Self:
         if self.next_wake_at is None:
             raise NoNextOccurrence
         return replace(

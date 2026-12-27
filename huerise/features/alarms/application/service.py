@@ -1,7 +1,8 @@
 from dataclasses import dataclass, replace
-from datetime import UTC, date, datetime, time
+from datetime import date, time
 from uuid import UUID
 
+from huerise.clock import Clock
 from huerise.features.alarms.domain import (
     Alarm,
     AlarmChanged,
@@ -11,12 +12,7 @@ from huerise.features.alarms.domain import (
     Schedule,
     Weekday,
 )
-from huerise.features.sunrise.application import SunrisePlans
-
-
-class Clock:
-    def now(self) -> datetime:
-        return datetime.now(UTC)
+from huerise.features.sunrise.application import ResolveSunrise
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,11 +40,35 @@ class Changes:
 
 class AlarmService:
     def __init__(
-        self, alarms: AlarmRepository, plans: SunrisePlans, clock: Clock
+        self, alarms: AlarmRepository, plans: ResolveSunrise, clock: Clock
     ) -> None:
         self.alarms = alarms
         self.plans = plans
         self.clock = clock
+
+    async def update(self, alarm_id: UUID, changes: Changes) -> Alarm:
+        alarm = await self.get_alarm(alarm_id)
+        schedule = changes.apply_to(alarm.schedule)
+        sunrise = alarm.sunrise
+        if changes.profile is not None or changes.scene is not None:
+            duration = changes.duration_seconds
+            if changes.scene is not None and duration is None:
+                duration = sunrise.duration_seconds
+            sunrise = await self.plans(
+                profile=changes.profile,
+                scene=changes.scene,
+                duration_seconds=duration,
+            )
+        elif changes.duration_seconds is not None:
+            sunrise = replace(sunrise, duration_seconds=changes.duration_seconds)
+        enabled = alarm.enabled if changes.enabled is None else changes.enabled
+        return await self._save(
+            alarm.update(schedule, sunrise, self.clock(), enabled=enabled)
+        )
+
+    async def skip_next(self, alarm_id: UUID) -> Alarm:
+        alarm = await self.get_alarm(alarm_id)
+        return await self._save(alarm.advance(self.clock(), Outcome.SKIPPED))
 
     async def get_alarm(self, alarm_id: UUID) -> Alarm:
         alarm = await self.alarms.get_by_id(alarm_id)
@@ -65,42 +85,18 @@ class AlarmService:
         duration_seconds: int | None = None,
         enabled: bool = True,
     ) -> Alarm:
-        sunrise = await self.plans.resolve(
+        sunrise = await self.plans(
             profile=profile, scene=scene, duration_seconds=duration_seconds
         )
-        alarm = Alarm.create(schedule, sunrise, self.clock.now(), enabled)
+        alarm = Alarm.create(schedule, sunrise, self.clock(), enabled=enabled)
         await self.alarms.add(alarm)
-        return alarm
-
-    async def update(self, alarm_id: UUID, changes: Changes) -> Alarm:
-        alarm = await self.get_alarm(alarm_id)
-        schedule = changes.apply_to(alarm.schedule)
-        sunrise = alarm.sunrise
-        if changes.profile is not None or changes.scene is not None:
-            duration = changes.duration_seconds
-            if changes.scene is not None and duration is None:
-                duration = sunrise.duration_seconds
-            sunrise = await self.plans.resolve(
-                profile=changes.profile,
-                scene=changes.scene,
-                duration_seconds=duration,
-            )
-        elif changes.duration_seconds is not None:
-            sunrise = replace(sunrise, duration_seconds=changes.duration_seconds)
-        enabled = alarm.enabled if changes.enabled is None else changes.enabled
-        return await self._save(
-            alarm.update(schedule, sunrise, self.clock.now(), enabled)
-        )
-
-    async def skip_next(self, alarm_id: UUID) -> Alarm:
-        alarm = await self.get_alarm(alarm_id)
-        return await self._save(alarm.advance(self.clock.now(), Outcome.SKIPPED))
-
-    async def _save(self, alarm: Alarm) -> Alarm:
-        if not await self.alarms.save(alarm):
-            raise AlarmChanged
         return alarm
 
     async def delete(self, alarm_id: UUID) -> None:
         if not await self.alarms.delete(alarm_id):
             raise AlarmNotFound
+
+    async def _save(self, alarm: Alarm) -> Alarm:
+        if not await self.alarms.save(alarm):
+            raise AlarmChanged
+        return alarm

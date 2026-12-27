@@ -1,6 +1,7 @@
 from huerise.features.alarms.application import Changes
 from huerise.features.alarms.domain import Alarm
-from huerise.features.alarms.presentation.schema import AlarmResponse, UpdateAlarm
+
+from .schema import AlarmResponse, UpdateAlarm
 
 
 def to_changes(request: UpdateAlarm) -> Changes:

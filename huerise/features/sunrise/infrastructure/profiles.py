@@ -13,7 +13,7 @@ _PART = re.compile(r"(\d+(?:\.\d+)?|\.\d+)(ms|h|m|s)")
 _SECONDS = {"h": 3600, "m": 60, "s": 1, "ms": Decimal("0.001")}
 
 
-def parse_duration(value: str) -> int:
+def _parse_duration(value: str) -> int:
     total = Decimal(0)
     position = 0
     while position < len(value):
@@ -28,7 +28,7 @@ def parse_duration(value: str) -> int:
 
 
 class _ProfileLoader(yaml.BaseLoader):
-    def construct_mapping(self, node, deep=False):
+    def construct_mapping(self, node, deep=False):  # noqa: FBT002 -- PyYAML override
         mapping = super().construct_mapping(node, deep)
         if len(mapping) != len(node.value):
             raise InvalidProfiles
@@ -52,7 +52,7 @@ class YamlProfiles:
     def __init__(self, path: Path) -> None:
         self.path = path
 
-    async def list_profiles(self) -> list[Profile]:
+    async def __call__(self) -> list[Profile]:
         return await asyncio.to_thread(self._load)
 
     def _load(self) -> list[Profile]:
@@ -65,7 +65,7 @@ class YamlProfiles:
                 Profile(
                     name=name,
                     scene=entry.scene,
-                    duration_seconds=parse_duration(entry.duration),
+                    duration_seconds=_parse_duration(entry.duration),
                     default=len(entries) == 1 or name == "default",
                 )
                 for name, entry in sorted(entries.items())

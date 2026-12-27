@@ -1,4 +1,5 @@
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
+from typing import TypedDict
 from uuid import UUID
 
 from sqlalchemy import delete, select, update
@@ -11,16 +12,62 @@ from huerise.features.alarms.domain import (
     Schedule,
     Weekday,
 )
-from huerise.features.alarms.infrastructure.orm import AlarmRow
 from huerise.features.sunrise.domain import InvalidSunrise, Sunrise
 
-
-def _utc(seconds: int | None) -> datetime | None:
-    return datetime.fromtimestamp(seconds, UTC) if seconds is not None else None
+from .orm import AlarmRow
 
 
-def _seconds(value: datetime | None) -> int | None:
-    return int(value.timestamp()) if value is not None else None
+class SqlAlarmRepository:
+    def __init__(self, session: AsyncSession) -> None:
+        self._session = session
+
+    async def list_alarms(self) -> list[Alarm]:
+        query = select(AlarmRow).order_by(
+            AlarmRow.next_start_utc.nulls_last(), AlarmRow.id
+        )
+        return [_to_alarm(row) for row in await self._session.scalars(query)]
+
+    async def get_by_id(self, alarm_id: UUID) -> Alarm | None:
+        row = await self._session.get(AlarmRow, alarm_id)
+        return _to_alarm(row) if row else None
+
+    async def due(self, now: datetime) -> Alarm | None:
+        query = (
+            select(AlarmRow)
+            .where(AlarmRow.next_start_utc <= int(now.timestamp()))
+            .order_by(AlarmRow.next_start_utc, AlarmRow.id)
+            .limit(1)
+        )
+        row = await self._session.scalar(query)
+        return _to_alarm(row) if row else None
+
+    async def add(self, alarm: Alarm) -> None:
+        self._session.add(AlarmRow(id=alarm.id, **_values(alarm)))
+        await self._session.flush()
+
+    async def save(self, alarm: Alarm) -> bool:
+        query = (
+            update(AlarmRow)
+            .where(AlarmRow.id == alarm.id, AlarmRow.revision == alarm.revision - 1)
+            .values(**_values(alarm))
+            .returning(AlarmRow.id)
+        )
+        return await self._session.scalar(query) is not None
+
+    async def finish(self, alarm_id: UUID, wake_at: datetime, result: Outcome) -> None:
+        await self._session.execute(
+            update(AlarmRow)
+            .where(
+                AlarmRow.id == alarm_id,
+                AlarmRow.last_wake_utc == _seconds(wake_at),
+                AlarmRow.last_result == Outcome.CLAIMED,
+            )
+            .values(last_result=result, revision=AlarmRow.revision + 1)
+        )
+
+    async def delete(self, alarm_id: UUID) -> bool:
+        query = delete(AlarmRow).where(AlarmRow.id == alarm_id).returning(AlarmRow.id)
+        return await self._session.scalar(query) is not None
 
 
 def _to_alarm(row: AlarmRow) -> Alarm:
@@ -46,7 +93,25 @@ def _to_alarm(row: AlarmRow) -> Alarm:
     )
 
 
-def _values(alarm: Alarm) -> dict[str, object]:
+def _utc(seconds: int | None) -> datetime | None:
+    return datetime.fromtimestamp(seconds, UTC) if seconds is not None else None
+
+
+class _AlarmFields(TypedDict):
+    wake_time: time
+    timezone: str
+    on_date: date | None
+    weekdays: list[str]
+    profile: str | None
+    scene: str
+    duration_seconds: int
+    next_start_utc: int | None
+    last_wake_utc: int | None
+    last_result: Outcome | None
+    revision: int
+
+
+def _values(alarm: Alarm) -> _AlarmFields:
     return {
         "wake_time": alarm.schedule.wake_time,
         "timezone": alarm.schedule.timezone,
@@ -62,54 +127,5 @@ def _values(alarm: Alarm) -> dict[str, object]:
     }
 
 
-class SqlAlarmRepository:
-    def __init__(self, session: AsyncSession) -> None:
-        self.session = session
-
-    async def list_alarms(self) -> list[Alarm]:
-        query = select(AlarmRow).order_by(
-            AlarmRow.next_start_utc.nulls_last(), AlarmRow.id
-        )
-        return [_to_alarm(row) for row in await self.session.scalars(query)]
-
-    async def get_by_id(self, alarm_id: UUID) -> Alarm | None:
-        row = await self.session.get(AlarmRow, alarm_id)
-        return _to_alarm(row) if row else None
-
-    async def due(self, now: datetime) -> Alarm | None:
-        query = (
-            select(AlarmRow)
-            .where(AlarmRow.next_start_utc <= int(now.timestamp()))
-            .order_by(AlarmRow.next_start_utc, AlarmRow.id)
-            .limit(1)
-        )
-        row = await self.session.scalar(query)
-        return _to_alarm(row) if row else None
-
-    async def add(self, alarm: Alarm) -> None:
-        self.session.add(AlarmRow(id=alarm.id, **_values(alarm)))
-        await self.session.flush()
-
-    async def save(self, alarm: Alarm) -> bool:
-        query = (
-            update(AlarmRow)
-            .where(AlarmRow.id == alarm.id, AlarmRow.revision == alarm.revision - 1)
-            .values(**_values(alarm))
-            .returning(AlarmRow.id)
-        )
-        return await self.session.scalar(query) is not None
-
-    async def finish(self, alarm_id: UUID, wake_at: datetime, result: Outcome) -> None:
-        await self.session.execute(
-            update(AlarmRow)
-            .where(
-                AlarmRow.id == alarm_id,
-                AlarmRow.last_wake_utc == _seconds(wake_at),
-                AlarmRow.last_result == Outcome.CLAIMED,
-            )
-            .values(last_result=result, revision=AlarmRow.revision + 1)
-        )
-
-    async def delete(self, alarm_id: UUID) -> bool:
-        query = delete(AlarmRow).where(AlarmRow.id == alarm_id).returning(AlarmRow.id)
-        return await self.session.scalar(query) is not None
+def _seconds(value: datetime | None) -> int | None:
+    return int(value.timestamp()) if value is not None else None

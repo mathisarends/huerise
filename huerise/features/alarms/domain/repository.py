@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
-from huerise.features.alarms.domain.alarm import Alarm, Outcome
+from .alarm import Alarm, Outcome
 
 
 class AlarmRepository(Protocol):

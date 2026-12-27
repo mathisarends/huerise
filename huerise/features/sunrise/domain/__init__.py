@@ -1,4 +1,4 @@
-from huerise.features.sunrise.domain.errors import (
+from .errors import (
     AmbiguousScene,
     BridgeNotConfigured,
     BridgeUnavailable,
@@ -7,7 +7,7 @@ from huerise.features.sunrise.domain.errors import (
     UnknownProfile,
     UnknownScene,
 )
-from huerise.features.sunrise.domain.model import (
+from .model import (
     DEFAULT_SECONDS,
     MAX_SECONDS,
     Profile,

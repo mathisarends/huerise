@@ -12,9 +12,9 @@ from fastapi_canon.integrations import Database
 from fastapi_canon.testing import running
 from pydantic import SecretStr
 
+from huerise.clock import Clock
 from huerise.composition import create_composition
 from huerise.env import EnvSettings
-from huerise.features.alarms.application import Clock
 from huerise.features.sunrise.application import Bridge
 from huerise.features.sunrise.domain import Scene, Sunrise
 
@@ -22,7 +22,7 @@ from huerise.features.sunrise.domain import Scene, Sunrise
 class TestClock(Clock):
     instant = datetime(2026, 12, 27, 21, tzinfo=UTC)
 
-    def now(self) -> datetime:
+    def __call__(self) -> datetime:
         return self.instant
 
 

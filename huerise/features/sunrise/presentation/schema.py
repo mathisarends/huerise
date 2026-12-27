@@ -5,20 +5,20 @@ from uuid import UUID
 from pydantic import Field, StringConstraints
 
 from huerise.features.sunrise.domain import MAX_SECONDS
-from huerise.presentation.schema import Schema
-
-ProfileName = Annotated[str, Field(pattern=r"^[a-zA-Z0-9_-]+$")]
-SceneTarget = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
-Duration = Annotated[int, Field(ge=1, le=MAX_SECONDS, strict=True)]
+from huerise.presentation import Schema
 
 
 class SunriseRequest(Schema):
-    profile: ProfileName | None = None
-    scene: SceneTarget | None = Field(
+    profile: Annotated[str, Field(pattern=r"^[a-zA-Z0-9_-]+$")] | None = None
+    scene: (
+        Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)] | None
+    ) = Field(
         default=None,
         description="Scene UUID, name or Room/Scene. Omit profile when setting scene.",
     )
-    duration_seconds: Duration | None = None
+    duration_seconds: (
+        Annotated[int, Field(ge=1, le=MAX_SECONDS, strict=True)] | None
+    ) = None
 
 
 class ProfileResponse(Schema):

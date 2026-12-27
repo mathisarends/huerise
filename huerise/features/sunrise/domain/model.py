@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
-from huerise.features.sunrise.domain.errors import InvalidSunrise
+from .errors import InvalidSunrise
 
 MAX_SECONDS = 6000
 DEFAULT_SECONDS = 1800

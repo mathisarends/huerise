@@ -6,9 +6,7 @@ Point `HUERISE_DATABASE` at a scratch database in an existing directory.
 
 ```sh
 uv sync --locked
-uv run --locked ruff format --check
-uv run --locked ruff check
-uv run --locked smelt check
+uv run --locked smelt verify
 uv run --locked ty check
 uv run --locked pytest --cov=huerise --cov-report=term-missing:skip-covered
 uv run --locked fastapi-canon check composition

@@ -4,7 +4,7 @@ from huerise.features.sunrise.domain import Profile, Scene, Sunrise
 
 
 class Profiles(Protocol):
-    async def list_profiles(self) -> list[Profile]: ...
+    async def __call__(self) -> list[Profile]: ...
 
 
 class Bridge(Protocol):

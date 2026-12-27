@@ -3,21 +3,22 @@ from fastapi_canon import Inject, Router
 from huerise.features.sunrise.application import (
     Bridge,
     Profiles,
+    ResolveSunrise,
     StartSunrise,
-    SunrisePlans,
 )
-from huerise.features.sunrise.presentation.errors import (
+from huerise.presentation import bearer, signed_in
+
+from .errors import (
     BRIDGE_ERRORS,
     PROFILES_INVALID,
     START_ERRORS,
 )
-from huerise.features.sunrise.presentation.schema import (
+from .schema import (
     ProfileResponse,
     SceneResponse,
     StartedResponse,
     SunriseRequest,
 )
-from huerise.platform.auth import bearer, signed_in
 
 router = Router(namespace="huerise", tags=["sunrise"], requires=signed_in)
 mcp = router.mcp
@@ -30,7 +31,7 @@ mcp = router.mcp
     description="List named sunrise profiles and the default profile.",
 )
 async def list_profiles(profiles: Inject[Profiles]) -> list[ProfileResponse]:
-    return [ProfileResponse.model_validate(p) for p in await profiles.list_profiles()]
+    return [ProfileResponse.model_validate(p) for p in await profiles()]
 
 
 @router.get("/scenes", raises=BRIDGE_ERRORS, dependencies=[bearer])
@@ -52,14 +53,14 @@ async def list_scenes(bridge: Inject[Bridge]) -> list[SceneResponse]:
         "idempotentHint": False,
         "openWorldHint": False,
     },
-    description="Start a sunrise immediately. Pass an empty sunrise for the default profile.",
+    description="Start now. Pass an empty sunrise for the default profile.",
 )
 async def start(
     sunrise: SunriseRequest,
-    plans: Inject[SunrisePlans],
+    plans: Inject[ResolveSunrise],
     start_sunrise: Inject[StartSunrise],
 ) -> StartedResponse:
-    plan = await plans.resolve(
+    plan = await plans(
         profile=sunrise.profile,
         scene=sunrise.scene,
         duration_seconds=sunrise.duration_seconds,

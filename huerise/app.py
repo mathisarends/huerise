@@ -2,9 +2,9 @@ from importlib.metadata import version
 
 from fastapi import FastAPI
 
-from huerise.composition import create_composition
-from huerise.env import EnvSettings
-from huerise.features.health.router import router as health_router
+from .composition import create_composition
+from .env import EnvSettings
+from .features.health.presentation.router import router as health_router
 
 
 def create_app() -> FastAPI:

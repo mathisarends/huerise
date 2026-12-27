@@ -5,8 +5,8 @@ from uuid import UUID
 from pydantic import Field, StrictBool
 
 from huerise.features.alarms.domain import Outcome, Weekday
-from huerise.features.sunrise.presentation.schema import SunriseRequest
-from huerise.presentation.schema import Schema
+from huerise.features.sunrise.presentation import SunriseRequest
+from huerise.presentation import Schema
 
 
 class CreateAlarm(SunriseRequest):

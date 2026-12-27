@@ -16,43 +16,43 @@ PROFILES_INVALID = Error(
     code="config_invalid",
     detail="Check the profiles YAML file.",
 )
-PROFILE_MISSING = Error(
+_PROFILE_MISSING = Error(
     error=UnknownProfile,
     status=404,
     code="profile_not_found",
     detail="Choose a configured profile or specify a scene.",
 )
-INVALID_SUNRISE = Error(
+_INVALID_SUNRISE = Error(
     error=InvalidSunrise,
     status=422,
     code="invalid_sunrise",
     detail="Use either a profile or a scene, with a duration of 1 to 6000 seconds.",
 )
-NO_BRIDGE = Error(
+_NO_BRIDGE = Error(
     error=BridgeNotConfigured,
     status=503,
     code="bridge_not_configured",
     detail="Check HUE_BRIDGE_IP and HUE_APP_KEY on the server.",
 )
-BRIDGE_UNAVAILABLE = Error(
+_BRIDGE_UNAVAILABLE = Error(
     error=BridgeUnavailable,
     status=502,
     code="bridge_unavailable",
     detail="The Hue Bridge did not complete the request.",
 )
-SCENE_MISSING = Error(
+_SCENE_MISSING = Error(
     error=UnknownScene,
     status=404,
     code="scene_not_found",
     detail="Choose a scene from the bridge.",
 )
-SCENE_AMBIGUOUS = Error(
+_SCENE_AMBIGUOUS = Error(
     error=AmbiguousScene,
     status=409,
     code="scene_ambiguous",
     detail="Use a room or zone prefix, or the scene UUID.",
 )
 
-PLAN_ERRORS = (PROFILES_INVALID, PROFILE_MISSING, INVALID_SUNRISE)
-BRIDGE_ERRORS = (NO_BRIDGE, BRIDGE_UNAVAILABLE)
-START_ERRORS = (*PLAN_ERRORS, *BRIDGE_ERRORS, SCENE_MISSING, SCENE_AMBIGUOUS)
+PLAN_ERRORS = (PROFILES_INVALID, _PROFILE_MISSING, _INVALID_SUNRISE)
+BRIDGE_ERRORS = (_NO_BRIDGE, _BRIDGE_UNAVAILABLE)
+START_ERRORS = (*PLAN_ERRORS, *BRIDGE_ERRORS, _SCENE_MISSING, _SCENE_AMBIGUOUS)

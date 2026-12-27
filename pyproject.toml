@@ -36,7 +36,7 @@ dev = [
     "pytest>=9,<10",
     "anyio>=4.12,<5",
     "pytest-cov>=7.1,<8",
-    "ruff>=0.14",
+    "ruff>=0.16",
     "ty>=1",
     "smelt-cli==0.37.0",
 ]
@@ -50,9 +50,8 @@ testpaths = ["tests"]
 branch = true
 source = ["huerise"]
 
-[tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "SIM", "RUF", "ASYNC"]
-ignore = ["E501"]
+[tool.ruff]
+extend = ".smelt/ruff.toml"
 
 [tool.ty.src]
 include = ["huerise", "tests"]

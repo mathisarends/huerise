@@ -4,7 +4,7 @@ from datetime import datetime
 from math import ceil
 from uuid import UUID
 
-from huerise.features.alarms.application.service import Clock
+from huerise.clock import Clock
 from huerise.features.alarms.domain import AlarmRepository, Outcome
 from huerise.features.sunrise.application import StartSunrise
 from huerise.features.sunrise.domain import (
@@ -31,7 +31,7 @@ class ClaimDue:
         self.clock = clock
 
     async def __call__(self) -> Occurrence | None:
-        now = self.clock.now()
+        now = self.clock()
         alarm = await self.alarms.due(now)
         if alarm is None or alarm.next_wake_at is None:
             return None
@@ -52,7 +52,7 @@ class Dispatch:
         self.clock = clock
 
     async def __call__(self, occurrence: Occurrence) -> None:
-        remaining = ceil((occurrence.wake_at - self.clock.now()).total_seconds())
+        remaining = ceil((occurrence.wake_at - self.clock()).total_seconds())
         result = Outcome.MISSED
         if remaining > 0:
             try:

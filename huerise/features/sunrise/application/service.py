@@ -1,6 +1,6 @@
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 
-from huerise.features.sunrise.application.ports import Bridge, Profiles
+from huerise.clock import Clock
 from huerise.features.sunrise.domain import (
     DEFAULT_SECONDS,
     InvalidSunrise,
@@ -9,12 +9,14 @@ from huerise.features.sunrise.domain import (
     UnknownProfile,
 )
 
+from .ports import Bridge, Profiles
 
-class SunrisePlans:
+
+class ResolveSunrise:
     def __init__(self, profiles: Profiles) -> None:
         self.profiles = profiles
 
-    async def resolve(
+    async def __call__(
         self,
         *,
         profile: str | None = None,
@@ -27,7 +29,7 @@ class SunrisePlans:
             seconds = DEFAULT_SECONDS if duration_seconds is None else duration_seconds
             return Sunrise(None, scene.strip(), seconds)
 
-        for item in await self.profiles.list_profiles():
+        for item in await self.profiles():
             if item.name == profile or (profile is None and item.default):
                 seconds = (
                     item.duration_seconds
@@ -39,10 +41,11 @@ class SunrisePlans:
 
 
 class StartSunrise:
-    def __init__(self, bridge: Bridge) -> None:
+    def __init__(self, bridge: Bridge, clock: Clock) -> None:
         self.bridge = bridge
+        self.clock = clock
 
     async def __call__(self, sunrise: Sunrise) -> Started:
         await self.bridge.start(sunrise)
-        ends_at = datetime.now(UTC) + timedelta(seconds=sunrise.duration_seconds)
+        ends_at = self.clock() + timedelta(seconds=sunrise.duration_seconds)
         return Started(sunrise, ends_at)

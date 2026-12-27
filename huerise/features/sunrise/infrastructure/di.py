@@ -8,16 +8,17 @@ from huerise.env import EnvSettings
 from huerise.features.sunrise.application import (
     Bridge,
     Profiles,
+    ResolveSunrise,
     StartSunrise,
-    SunrisePlans,
 )
-from huerise.features.sunrise.infrastructure.bridge import HueBridge
-from huerise.features.sunrise.infrastructure.profiles import YamlProfiles
+
+from .bridge import HueBridge
+from .profiles import YamlProfiles
 
 
 class SunriseProvider(Provider):
     scope = Scope.APP
-    plans = provide(SunrisePlans)
+    plans = provide(ResolveSunrise)
     start = provide(StartSunrise)
     bridge = provide(HueBridge, provides=Bridge)
 

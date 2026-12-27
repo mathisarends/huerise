@@ -1,6 +1,6 @@
 import asyncio
 import json
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 from unittest.mock import AsyncMock
 from uuid import UUID
 
@@ -17,6 +17,7 @@ from huerise.features.sunrise.domain import (
     Sunrise,
     UnknownScene,
 )
+from huerise.features.sunrise.infrastructure import bridge as adapter
 from huerise.features.sunrise.infrastructure.bridge import HueBridge
 
 ROOM = {
@@ -56,26 +57,19 @@ class Wire:
 
 @pytest.mark.parametrize("target", ["Bedroom/Relax", "relax", SCENE["id"]])
 async def test_two_recalls_leave_the_fade_to_the_bridge(
-    monkeypatch, target: str
+    monkeypatch, clock, target: str
 ) -> None:
-    wait = AsyncMock()
-    monkeypatch.setattr("huerise.features.sunrise.infrastructure.bridge.sleep", wait)
-    monkeypatch.setattr(
-        "huerise.features.sunrise.infrastructure.bridge.monotonic", lambda: 10
-    )
+    wait = AsyncMock(spec=asyncio.sleep)
+    monkeypatch.setattr(adapter, "sleep", wait)
+    monkeypatch.setattr(adapter, "monotonic", lambda: 10)
     wire = Wire()
     async with wire.client() as hue:
         bridge = HueBridge(hue)
         assert await bridge.list_scenes() == [
             Scene(UUID(int=2), "Relax", "Bedroom", "room")
         ]
-        before = datetime.now(UTC)
-        result = await StartSunrise(bridge)(Sunrise("weekend", target, 2700))
-        assert (
-            before + timedelta(minutes=45)
-            <= result.ends_at
-            <= datetime.now(UTC) + timedelta(minutes=45)
-        )
+        result = await StartSunrise(bridge, clock)(Sunrise("weekend", target, 2700))
+        assert result.ends_at == clock.instant + timedelta(minutes=45)
     wait.assert_awaited_once_with(1)
     assert wire.writes == [
         {"recall": {"action": "active", "duration": 0, "dimming": {"brightness": 1}}},
@@ -114,10 +108,8 @@ async def test_concurrent_starts_keep_recalls_paired_and_spaced(monkeypatch) -> 
         waits.append(seconds)
         await asyncio.sleep(0)
 
-    monkeypatch.setattr("huerise.features.sunrise.infrastructure.bridge.sleep", pause)
-    monkeypatch.setattr(
-        "huerise.features.sunrise.infrastructure.bridge.monotonic", lambda: 5
-    )
+    monkeypatch.setattr(adapter, "sleep", pause)
+    monkeypatch.setattr(adapter, "monotonic", lambda: 5)
     async with wire.client() as hue:
         bridge = HueBridge(hue)
         await asyncio.gather(

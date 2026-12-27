@@ -10,8 +10,8 @@ from hueify import (
     Hue,
     HueifyError,
     ResourceNotFoundError,
+    Scene as HueScene,
 )
-from hueify import Scene as HueScene
 from hueify.clip import models
 
 from huerise.features.sunrise.domain import (
@@ -23,6 +23,8 @@ from huerise.features.sunrise.domain import (
     UnknownScene,
 )
 
+_RECALL_INTERVAL_SECONDS = 1
+
 
 @contextmanager
 def _translate_errors() -> Generator[None]:
@@ -32,12 +34,6 @@ def _translate_errors() -> Generator[None]:
         raise BridgeNotConfigured from error
     except HueifyError as error:
         raise BridgeUnavailable from error
-
-
-def _scene_info(scene: models.Scene, groups: Mapping[UUID, str | None]) -> Scene:
-    return Scene(
-        scene.id, scene.name, groups.get(scene.group.rid), scene.group.rtype.value
-    )
 
 
 class HueBridge:
@@ -54,32 +50,10 @@ class HueBridge:
 
     async def list_scenes(self) -> list[Scene]:
         with _translate_errors():
-            groups = {item.id: item.name for item in await self.hue.groups.list()}
-            scenes = await self.hue.scenes.read_all()
+            hue = self.hue
+            groups = {item.id: item.name for item in await hue.groups.list()}
+            scenes = await hue.scenes.read_all()
         return [_scene_info(item, groups) for item in scenes]
-
-    async def _resolve(self, target: str) -> HueScene:
-        group, slash, name = target.partition("/")
-        if slash:
-            area = await self.hue.groups.by_name(group)
-            return await area.scenes.by_name(name)
-        try:
-            scene_id = UUID(target)
-        except ValueError:
-            return await self.hue.scenes.by_name(target)
-        return self.hue.scenes.by_id(scene_id)
-
-    async def _recall(
-        self, scene: HueScene, *, brightness: int | None = None, fade: int
-    ) -> None:
-        # Hue throttles group commands, including consecutive starts from different clients.
-        delay = self._next_recall - monotonic()
-        if delay > 0:
-            await sleep(delay)
-        try:
-            await scene.activate(brightness=brightness, fade=fade)
-        finally:
-            self._next_recall = monotonic() + 1
 
     async def start(self, sunrise: Sunrise) -> None:
         with _translate_errors():
@@ -92,3 +66,32 @@ class HueBridge:
                 raise UnknownScene from error
             except AmbiguousResourceError as error:
                 raise AmbiguousScene from error
+
+    async def _resolve(self, target: str) -> HueScene:
+        hue = self.hue
+        group, slash, name = target.partition("/")
+        if slash:
+            area = await hue.groups.by_name(group)
+            return await area.scenes.by_name(name)
+        try:
+            scene_id = UUID(target)
+        except ValueError:
+            return await hue.scenes.by_name(target)
+        return hue.scenes.by_id(scene_id)
+
+    async def _recall(
+        self, scene: HueScene, *, brightness: int | None = None, fade: int
+    ) -> None:
+        delay = self._next_recall - monotonic()
+        if delay > 0:
+            await sleep(delay)
+        try:
+            await scene.activate(brightness=brightness, fade=fade)
+        finally:
+            self._next_recall = monotonic() + _RECALL_INTERVAL_SECONDS
+
+
+def _scene_info(scene: models.Scene, groups: Mapping[UUID, str | None]) -> Scene:
+    return Scene(
+        scene.id, scene.name, groups.get(scene.group.rid), scene.group.rtype.value
+    )

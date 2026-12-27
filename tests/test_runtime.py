@@ -78,7 +78,9 @@ async def test_real_job_claims_one_alarm_after_restart(
 
 
 @pytest.mark.parametrize(
-    "credentials", [None, ("", ""), ("192.0.2.1", "invalid-secret")]
+    "credentials",
+    [None, ("", ""), ("192.0.2.1", "invalid-secret")],
+    ids=["missing", "empty", "invalid"],
 )
 async def test_real_app_health_and_missing_credentials(
     tmp_path, monkeypatch, credentials, caplog

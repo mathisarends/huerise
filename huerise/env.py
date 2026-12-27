@@ -26,6 +26,6 @@ class EnvSettings(Settings):
     @classmethod
     def validate_key(cls, key: SecretStr) -> SecretStr:
         value = key.get_secret_value()
-        if not value or not value.isascii() or not value.isprintable() or " " in value:
+        if not value or not all("!" <= char <= "~" for char in value):
             raise ValueError("HUERISE_API_KEY must contain a non-empty bearer token")
         return key

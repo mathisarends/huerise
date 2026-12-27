@@ -4,19 +4,20 @@ from fastapi_canon import CanonResponse, Inject, Router
 
 from huerise.features.alarms.application import AlarmService
 from huerise.features.alarms.domain import AlarmRepository, Schedule
-from huerise.features.alarms.presentation.errors import (
+from huerise.presentation import bearer, signed_in
+
+from .errors import (
     ALARM_MISSING,
     CREATE_ERRORS,
     SKIP_ERRORS,
     UPDATE_ERRORS,
 )
-from huerise.features.alarms.presentation.mapper import to_changes, to_response
-from huerise.features.alarms.presentation.schema import (
+from .mapper import to_changes, to_response
+from .schema import (
     AlarmResponse,
     CreateAlarm,
     UpdateAlarm,
 )
-from huerise.platform.auth import bearer, signed_in
 
 router = Router(
     namespace="huerise",
@@ -30,7 +31,7 @@ mcp = router.mcp
 @router.get("", dependencies=[bearer])
 @mcp.tool(
     annotations={"readOnlyHint": True, "openWorldHint": False},
-    description="List alarms with their IDs, upcoming start and wake times, and last outcome.",
+    description="List alarms with upcoming times and last outcomes.",
 )
 async def list_alarms(alarms: Inject[AlarmRepository]) -> list[AlarmResponse]:
     return [to_response(alarm) for alarm in await alarms.list_alarms()]
@@ -45,7 +46,7 @@ async def list_alarms(alarms: Inject[AlarmRepository]) -> list[AlarmResponse]:
         "idempotentHint": False,
         "openWorldHint": False,
     },
-    description="Schedule a sunrise to finish at wakeTime. Choose onDate once or weekdays weekly, and a profile or scene.",
+    description="Schedule a sunrise by local wake time, date or weekdays and scene.",
 )
 async def create_alarm(
     alarm: CreateAlarm, service: Inject[AlarmService]
@@ -69,12 +70,13 @@ async def create_alarm(
         "destructiveHint": True,
         "openWorldHint": False,
     },
-    description="Edit only the supplied fields. Setting weekdays replaces onDate and vice versa. Use enabled to pause or resume.",
+    description="Edit supplied fields. Use enabled to pause or resume a schedule.",
 )
 async def update_alarm(
     alarm_id: UUID, changes: UpdateAlarm, service: Inject[AlarmService]
 ) -> AlarmResponse:
-    return to_response(await service.update(alarm_id, to_changes(changes)))
+    updated = await service.update(alarm_id, to_changes(changes))
+    return to_response(updated)
 
 
 @router.delete(
@@ -91,7 +93,7 @@ async def update_alarm(
         "idempotentHint": True,
         "openWorldHint": False,
     },
-    description="Permanently remove an alarm. This leaves an already running sunrise alone.",
+    description="Delete a schedule and leave any running sunrise alone.",
 )
 async def delete_alarm(alarm_id: UUID, service: Inject[AlarmService]) -> None:
     await service.delete(alarm_id)
@@ -109,4 +111,5 @@ async def delete_alarm(alarm_id: UUID, service: Inject[AlarmService]) -> None:
     description="Skip the next occurrence only. A one-time alarm becomes inactive.",
 )
 async def skip_next(alarm_id: UUID, service: Inject[AlarmService]) -> AlarmResponse:
-    return to_response(await service.skip_next(alarm_id))
+    skipped = await service.skip_next(alarm_id)
+    return to_response(skipped)
