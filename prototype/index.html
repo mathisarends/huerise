@@ -146,16 +146,19 @@
               <legend>Lichtszene</legend>
               <div class="choices" id="sceneOptions"></div>
             </fieldset>
-            <label class="inline">Lichtdauer
-              <span class="select-wrap">
-                <select id="duration">
-                  <option value="5">5 Min.</option><option value="10">10 Min.</option><option value="15">15 Min.</option>
-                  <option value="20">20 Min.</option><option value="30">30 Min.</option><option value="45">45 Min.</option>
-                  <option value="60">60 Min.</option>
-                </select>
-                <svg><use href="#down"/></svg>
-              </span>
-            </label>
+            <div class="duration">
+              <div class="duration-head">
+                <label for="duration">Lichtdauer</label>
+                <output for="duration" id="durationValue"></output>
+              </div>
+              <div class="duration-control">
+                <div class="duration-track" aria-hidden="true">
+                  <span class="duration-sun"><svg><use href="#sun"/></svg></span>
+                </div>
+                <input type="range" id="duration" min="5" max="60" step="5" value="30">
+              </div>
+              <div id="durationMarks"></div>
+            </div>
             <button type="button" class="danger" id="remove"><svg><use href="#trash"/></svg>Wecker löschen</button>
           </div>
         </div>

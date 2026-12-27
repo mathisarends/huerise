@@ -636,7 +636,7 @@ button:disabled { opacity: .5; cursor: default }
   background: var(--surface);
 }
 .days button[aria-pressed="true"] { color: #28170f; background: var(--button) }
-#dateField, .select-wrap { display: flex; align-items: center; position: relative }
+#dateField { display: flex; align-items: center; position: relative }
 #dateField {
   width: 100%;
   gap: 12px;
@@ -658,8 +658,70 @@ button:disabled { opacity: .5; cursor: default }
 #dates button:disabled { opacity: .35 }
 #dates button:enabled:hover { background: var(--surface) }
 #dates button[aria-pressed="true"]:enabled { background: var(--button); color: #28170f }
-.select-wrap select { appearance: none; padding: 8px 36px 8px 15px; font-size: 15px }
-.select-wrap svg { position: absolute; right: 10px; width: 17px; pointer-events: none; color: var(--dim) }
+.duration {
+  border-top: 1px solid var(--line);
+  padding: 14px 0 8px;
+  --sun-size: 32px;
+}
+.duration-head { display: flex; align-items: center; justify-content: space-between }
+#durationValue { color: var(--accent); font-weight: 650; font-variant-numeric: tabular-nums }
+.duration-control { position: relative; display: grid; align-items: center; height: 45px }
+.duration-track, #durationMarks { position: relative; margin-inline: calc(var(--sun-size) / 2) }
+.duration-track { height: 6px; border-radius: 6px; background: color-mix(in srgb, var(--dim) 22%, transparent) }
+.duration-track::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: var(--progress);
+  background: linear-gradient(90deg, #8474ca, #d682ad 42%, #ff9774 74%, #ffce84);
+  border-radius: inherit;
+  transition: width .14s ease-out;
+}
+.duration-sun {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  top: 50%;
+  left: var(--progress);
+  translate: -50% -50%;
+  width: var(--sun-size);
+  height: var(--sun-size);
+  border-radius: 50%;
+  background: linear-gradient(#ffda98, #ffae7a);
+  box-shadow: 0 0 15px #ffa06e52, 0 2px 6px #40133228;
+  color: #522b1b;
+  transition: left .14s ease-out, scale .16s, box-shadow .16s;
+}
+.duration-sun svg { width: 20px; height: 20px; rotate: var(--turn); transition: rotate .26s ease-out }
+.duration-control:has(:active) .duration-sun { scale: 1.08; box-shadow: 0 0 22px #ffa06e99 }
+.duration-control:has(:focus-visible) .duration-sun { outline: 2px solid var(--accent); outline-offset: 3px }
+#duration {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  touch-action: pan-y;
+  cursor: grab;
+}
+#duration:active { cursor: grabbing }
+#duration::-webkit-slider-thumb { appearance: none; width: var(--sun-size); height: var(--sun-size) }
+#duration::-moz-range-thumb { width: var(--sun-size); height: var(--sun-size); border: 0 }
+#durationMarks { height: 27px }
+#durationMarks button {
+  position: absolute;
+  left: var(--position);
+  translate: -50% 0;
+  top: -4px;
+  height: 30px;
+  width: 38px;
+  font-size: 13px;
+  font-weight: 530;
+  color: var(--dim);
+}
+#durationMarks button:is(:hover, [aria-pressed="true"]) { color: var(--accent) }
 .choices { display: grid; grid-template-columns: repeat(4,1fr); gap: 4px }
 .choices label { text-align: center; cursor: pointer; font-size: 13px; font-weight: 510; color: var(--dim) }
 .choices .swatch { margin: 4px auto 10px; width: 46px; height: 46px }
@@ -850,5 +912,5 @@ input[type="radio"] { position: absolute; width: 1px; opacity: 0 }
   #timeActions button { padding: 0 5px; font-size: 14px }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, dialog[open] { transition: none !important; animation: none !important }
+  *, *::before, dialog[open] { transition: none !important; animation: none !important }
 }

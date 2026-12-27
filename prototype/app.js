@@ -655,13 +655,37 @@ function updateLightStart(time) {
   $("fadeStart").textContent = `Licht ab ${timeAt(start)} Uhr${start < 0 ? " am Vortag" : ""} · ${scene.brightness} %`;
 }
 
+const durationSlider = $("duration");
+const durationPosition = value => `${100 * (value - durationSlider.min) / (durationSlider.max - durationSlider.min)}%`;
+$("durationMarks").innerHTML = [5, 15, 30, 45, 60].map(value =>
+  `<button type="button" value="${value}" style="--position:${durationPosition(value)}" aria-label="${value} Minuten" tabindex="-1">${value}</button>`
+).join("");
+
+function updateDuration() {
+  const { value, parentElement } = durationSlider;
+  $("durationValue").value = `${value} Min.`;
+  durationSlider.setAttribute("aria-valuetext", `${value} Minuten`);
+  parentElement.style.setProperty("--progress", durationPosition(value));
+  parentElement.style.setProperty("--turn", `${(value - 30) * 3}deg`);
+  for (const mark of $("durationMarks").children) mark.ariaPressed = mark.value === value;
+  updateLightStart(minutes(wakeTime));
+}
+
+$("durationMarks").onclick = event => {
+  const mark = event.target.closest("button");
+  if (!mark) return;
+  durationSlider.value = mark.value;
+  updateDuration();
+};
+durationSlider.oninput = updateDuration;
+
 function refreshStart() {
   const sceneId = $("alarmForm").elements.scene.value;
   Object.keys(scenes).forEach((id, i) => {
     $("editorArt").children[i].classList.toggle("current", id === sceneId);
   });
   $("dateError").hidden = true;
-  updateLightStart(minutes(wakeTime));
+  updateDuration();
   if (!fixedDate) {
     const now = new Date();
     const next = new Date(`${localDate(now)}T${wakeTime}`);
@@ -691,7 +715,7 @@ $("days").onclick = event => {
   changeMode();
 };
 $("frequency").onchange = changeMode;
-$("duration").onchange = $("sceneOptions").onchange = refreshStart;
+$("sceneOptions").onchange = refreshStart;
 
 function editAlarm(alarm, scene = "dawn", reactivate = false) {
   editedAlarm = alarm;
