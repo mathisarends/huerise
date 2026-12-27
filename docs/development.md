@@ -6,13 +6,11 @@ Point `HUERISE_DATABASE` at a scratch database in an existing directory.
 
 ```sh
 uv sync --locked
-uv run --locked ruff format --check
-uv run --locked ruff check
-uv run --locked smelt check
+uv run --locked smelt verify
 uv run --locked ty check
-uv run --locked pytest --cov=src/huerise --cov-report=term-missing:skip-covered
+uv run --locked pytest --cov=huerise --cov-report=term-missing:skip-covered
 uv run --locked fastapi-canon check composition
-uv run --locked fastapi-canon check errors
+uv run --isolated --locked fastapi-canon check errors
 uv run --locked fastapi-canon db upgrade head
 uv run --locked fastapi-canon db check
 uv build --no-sources
@@ -25,25 +23,34 @@ three fresh application instances.
 
 ## Application layout
 
-- The [app factory](../src/huerise/app.py) registers the public `/health`
-  probe. [Composition](../src/huerise/composition.py) installs Canon
+- The [app factory](../huerise/app.py) registers the public `/health` and
+  `/ready` probes. [Composition](../huerise/composition.py) installs Canon
   features, logging, SQLite and MCP under `/api/v1`.
-- [Sunrise](../src/huerise/features/sunrise) owns the profile loader, scene
-  lookup and Hueify adapter. One app-scoped client serializes pairs of
-  scene recalls. The bridge handles the full fade.
-- [Alarms](../src/huerise/features/alarms) owns schedules, the SQLAlchemy
-  repository and its background consumer. A request-scoped use case checks
-  the stored revision and advances the alarm. Canon's `Scoped` commits this
-  change before calling Hueify. The outcome is stored in a separate transaction.
+- [Sunrise](../huerise/features/sunrise) owns the profile loader, scene
+  lookup and Hueify adapter. One app-scoped client spaces scene recalls,
+  observes the target lights and listens for Hue events. The bridge handles
+  the fade.
+- [Alarms](../huerise/features/alarms) owns schedules, the SQLAlchemy
+  repositories, active runs and readiness. Canon's `Scoped[ClaimDue]`
+  commits the schedule change and new run together. `ServiceScope` opens
+  short transactions around each step. No SQLite write transaction is kept
+  open while waiting for the bridge. Run revisions reject stale updates.
 - Each feature registers providers and routers in `feature.py`. The presentation
   layer maps domain exceptions to Canon errors. HTTP handlers double as MCP
   tools and share the same authentication gate. MCP also verifies the token
   at the transport boundary.
-- Each router binds `mcp = router.mcp` and registers tools with `@mcp.tool`.
+- Use `@router.mcp.tool` for a single tool. Routers with several tools bind
+  `mcp = router.mcp` once and use `@mcp.tool`.
   The running server exposes its HTTP contract at `/openapi.json`.
 - Import domain and application types from the package outside that package.
   Keep the exports in `__init__.py` and `__all__` together. [Smelt](../smelt.yml)
-  checks for imports spread across submodules and missing exports.
+  checks package exports and layer boundaries. The shared House Policy
+  lives in `.smelt/`. Use `uv run smelt policy sync` after updating the
+  pinned CLI. `smelt verify` checks both copies, Ruff, formatting and Smelt.
+
+The package lives directly under `huerise/`. Run the Canon error check with
+`--isolated` so it recognises dependencies as external to the repository
+import root, even if your usual virtual environment is `.venv/`.
 
 For a schema change, upgrade a scratch database first, edit the model, then run
 `uv run fastapi-canon db revision --autogenerate -m "describe the change"`.

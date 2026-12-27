@@ -3,7 +3,7 @@
 !uv.lock
 !README.md
 !LICENSE
-!src/
-!src/**
+!huerise/
+!huerise/**
 **/__pycache__/
 **/*.pyc

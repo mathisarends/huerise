@@ -10,12 +10,11 @@ def test_serve_migrates_before_starting_one_worker(tmp_path, monkeypatch) -> Non
     database = tmp_path / "data" / "alarms.sqlite3"
     monkeypatch.setenv("HUERISE_DATABASE", str(database))
     monkeypatch.setenv("HUERISE_API_KEY", "test-api-key")
-    monkeypatch.setattr(sys, "argv", ["huerise", "serve", "--port", "8123"])
-    process = Mock()
+    process = Mock(spec=["migrate", "run"])
     monkeypatch.setattr(server, "run_migrations", process.migrate)
     monkeypatch.setattr(server.uvicorn, "run", process.run)
 
-    server.main()
+    server.main(["serve", "--port", "8123"])
 
     assert database.parent.is_dir()
     assert process.mock_calls == [

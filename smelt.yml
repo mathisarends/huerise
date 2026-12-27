@@ -1,13 +1,50 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.37.0/docs/schema/smelt.schema.json
 version: 5
+extends: [.smelt/base.yml]
 
 project:
-  source_roots: [src]
+  source_roots: [.]
+  root_packages: [huerise]
   test_roots: [tests]
+  exclude:
+    ".cache/**": Local tool caches contain third-party files.
+    "dist/**": Build output is generated outside the package.
+    "huerise/migrations/**": Alembic runs versioned migrations outside the application.
 
 architecture:
+  features:
+    root: huerise.features
+  shared: [huerise.clock, huerise.env]
+  composition_root: [huerise.app, huerise.composition, huerise.main, huerise.server]
+  wiring: [huerise.features.*.feature, huerise.features.*.infrastructure.di, huerise.features.*.jobs]
+  layers:
+    domain:
+      feature_path: domain
+      may_depend_on: []
+    application:
+      feature_path: application
+      may_depend_on: [domain]
+      third_party: {allow: [fastapi_canon]}
+    infrastructure:
+      feature_path: infrastructure
+      modules: [huerise.platform.database]
+      may_depend_on: [domain, application]
+      third_party: {allow: [dishka, fastapi_canon, httpx2, hueify, pydantic, sqlalchemy, yaml]}
+    presentation:
+      feature_path: presentation
+      modules: [huerise.presentation]
+      may_depend_on: [domain, application]
+      third_party: {allow: [fastapi, fastapi_canon, fastmcp, pydantic, starlette]}
   packages:
     - match: [huerise.features.*.application, huerise.features.*.domain]
       min_imports_to_bundle: 2
       min_importers_to_export: 2
       test_access: mirrored
+  cross_feature:
+    default: deny
+    allow:
+      health.presentation: [alarms.application]
+      alarms.application: [sunrise.application, sunrise.domain]
+      alarms.domain: [sunrise.domain]
+      alarms.infrastructure: [sunrise.domain]
+      alarms.presentation: [sunrise.presentation, sunrise.domain, sunrise.application]

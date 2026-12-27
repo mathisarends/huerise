@@ -66,30 +66,77 @@ profiles:
 
 ## Scheduling and interruptions
 
-The wake time is the target for full brightness. The server subtracts the fade
-duration from that instant in UTC. The start can fall on the previous day.
-Weekdays refer to the local wake date. Use IANA zone names such as
-`Europe/Berlin`. During the spring clock change, a missing time moves forward
-by the size of the gap. A repeated time in autumn runs only on its first occurrence.
+The wake time is the target for the scene's saved brightness. Huerise
+subtracts the duration in UTC. The start can fall on the previous day.
+Weekdays refer to the local wake date. Use IANA names such as `Europe/Berlin`.
+A missing local time in spring moves forward by the DST gap. A repeated
+time in autumn runs only on its first occurrence.
 
-Run one server process per bridge and keep its clock synchronised. The scheduler
-checks for due alarms about once a second. If it starts during a fade window,
-it uses the remaining duration. A passed wake time is recorded as `missed`.
-Skipping a one-time alarm makes it inactive. A weekly alarm moves on to
-the next selected day. Disabling, skipping or deleting an alarm leaves a
-sunrise already handed to the bridge alone.
+Run one server process per bridge, keep its clock synchronised and disable
+system sleep. The scheduler checks SQLite about once a second. Allow for
+polling, command spacing and network latency.
 
-The scheduler commits a claim in SQLite before sending light commands.
-A restart cannot replay that claim. A crash between the claim and the bridge
-acknowledgement can leave the outcome at `claimed`. A bridge error records
-`failed`. Check the lights before starting again. The server does not retry
-an uncertain write, which could reset the scene to 1%.
+### What gets stored
 
-Huerise recalls the scene at 1%, waits one second for the bridge to settle,
-then recalls the saved scene with a transition. Allow for polling, this delay
-and network latency. Once the second call succeeds, the bridge runs the fade
-independently. `started` confirms handoff. A switch, the Hue app or another
-scene command can interrupt the fade. Unreachable lights can miss it.
+The schedule and the current run have separate IDs. Each run keeps its
+original scene reference, duration and wake time. Once Huerise resolves
+the scene it records the scene UUID and the lights the scene turns on.
+Use a scene with explicit on actions for the lights you want to wake up to.
+
+- Saving the next occurrence and recording the current run use a single
+  SQLite transaction. A restart can pick up pending work.
+- Skipping, pausing or deleting a schedule leaves an existing run alone.
+  Its history survives deletion. Use the run's ID to [cancel or snooze](clients.md#control-one-sunrise).
+- The server adds the `alarm_runs` table on upgrade. History starts with
+  the new version. Existing schedules are preserved. Back up the SQLite
+  file with the service stopped before upgrading. Keep the Docker volume
+  when recreating the container.
+
+### If the server or bridge fails
+
+| Situation | What Huerise does |
+| --- | --- |
+| The server starts partway through a sunrise window | Shortens the fade to the remaining time. A new start after wake time is recorded as `missed`. |
+| A scene lookup fails temporarily or no connection could be made | Tries again with increasing delays, up to 30 seconds. A pending start gets another chance about three seconds before wake time if it would otherwise wait longer. An invalid scene or rejected key fails the run. |
+| A write may have arrived before the connection failed | Reads the target lights before taking further action. It never blindly repeats the 1% command. |
+| The bridge is already fading the lights | Leaves the transition to Hue. The server can restart without restarting the transition. |
+| The bridge reports the lights still at the starting level | Can send the remaining transition without resetting the brightness. A late transition is limited to five seconds after wake time. |
+| A lamp is unreachable or the target brightness cannot be confirmed | Checks again for up to ten seconds after wake time for a running fade, then records a failure. |
+
+The schedule's `lastResult` describes dispatch. For example, `started` means
+the transition was handed to Hue. Inspect `GET /api/v1/alarm-runs` for the
+result of the individual run. `completed` requires a check of the reported
+power and brightness of the target lamps. It cannot confirm physical light
+output or that anyone woke up.
+
+### If someone changes the lights
+
+Huerise listens to Hue light events and checks running fades about every
+15 seconds. Off events and drops in brightness prompt an earlier check.
+An observed switch-off, a clear drop from a previous reading or brightness
+above the target marks the run `interrupted`. A newer Huerise sunrise on
+overlapping lamps also supersedes the older run.
+
+Huerise leaves the lights alone after an interruption. This does not stop
+other lamps that are already fading on the bridge. Hue cannot always tell
+Huerise who changed a lamp. A colour change, a brightness increase within
+the planned range or a brief toggle between checks can go undetected.
+For an explicit stop use the cancel operation. The `hold` mode depends on
+how the bridge reports brightness during a transition.
+
+### Monitoring
+
+- `GET /health` checks that the web process responds. Docker uses this
+  for liveness, so a temporary bridge outage does not make the server
+  appear dead.
+- `GET /ready` returns 200 when a scheduler poll has succeeded in the
+  last 15 seconds, a SQLite write probe succeeds and the Hue Bridge
+  responds. Otherwise it returns 503. It sends no lighting commands.
+- `GET /api/v1/status` and `huerise_get_status` require authentication.
+  They show the component checks, the last scheduler poll, the last
+  successful bridge probe, the next scheduled start and the most recent
+  failed or missed run. A ready server does not guarantee every scene
+  still exists or every lamp is powered.
 
 ## Migration from v0.3
 

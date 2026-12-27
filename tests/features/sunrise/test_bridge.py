@@ -1,6 +1,5 @@
 import asyncio
 import json
-from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock
 from uuid import UUID
 
@@ -8,15 +7,16 @@ import httpx2
 import pytest
 from hueify import Hue
 
-from huerise.features.sunrise.application import StartSunrise
 from huerise.features.sunrise.domain import (
     AmbiguousScene,
     BridgeNotConfigured,
     BridgeUnavailable,
     Scene,
     Sunrise,
+    SunriseInterrupted,
     UnknownScene,
 )
+from huerise.features.sunrise.infrastructure import bridge as adapter
 from huerise.features.sunrise.infrastructure.bridge import HueBridge
 
 ROOM = {
@@ -28,6 +28,12 @@ SCENE = {
     "type": "scene",
     "id": str(UUID(int=2)),
     "metadata": {"name": "Relax"},
+    "actions": [
+        {
+            "target": {"rid": str(UUID(int=20)), "rtype": "light"},
+            "action": {"on": {"on": True}, "dimming": {"brightness": 85}},
+        }
+    ],
     "group": {"rid": ROOM["id"], "rtype": "room"},
 }
 
@@ -37,6 +43,7 @@ class Wire:
         self.writes: list[dict] = []
         self.scenes = [SCENE]
         self.fail_on: int | None = None
+        self.light_on = True
 
     def send(self, request: httpx2.Request) -> httpx2.Response:
         if request.method == "PUT":
@@ -45,7 +52,23 @@ class Wire:
             if len(self.writes) == self.fail_on:
                 raise httpx2.ConnectError("unreachable")
             return httpx2.Response(200, json={"data": [], "errors": []})
-        resources = {"room": [ROOM], "zone": [], "scene": self.scenes}
+        resources = {
+            "room": [ROOM],
+            "zone": [],
+            "light": [
+                {
+                    "type": "light",
+                    "id": str(UUID(int=20)),
+                    "owner": {"rid": str(UUID(int=21)), "rtype": "device"},
+                    "metadata": {"name": "Bed"},
+                    "on": {"on": self.light_on},
+                    "dimming": {"brightness": 1},
+                }
+            ],
+            "zigbee_connectivity": [],
+            "scene": self.scenes,
+            SCENE["id"]: self.scenes,
+        }
         return httpx2.Response(
             200, json={"data": resources[request.url.path.split("/")[-1]], "errors": []}
         )
@@ -58,24 +81,17 @@ class Wire:
 async def test_two_recalls_leave_the_fade_to_the_bridge(
     monkeypatch, target: str
 ) -> None:
-    wait = AsyncMock()
-    monkeypatch.setattr("huerise.features.sunrise.infrastructure.bridge.sleep", wait)
-    monkeypatch.setattr(
-        "huerise.features.sunrise.infrastructure.bridge.monotonic", lambda: 10
-    )
+    wait = AsyncMock(spec=asyncio.sleep)
+    monkeypatch.setattr(adapter, "sleep", wait)
+    monkeypatch.setattr(adapter, "monotonic", lambda: 10)
     wire = Wire()
     async with wire.client() as hue:
         bridge = HueBridge(hue)
         assert await bridge.list_scenes() == [
             Scene(UUID(int=2), "Relax", "Bedroom", "room")
         ]
-        before = datetime.now(UTC)
-        result = await StartSunrise(bridge)(Sunrise("weekend", target, 2700))
-        assert (
-            before + timedelta(minutes=45)
-            <= result.ends_at
-            <= datetime.now(UTC) + timedelta(minutes=45)
-        )
+        result = await bridge.start(Sunrise("weekend", target, 2700))
+        assert result.scene_id == UUID(int=2)
     wait.assert_awaited_once_with(1)
     assert wire.writes == [
         {"recall": {"action": "active", "duration": 0, "dimming": {"brightness": 1}}},
@@ -114,10 +130,8 @@ async def test_concurrent_starts_keep_recalls_paired_and_spaced(monkeypatch) -> 
         waits.append(seconds)
         await asyncio.sleep(0)
 
-    monkeypatch.setattr("huerise.features.sunrise.infrastructure.bridge.sleep", pause)
-    monkeypatch.setattr(
-        "huerise.features.sunrise.infrastructure.bridge.monotonic", lambda: 5
-    )
+    monkeypatch.setattr(adapter, "sleep", pause)
+    monkeypatch.setattr(adapter, "monotonic", lambda: 5)
     async with wire.client() as hue:
         bridge = HueBridge(hue)
         await asyncio.gather(
@@ -126,3 +140,16 @@ async def test_concurrent_starts_keep_recalls_paired_and_spaced(monkeypatch) -> 
         )
     assert waits == [1, 1, 1]
     assert [w["recall"]["duration"] for w in wire.writes] == [0, 30000, 0, 90000]
+
+
+async def test_manual_off_between_immediate_recalls_is_respected(monkeypatch) -> None:
+    wire = Wire()
+
+    async def manual_off(seconds):
+        wire.light_on = False
+
+    monkeypatch.setattr(adapter, "sleep", manual_off)
+    async with wire.client() as hue:
+        with pytest.raises(SunriseInterrupted):
+            await HueBridge(hue).start(Sunrise(None, "Relax", 30))
+    assert len(wire.writes) == 1

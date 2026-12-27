@@ -31,13 +31,11 @@ jobs:
           python-version: ${{ matrix.python }}
           enable-cache: true
       - run: uv sync --locked
-      - run: uv run --locked ruff format --check
-      - run: uv run --locked ruff check
-      - run: uv run --locked smelt check
+      - run: uv run --locked smelt verify
       - run: uv run --locked ty check
-      - run: uv run --locked pytest --cov=src/huerise --cov-report=term-missing:skip-covered
+      - run: uv run --locked pytest --cov=huerise --cov-report=term-missing:skip-covered
       - run: uv run --locked fastapi-canon check composition
-      - run: uv run --locked fastapi-canon check errors
+      - run: uv run --isolated --locked fastapi-canon check errors
       - run: uv run --locked fastapi-canon db upgrade head
       - run: uv run --locked fastapi-canon db check
       - run: uv build --no-sources
@@ -51,10 +49,13 @@ jobs:
           persist-credentials: false
       - run: docker compose --env-file .env.example config --quiet
       - run: docker build -t huerise:ci .
-      - name: Check startup, OpenAPI and authenticated alarm access
+      - name: Check startup, readiness without Hue and authenticated alarm access
         run: |
           docker run --detach --name huerise --env HUERISE_API_KEY --publish 127.0.0.1:8000:8000 huerise:ci
           trap 'docker logs huerise && docker rm --force huerise' EXIT
           curl --retry 10 --retry-delay 1 --retry-all-errors -fsS http://127.0.0.1:8000/health
+          test "$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/ready)" = 503
+          test "$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/api/v1/status)" = 401
           curl -fsS http://127.0.0.1:8000/openapi.json > /dev/null
           curl -fsS -H "Authorization: Bearer $HUERISE_API_KEY" http://127.0.0.1:8000/api/v1/alarms | grep -Fx '[]'
+          curl -fsS -H "Authorization: Bearer $HUERISE_API_KEY" http://127.0.0.1:8000/api/v1/alarm-runs/active | grep -Fx '[]'

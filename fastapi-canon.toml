@@ -7,6 +7,6 @@ app = "huerise.main:app"
 fail-on = "warning"
 
 [checks.errors]
-roots = ["src"]
+roots = ["."]
 fail-on = "warning"
 require-complete = true

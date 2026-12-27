@@ -1,0 +1,85 @@
+from datetime import date, datetime, time
+from typing import Annotated
+from uuid import UUID
+
+from pydantic import Field, StrictBool
+
+from huerise.features.alarms.domain import Failure, Outcome, RunStatus, Weekday
+from huerise.features.sunrise.domain import StopMode
+from huerise.features.sunrise.presentation import SunriseRequest
+from huerise.presentation import Schema
+
+
+class CreateAlarm(SunriseRequest):
+    wake_time: time = Field(
+        description="Local time when full brightness should be reached, e.g. 07:30."
+    )
+    timezone: str = Field(description="IANA time zone, e.g. Europe/Berlin.")
+    on_date: date | None = Field(
+        default=None, description="For a single alarm, the local wake date."
+    )
+    weekdays: tuple[Weekday, ...] = Field(
+        default=(), description="For weekly repeats, one or more distinct weekdays."
+    )
+    enabled: StrictBool = True
+
+
+class UpdateAlarm(SunriseRequest):
+    wake_time: time | None = None
+    timezone: str | None = None
+    on_date: date | None = None
+    weekdays: Annotated[tuple[Weekday, ...], Field(min_length=1)] | None = None
+    enabled: StrictBool | None = None
+
+
+class AlarmResponse(Schema):
+    id: UUID
+    wake_time: time
+    timezone: str
+    on_date: date | None
+    weekdays: tuple[Weekday, ...]
+    profile: str | None
+    scene: str
+    duration_seconds: int
+    enabled: bool
+    next_start_at: datetime | None
+    next_wake_at: datetime | None
+    last_wake_at: datetime | None
+    last_result: Outcome | None
+
+
+class CancelRun(Schema):
+    mode: StopMode = StopMode.OFF
+
+
+class Snooze(Schema):
+    minutes: int = Field(ge=1, le=60, strict=True)
+
+
+class RunResponse(Schema):
+    id: UUID
+    alarm_id: UUID | None
+    parent_id: UUID | None
+    status: RunStatus
+    scene: str
+    profile: str | None
+    duration_seconds: int
+    scheduled_at: datetime
+    wake_at: datetime
+    started_at: datetime | None
+    finished_at: datetime | None
+    updated_at: datetime
+    next_check_at: datetime | None
+    attempts: int
+    last_error: Failure | None
+
+
+class StatusResponse(Schema):
+    ready: bool
+    database: bool
+    scheduler: bool
+    bridge: bool
+    last_poll_at: datetime | None
+    last_bridge_check_at: datetime | None
+    next_start_at: datetime | None
+    last_failure_at: datetime | None

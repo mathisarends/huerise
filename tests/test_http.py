@@ -22,11 +22,16 @@ async def test_authentication_protects_reads_writes_and_mcp_discovery(
 ) -> None:
     api.headers["Authorization"] = value
     for method, path in [
+        ("GET", "status"),
         ("GET", "profiles"),
         ("GET", "scenes"),
         ("POST", "sunrises"),
         ("GET", "alarms"),
         ("POST", "alarms"),
+        ("GET", "alarm-runs"),
+        ("GET", "alarm-runs/active"),
+        ("POST", f"alarm-runs/{UUID(int=42)}/cancel"),
+        ("POST", f"alarm-runs/{UUID(int=42)}/snooze"),
     ]:
         result = await api.request(method, f"{ROOT}/{path}", json={})
         assert result.status_code == 401, result.text

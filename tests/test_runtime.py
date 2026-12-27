@@ -8,7 +8,7 @@ from fastapi_canon.integrations.database import installed_database
 from fastapi_canon.testing import running
 
 from huerise.app import create_app
-from huerise.features.sunrise.domain import Sunrise
+from huerise.features.health.presentation.router import router as health_router
 
 
 async def migrate(app: FastAPI) -> None:
@@ -44,7 +44,9 @@ async def test_real_job_claims_one_alarm_after_restart(
     assert not bridge.starts
 
     clock.instant = datetime(2026, 12, 28, 6, 10, tzinfo=UTC)
-    second = composition.build(FastAPI())
+    server = FastAPI()
+    server.include_router(health_router)
+    second = composition.build(server)
     async with (
         running(second),
         httpx2.AsyncClient(
@@ -54,13 +56,26 @@ async def test_real_job_claims_one_alarm_after_restart(
         ) as client,
     ):
         async with asyncio.timeout(10):
+            await bridge.dimmed.wait()
+            clock.instant += timedelta(seconds=1)
             while True:
                 (alarm,) = (await client.get("/api/v1/alarms")).json()
                 if alarm["lastResult"] == "started":
                     break
                 await asyncio.sleep(0.05)
         assert not alarm["enabled"]
-        assert bridge.starts == [Sunrise("morning", "Bedroom/Dawn", 1200)]
+        assert bridge.dims == [bridge.target]
+        assert bridge.fades == [1199]
+        assert (await client.get("/ready")).status_code == 200
+        details = (await client.get("/api/v1/status")).json()
+        assert details["ready"] and details["lastPollAt"]
+        assert details["lastBridgeCheckAt"]
+        bridge.fail = "list"
+        assert (await client.get("/ready")).status_code == 503
+        offline = (await client.get("/api/v1/status")).json()
+        assert not offline["bridge"] and offline["scheduler"]
+        assert offline["lastBridgeCheckAt"] == details["lastBridgeCheckAt"]
+        bridge.fail = None
 
     clock.instant += timedelta(minutes=1)
     third = composition.build(FastAPI())
@@ -74,11 +89,13 @@ async def test_real_job_claims_one_alarm_after_restart(
     ):
         (alarm,) = (await client.get("/api/v1/alarms")).json()
         assert alarm["lastResult"] == "started"
-    assert len(bridge.starts) == 1
+    assert len(bridge.dims) == len(bridge.fades) == 1
 
 
 @pytest.mark.parametrize(
-    "credentials", [None, ("", ""), ("192.0.2.1", "invalid-secret")]
+    "credentials",
+    [None, ("", ""), ("192.0.2.1", "invalid-secret")],
+    ids=["missing", "empty", "invalid"],
 )
 async def test_real_app_health_and_missing_credentials(
     tmp_path, monkeypatch, credentials, caplog
@@ -100,6 +117,9 @@ async def test_real_app_health_and_missing_credentials(
         ) as client,
     ):
         assert (await client.get("/health")).json() == {"status": "ok"}
+        readiness = await client.get("/ready")
+        assert readiness.status_code == 503
+        assert readiness.json() == {"status": "unavailable"}
         assert (await client.get("/docs")).status_code == 200
         schema = await client.get("/openapi.json")
         assert "/api/v1/alarms" in schema.json()["paths"]
