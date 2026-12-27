@@ -1,9 +1,6 @@
-from collections.abc import AsyncIterator
 from datetime import UTC, date, datetime, time, timedelta
-from pathlib import Path
 
 import pytest
-from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from huerise.clock import Clock
 from huerise.features.alarms.application import (
@@ -13,7 +10,6 @@ from huerise.features.alarms.application import (
     Dispatch,
 )
 from huerise.features.alarms.domain import AlarmNotFound, Outcome, Schedule, Weekday
-from huerise.features.alarms.infrastructure.orm import Base
 from huerise.features.alarms.infrastructure.repository import SqlAlarmRepository
 from huerise.features.sunrise.application import ResolveSunrise, StartSunrise
 from huerise.features.sunrise.domain import BridgeUnavailable, Scene, Sunrise
@@ -42,17 +38,6 @@ class FakeBridge:
         self.starts.append(sunrise)
         if self.fail:
             raise BridgeUnavailable
-
-
-@pytest.fixture
-async def sessions(tmp_path: Path) -> AsyncIterator[async_sessionmaker[AsyncSession]]:
-    engine = create_async_engine(f"sqlite+aiosqlite:///{tmp_path / 'alarms.sqlite3'}")
-    async with engine.begin() as connection:
-        await connection.run_sync(Base.metadata.create_all)
-    try:
-        yield async_sessionmaker(engine)
-    finally:
-        await engine.dispose()
 
 
 @pytest.mark.parametrize(

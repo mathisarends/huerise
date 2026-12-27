@@ -1,0 +1,94 @@
+from dataclasses import replace
+from datetime import UTC, date, datetime, time, timedelta
+from uuid import UUID
+
+import pytest
+from fastapi import FastAPI
+from fastapi_canon.integrations.database import installed_database
+from sqlalchemy.ext.asyncio import async_sessionmaker
+
+from huerise.features.alarms.domain import (
+    Alarm,
+    AlarmRun,
+    Outcome,
+    RunChanged,
+    RunStatus,
+    Schedule,
+)
+from huerise.features.alarms.infrastructure.repository import SqlAlarmRepository
+from huerise.features.alarms.infrastructure.runs import SqlRuns
+from huerise.features.sunrise.domain import Lamp, Sunrise, Target
+
+START = datetime(2026, 12, 28, 6, tzinfo=UTC)
+PLAN = Sunrise("morning", "Bedroom/Dawn", 1800)
+SCHEDULE = Schedule(time(7, 30), "Europe/Berlin", date(2026, 12, 28))
+
+
+async def test_runs_keep_their_snapshot_and_reject_stale_writes(sessions) -> None:
+    alarm = Alarm.create(SCHEDULE, PLAN, START, enabled=True)
+    run = AlarmRun.scheduled(alarm, START)
+    async with sessions.begin() as session:
+        alarms = SqlAlarmRepository(session)
+        await alarms.add(alarm)
+        assert await alarms.save(alarm.advance(START, Outcome.CLAIMED))
+        await SqlRuns(session).add(run)
+
+    target = Target(UUID(int=4), (Lamp(UUID(int=7), 70),))
+    async with sessions.begin() as session:
+        runs = SqlRuns(session)
+        assert await runs.due(START - timedelta(seconds=1)) is None
+        assert await runs.due(START) == run.id
+        assert await runs.get(run.id) == run
+        current = await runs.save(replace(run, status=RunStatus.RUNNING, target=target))
+        assert current.revision > run.revision
+
+    async with sessions.begin() as session:
+        runs = SqlRuns(session)
+        alarms = SqlAlarmRepository(session)
+        stored = await alarms.get_by_id(alarm.id)
+        assert stored and stored.last_result == Outcome.STARTED
+        assert await runs.active() == [current]
+        with pytest.raises(RunChanged):
+            await runs.save(run.finish(RunStatus.FAILED, START))
+        assert await alarms.delete(alarm.id)
+        final = await runs.save(current.finish(RunStatus.COMPLETED, run.wake_at))
+
+    async with sessions.begin() as session:
+        runs = SqlRuns(session)
+        assert not await runs.active()
+        assert await runs.due(run.wake_at) is None
+        assert await runs.history(alarm_id=alarm.id, limit=1) == [final]
+        assert await runs.history(alarm_id=UUID(int=0), limit=1) == []
+
+
+async def test_rolled_back_claim_never_consumes_the_alarm(sessions) -> None:
+    alarm = Alarm.create(SCHEDULE, PLAN, START, enabled=True)
+    async with sessions.begin() as session:
+        await SqlAlarmRepository(session).add(alarm)
+    async with sessions() as session:
+        assert await SqlAlarmRepository(session).save(
+            alarm.advance(START, Outcome.CLAIMED)
+        )
+        await SqlRuns(session).add(AlarmRun.scheduled(alarm, START))
+        await session.rollback()
+    async with sessions.begin() as session:
+        assert await SqlRuns(session).active() == []
+        assert await SqlAlarmRepository(session).due(START) == alarm
+
+
+async def test_upgrade_preserves_existing_alarms_without_guessing_past_runs(
+    composition,
+) -> None:
+    app = composition.build(FastAPI(), jobs=False)
+    db = installed_database(app)
+    assert db and db.migrations
+    alarm = Alarm.create(SCHEDULE, PLAN, START, enabled=True)
+    async with db.database.open_engine() as engine:
+        await db.migrations.upgrade(engine, "0001")
+        sessions = async_sessionmaker(engine)
+        async with sessions.begin() as session:
+            await SqlAlarmRepository(session).add(alarm)
+        await db.migrations.upgrade(engine)
+        async with sessions.begin() as session:
+            assert await SqlAlarmRepository(session).get_by_id(alarm.id) == alarm
+            assert await SqlRuns(session).history(alarm_id=None, limit=1) == []

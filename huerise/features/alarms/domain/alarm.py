@@ -16,6 +16,9 @@ class Outcome(StrEnum):
     FAILED = "failed"
     MISSED = "missed"
     SKIPPED = "skipped"
+    CANCELLED = "cancelled"
+    INTERRUPTED = "interrupted"
+    SNOOZED = "snoozed"
 
 
 @dataclass(frozen=True, slots=True)

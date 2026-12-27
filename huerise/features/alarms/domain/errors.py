@@ -12,3 +12,15 @@ class AlarmChanged(Exception):
 
 class NoNextOccurrence(Exception):
     pass
+
+
+class RunChanged(Exception):
+    pass
+
+
+class RunNotFound(Exception):
+    pass
+
+
+class RunInactive(Exception):
+    pass

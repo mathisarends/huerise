@@ -1,0 +1,19 @@
+from datetime import datetime
+from typing import Protocol
+from uuid import UUID
+
+from .run import AlarmRun
+
+
+class RunRepository(Protocol):
+    async def add(self, run: AlarmRun) -> None: ...
+
+    async def get(self, run_id: UUID) -> AlarmRun | None: ...
+
+    async def due(self, now: datetime) -> UUID | None: ...
+
+    async def active(self) -> list[AlarmRun]: ...
+
+    async def history(self, *, alarm_id: UUID | None, limit: int) -> list[AlarmRun]: ...
+
+    async def save(self, run: AlarmRun) -> AlarmRun: ...

@@ -24,3 +24,25 @@ class AlarmRow(Base):
     last_wake_utc: Mapped[int | None]
     last_result: Mapped[str | None]
     revision: Mapped[int]
+
+
+class RunRow(Base):
+    __tablename__ = "alarm_runs"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    alarm_id: Mapped[UUID | None] = mapped_column(index=True)
+    parent_id: Mapped[UUID | None]
+    scheduled_utc: Mapped[int] = mapped_column(index=True)
+    wake_utc: Mapped[int]
+    profile: Mapped[str | None]
+    scene: Mapped[str]
+    duration_seconds: Mapped[int]
+    status: Mapped[str]
+    target: Mapped[str | None]
+    attempts: Mapped[int]
+    started_utc: Mapped[int | None]
+    finished_utc: Mapped[int | None]
+    updated_utc: Mapped[int]
+    next_check_utc: Mapped[int | None] = mapped_column(index=True)
+    last_error: Mapped[str | None]
+    revision: Mapped[int]

@@ -1,8 +1,8 @@
-from datetime import UTC, date, datetime, time, timedelta
-from typing import TypedDict
+from datetime import date, datetime, time, timedelta
 from uuid import UUID
 
-from sqlalchemy import delete, select, update
+from pydantic import BaseModel
+from sqlalchemy import delete, insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from huerise.features.alarms.domain import (
@@ -15,6 +15,7 @@ from huerise.features.alarms.domain import (
 from huerise.features.sunrise.domain import InvalidSunrise, Sunrise
 
 from .orm import AlarmRow
+from .timestamps import seconds, utc
 
 
 class SqlAlarmRepository:
@@ -42,14 +43,15 @@ class SqlAlarmRepository:
         return _to_alarm(row) if row else None
 
     async def add(self, alarm: Alarm) -> None:
-        self._session.add(AlarmRow(id=alarm.id, **_values(alarm)))
-        await self._session.flush()
+        await self._session.execute(
+            insert(AlarmRow).values(id=alarm.id, **_values(alarm).model_dump())
+        )
 
     async def save(self, alarm: Alarm) -> bool:
         query = (
             update(AlarmRow)
             .where(AlarmRow.id == alarm.id, AlarmRow.revision == alarm.revision - 1)
-            .values(**_values(alarm))
+            .values(**_values(alarm).model_dump())
             .returning(AlarmRow.id)
         )
         return await self._session.scalar(query) is not None
@@ -59,7 +61,7 @@ class SqlAlarmRepository:
             update(AlarmRow)
             .where(
                 AlarmRow.id == alarm_id,
-                AlarmRow.last_wake_utc == _seconds(wake_at),
+                AlarmRow.last_wake_utc == seconds(wake_at),
                 AlarmRow.last_result == Outcome.CLAIMED,
             )
             .values(last_result=result, revision=AlarmRow.revision + 1)
@@ -71,7 +73,7 @@ class SqlAlarmRepository:
 
 
 def _to_alarm(row: AlarmRow) -> Alarm:
-    start = _utc(row.next_start_utc)
+    start = utc(row.next_start_utc)
     try:
         schedule = Schedule(
             row.wake_time,
@@ -87,17 +89,13 @@ def _to_alarm(row: AlarmRow) -> Alarm:
         schedule=schedule,
         sunrise=sunrise,
         next_wake_at=start + timedelta(seconds=row.duration_seconds) if start else None,
-        last_wake_at=_utc(row.last_wake_utc),
+        last_wake_at=utc(row.last_wake_utc),
         last_result=Outcome(row.last_result) if row.last_result else None,
         revision=row.revision,
     )
 
 
-def _utc(seconds: int | None) -> datetime | None:
-    return datetime.fromtimestamp(seconds, UTC) if seconds is not None else None
-
-
-class _AlarmFields(TypedDict):
+class _AlarmFields(BaseModel):
     wake_time: time
     timezone: str
     on_date: date | None
@@ -112,20 +110,16 @@ class _AlarmFields(TypedDict):
 
 
 def _values(alarm: Alarm) -> _AlarmFields:
-    return {
-        "wake_time": alarm.schedule.wake_time,
-        "timezone": alarm.schedule.timezone,
-        "on_date": alarm.schedule.on_date,
-        "weekdays": list(alarm.schedule.weekdays),
-        "profile": alarm.sunrise.profile,
-        "scene": alarm.sunrise.scene,
-        "duration_seconds": alarm.sunrise.duration_seconds,
-        "next_start_utc": _seconds(alarm.next_start_at),
-        "last_wake_utc": _seconds(alarm.last_wake_at),
-        "last_result": alarm.last_result,
-        "revision": alarm.revision,
-    }
-
-
-def _seconds(value: datetime | None) -> int | None:
-    return int(value.timestamp()) if value is not None else None
+    return _AlarmFields(
+        wake_time=alarm.schedule.wake_time,
+        timezone=alarm.schedule.timezone,
+        on_date=alarm.schedule.on_date,
+        weekdays=list(alarm.schedule.weekdays),
+        profile=alarm.sunrise.profile,
+        scene=alarm.sunrise.scene,
+        duration_seconds=alarm.sunrise.duration_seconds,
+        next_start_utc=seconds(alarm.next_start_at),
+        last_wake_utc=seconds(alarm.last_wake_at),
+        last_result=alarm.last_result,
+        revision=alarm.revision,
+    )
