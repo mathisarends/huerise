@@ -7,6 +7,7 @@ from .errors import (
     RunChanged,
     RunInactive,
     RunNotFound,
+    StopUnconfirmed,
 )
 from .repository import AlarmRepository
 from .run import AlarmRun, Failure, RunStatus
@@ -29,5 +30,6 @@ __all__ = [
     "RunRepository",
     "RunStatus",
     "Schedule",
+    "StopUnconfirmed",
     "Weekday",
 ]

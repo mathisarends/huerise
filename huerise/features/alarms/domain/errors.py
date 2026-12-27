@@ -24,3 +24,7 @@ class RunNotFound(Exception):
 
 class RunInactive(Exception):
     pass
+
+
+class StopUnconfirmed(Exception):
+    pass

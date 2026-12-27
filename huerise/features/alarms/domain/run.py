@@ -34,6 +34,7 @@ class Failure(StrEnum):
     UNCONFIRMED = "unconfirmed"
     OVERRIDDEN = "light_changed"
     SUPERSEDED = "superseded"
+    STOP_UNCONFIRMED = "stop_unconfirmed"
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -91,7 +92,11 @@ class AlarmRun:
             id=uuid4(),
             alarm_id=self.alarm_id,
             parent_id=self.id,
-            sunrise=replace(self.sunrise, duration_seconds=duration),
+            sunrise=replace(
+                self.sunrise,
+                duration_seconds=duration,
+                scene=str(self.target.scene_id) if self.target else self.sunrise.scene,
+            ),
             scheduled_at=start,
             wake_at=wake,
             updated_at=now,

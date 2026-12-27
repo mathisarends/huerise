@@ -13,7 +13,7 @@ from huerise.features.alarms.domain import (
     RunChanged,
     RunStatus,
 )
-from huerise.features.sunrise.domain import Sunrise, Target
+from huerise.features.sunrise.domain import InvalidSunrise, Sunrise, Target
 
 from .orm import AlarmRow, RunRow
 from .timestamps import seconds, utc
@@ -126,13 +126,17 @@ def _progress(run: AlarmRun) -> _Progress:
 
 
 def _to_run(row: RunRow) -> AlarmRun:
+    try:
+        sunrise = Sunrise(row.profile, row.scene, row.duration_seconds)
+    except InvalidSunrise as error:
+        raise RuntimeError(f"Invalid sunrise for run {row.id}") from error
     return AlarmRun(
         id=row.id,
         alarm_id=row.alarm_id,
         parent_id=row.parent_id,
         scheduled_at=datetime.fromtimestamp(row.scheduled_utc, UTC),
         wake_at=datetime.fromtimestamp(row.wake_utc, UTC),
-        sunrise=Sunrise(row.profile, row.scene, row.duration_seconds),
+        sunrise=sunrise,
         status=RunStatus(row.status),
         target=_TARGET_ADAPTER.validate_json(row.target) if row.target else None,
         attempts=row.attempts,

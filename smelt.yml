@@ -46,4 +46,4 @@ architecture:
       alarms.application: [sunrise.application, sunrise.domain]
       alarms.domain: [sunrise.domain]
       alarms.infrastructure: [sunrise.domain]
-      alarms.presentation: [sunrise.presentation]
+      alarms.presentation: [sunrise.presentation, sunrise.domain]

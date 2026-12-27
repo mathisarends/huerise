@@ -4,25 +4,12 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 import pytest
-from fastapi_canon import Scoped
 
-from huerise.features.alarms.application import ClaimDue, Dispatch
 from huerise.features.alarms.domain import Failure, RunStatus
 
 START = datetime(2026, 12, 28, 6, tzinfo=UTC)
 WAKE = START + timedelta(minutes=30)
 ALARM = {"wakeTime": "07:30", "timezone": "Europe/Berlin", "onDate": "2026-12-28"}
-
-
-@pytest.fixture
-async def worker(api, app):
-    container = app.state.dishka_container
-    return await container.get(Dispatch)
-
-
-@pytest.fixture
-async def claim(api, app):
-    return await app.state.dishka_container.get(Scoped[ClaimDue])
 
 
 @pytest.fixture

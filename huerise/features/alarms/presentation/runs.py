@@ -1,0 +1,84 @@
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import Query
+from fastapi_canon import Inject, Router
+
+from huerise.features.alarms.application import RunControl
+from huerise.features.alarms.domain import RunRepository
+from huerise.features.sunrise.domain import StopMode
+from huerise.presentation import bearer, signed_in
+
+from .errors import CONTROL_ERRORS
+from .mapper import run_response
+from .schema import CancelRun, RunResponse, Snooze
+
+router = Router(
+    namespace="huerise",
+    prefix="/alarm-runs",
+    tags=["alarm runs"],
+    requires=signed_in,
+)
+mcp = router.mcp
+
+
+@router.get("", dependencies=[bearer])
+@mcp.tool(
+    annotations={"readOnlyHint": True, "openWorldHint": False},
+    description="List recent runs, optionally for a specific alarm.",
+)
+async def list_runs(
+    runs: Inject[RunRepository],
+    alarm_id: Annotated[UUID | None, Query(alias="alarmId")] = None,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+) -> list[RunResponse]:
+    history = await runs.history(alarm_id=alarm_id, limit=limit)
+    return [run_response(run) for run in history]
+
+
+@router.get("/active", dependencies=[bearer])
+@mcp.tool(
+    annotations={"readOnlyHint": True, "openWorldHint": False},
+    description="Find active, retrying or snoozed runs and their run IDs.",
+)
+async def list_active_runs(runs: Inject[RunRepository]) -> list[RunResponse]:
+    return [run_response(run) for run in await runs.active()]
+
+
+@router.post("/{run_id}/cancel", raises=CONTROL_ERRORS, dependencies=[bearer])
+@mcp.tool(
+    raises=CONTROL_ERRORS,
+    annotations={
+        "readOnlyHint": False,
+        "destructiveHint": True,
+        "idempotentHint": True,
+        "openWorldHint": False,
+    },
+    description="Cancel this run only. Choose off (default), hold or finish.",
+)
+async def cancel_run(
+    run_id: UUID, control: Inject[RunControl], options: CancelRun | None = None
+) -> RunResponse:
+    mode = options.mode if options else StopMode.OFF
+    stopped = await control.cancel(run_id, mode)
+    return run_response(stopped)
+
+
+@router.post(
+    "/{run_id}/snooze", status_code=201, raises=CONTROL_ERRORS, dependencies=[bearer]
+)
+@mcp.tool(
+    raises=CONTROL_ERRORS,
+    annotations={
+        "readOnlyHint": False,
+        "destructiveHint": True,
+        "idempotentHint": False,
+        "openWorldHint": False,
+    },
+    description="Turn off this sunrise and schedule a short fade for later.",
+)
+async def snooze(
+    run_id: UUID, control: Inject[RunControl], options: Snooze
+) -> RunResponse:
+    child = await control.snooze(run_id, options.minutes)
+    return run_response(child)

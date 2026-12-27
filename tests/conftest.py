@@ -8,7 +8,7 @@ import httpx2
 import pytest
 from dishka import Provider, Scope, provide
 from fastapi import FastAPI
-from fastapi_canon import Composition
+from fastapi_canon import Composition, Scoped
 from fastapi_canon.integrations import Database
 from fastapi_canon.testing import running
 from pydantic import SecretStr
@@ -16,6 +16,7 @@ from pydantic import SecretStr
 from huerise.clock import Clock
 from huerise.composition import create_composition
 from huerise.env import EnvSettings
+from huerise.features.alarms.application import ClaimDue, Dispatch
 from huerise.features.sunrise.application import Bridge
 from huerise.features.sunrise.domain import (
     BridgeUnavailable,
@@ -157,3 +158,14 @@ async def api(app: FastAPI) -> AsyncIterator[httpx2.AsyncClient]:
         ) as client,
     ):
         yield client
+
+
+@pytest.fixture
+async def worker(api, app):
+    container = app.state.dishka_container
+    return await container.get(Dispatch)
+
+
+@pytest.fixture
+async def claim(api, app):
+    return await app.state.dishka_container.get(Scoped[ClaimDue])

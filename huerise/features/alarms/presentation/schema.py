@@ -4,7 +4,8 @@ from uuid import UUID
 
 from pydantic import Field, StrictBool
 
-from huerise.features.alarms.domain import Outcome, Weekday
+from huerise.features.alarms.domain import Failure, Outcome, RunStatus, Weekday
+from huerise.features.sunrise.domain import StopMode
 from huerise.features.sunrise.presentation import SunriseRequest
 from huerise.presentation import Schema
 
@@ -45,3 +46,29 @@ class AlarmResponse(Schema):
     next_wake_at: datetime | None
     last_wake_at: datetime | None
     last_result: Outcome | None
+
+
+class CancelRun(Schema):
+    mode: StopMode = StopMode.OFF
+
+
+class Snooze(Schema):
+    minutes: int = Field(ge=1, le=60, strict=True)
+
+
+class RunResponse(Schema):
+    id: UUID
+    alarm_id: UUID | None
+    parent_id: UUID | None
+    status: RunStatus
+    scene: str
+    profile: str | None
+    duration_seconds: int
+    scheduled_at: datetime
+    wake_at: datetime
+    started_at: datetime | None
+    finished_at: datetime | None
+    updated_at: datetime
+    next_check_at: datetime | None
+    attempts: int
+    last_error: Failure | None

@@ -5,6 +5,7 @@ from huerise.features.alarms.application import (
     ClaimDue,
     Dispatch,
     RunAccess,
+    RunControl,
 )
 from huerise.features.alarms.domain import AlarmRepository, RunRepository
 
@@ -19,4 +20,5 @@ class AlarmProvider(Provider):
     service = provide(AlarmService)
     claim = provide(ClaimDue)
     access = provide(RunAccess, scope=Scope.APP)
+    control = provide(RunControl, scope=Scope.APP)
     dispatch = provide(Dispatch, scope=Scope.APP)

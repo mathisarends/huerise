@@ -4,10 +4,11 @@ from .infrastructure.di import AlarmProvider
 from .infrastructure.orm import AlarmRow, RunRow
 from .jobs import jobs
 from .presentation.router import router
+from .presentation.runs import router as runs
 
 feature = Feature(
     name="alarms",
-    routers=[router],
+    routers=[router, runs],
     providers=[AlarmProvider],
     tables=[AlarmRow, RunRow],
     jobs=[jobs],
