@@ -52,7 +52,8 @@ npx playwright install chromium --only-shell
 npm run test:e2e
 ```
 
-Playwright starts the production build on loopback port 5187 and a fresh
+Playwright starts the production build on loopback port 5187, Vite in
+development mode on port 5188 and a fresh
 [test server](../tests/web_demo/__main__.py) on port 8418. The tests use the HTTP
 client and exercise migrations, authentication, the scheduler and SQLite.
 They replace the Hue bridge in the composition and discard the temporary
