@@ -11,10 +11,25 @@ the level you saved in your scene.
 
 [![Two bedside lamps brighten from 1% at 07:00 to 85% at 07:30 while it’s still dark outside.](docs/sunrise.webp)](docs/sunrise.mp4 "Watch the 9-second demo")
 
-Set a weekday alarm over [HTTP](docs/clients.md#http) or through an
-[MCP client](#connect-an-mcp-client). Huerise runs as a local Python
+Set a weekday alarm in the [web app](#2-open-the-web-app), over
+[HTTP](docs/clients.md#http) or through an [MCP client](#connect-an-mcp-client).
+Huerise runs as a local Python
 server and saves alarms in SQLite, so you can close the client. Skip
 tomorrow’s sunrise or snooze for five minutes without changing your schedule.
+
+## Try the web app with simulated lights
+
+From a checkout, use Node.js 24 and [uv](https://docs.astral.sh/uv/).
+
+```sh
+npm --prefix frontend ci
+npm --prefix frontend run demo
+```
+
+Open [the demo](http://127.0.0.1:8417/) and enter `demo`. It runs the
+real API and scheduler against simulated lamps and a temporary SQLite
+database with three example alarms. Stopping the demo discards its changes.
+No Hue Bridge or server key is needed.
 
 ## Quickstart
 
@@ -52,14 +67,36 @@ uv run python -c "from hueify.onboarding import setup; setup()"
 Start Huerise and leave it running.
 
 ```sh
-uv run huerise serve
+uv run --locked huerise serve
 ```
 
 For Docker, use `docker compose up --build -d` with the same `.env`.
 Compose stores alarms and run history in a separate `alarms` volume.
 Run only one server per bridge.
 
-### 2. Set a weekday alarm
+### 2. Open the web app
+
+With Docker Compose, open [Huerise](http://127.0.0.1:8080/). If you
+started the Python server directly, run the following in a second terminal
+from the repository root and open [the development app](http://localhost:5173/).
+
+```sh
+npm --prefix frontend ci
+npm --prefix frontend run dev
+```
+
+Enter `HUERISE_API_KEY`. Choose **Neuer Wecker**, tap the hour and
+minute, then choose **Übernehmen**. Set **Zeitplan** and **Licht** and
+choose **Speichern**. Without a bridge, you can enter a scene by name.
+Tap a saved time to change it directly, the name to edit all details or
+the scene image to adjust the light.
+
+**Lichtvorschau** simulates the sunrise in your browser. To turn on real
+lights, open **Lichtszenen**, select the sunrise icon on a scene and
+confirm **Licht starten**. You can snooze or stop an active fade on the
+**Wecker** tab. See [the web app guide](frontend/README.md) for details.
+
+### 3. Set a weekday alarm over HTTP
 
 Open the [interactive API](http://127.0.0.1:8000/docs), choose **Authorize**
 and paste your `HUERISE_API_KEY`. With a bridge connected, use
@@ -71,6 +108,7 @@ adjust the scene and time zone, then choose **Execute**.
 ```json
 {
   "scene": "Bedroom/Dawn",
+  "name": "Weekdays",
   "wakeTime": "07:30",
   "timezone": "Europe/Berlin",
   "durationSeconds": 1800,
@@ -83,7 +121,7 @@ UTC. In winter, that’s 06:00 and 06:30 UTC for the Berlin alarm above.
 For a single morning, replace `weekdays` with `onDate` and a future date
 in `YYYY-MM-DD` format.
 
-### 3. Try a sunrise now
+### 4. Try a sunrise over HTTP
 
 Saving an alarm doesn’t check the scene. To test it in one minute, send
 the following to `POST /api/v1/sunrises` with your own scene name.

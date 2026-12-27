@@ -11,6 +11,7 @@ uv run --locked ty check
 uv run --locked pytest --cov=huerise --cov-report=term-missing:skip-covered
 uv run --locked fastapi-canon check composition
 uv run --isolated --locked fastapi-canon check errors
+uv run --locked fastapi-canon generate --check
 uv run --locked fastapi-canon db upgrade head
 uv run --locked fastapi-canon db check
 uv build --no-sources
@@ -20,6 +21,43 @@ Tests inject a fake bridge or pass a mock HTTP transport to Hueify. The MCP test
 uses the FastMCP client through the ASGI transport. The restart test applies
 real migrations, starts the Canon job and opens the same SQLite file in
 three fresh application instances.
+
+## Web development
+
+The [frontend](../frontend/README.md) is a separate npm workspace. Node.js
+24 can build it from the committed SDK without a running Python server.
+Use `npm --prefix frontend ci` after cloning or changing the lock file.
+
+[Canon](../fastapi-canon.toml) imports `huerise.main:app` to generate
+[OpenAPI](../contracts/openapi.json) and the [TypeScript client](../frontend/api).
+After an API change, run the following from the repository root.
+
+```sh
+npm --prefix frontend run generate:api
+uv run --locked fastapi-canon generate --check
+npm --prefix frontend run lint
+npm --prefix frontend test
+npm --prefix frontend run build
+```
+
+Commit the contract and SDK together with their server changes. Keep
+custom query hooks and UI state in `frontend/src`. The generation script
+sets a throwaway key and compiles the new SDK. The check in CI fails on
+drift even if the app still typechecks.
+
+For browser tests, build first, then run these commands inside `frontend/`.
+
+```sh
+npx playwright install chromium --only-shell
+npm run test:e2e
+```
+
+Playwright starts the production build on loopback port 5187 and a fresh
+[test server](../tests/web_demo/__main__.py) on port 8418. The tests use the HTTP
+client and exercise migrations, authentication, the scheduler and SQLite.
+They replace the Hue bridge in the composition and discard the temporary
+database afterwards. For all three browser engines, install Firefox and
+WebKit too and run `npm run test:e2e -- --browser=all`.
 
 ## Application layout
 
