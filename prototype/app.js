@@ -227,13 +227,23 @@ function showOptions(alarm) {
   $("options").showModal();
 }
 
-function removeAlarm(alarm) {
-  const index = state.alarms.indexOf(alarm);
-  state.alarms.splice(index, 1);
-  changeAlarm(alarm, "Wecker gelöscht", () => {
-    state.alarms.splice(index, 0, alarm);
-    changeAlarm(alarm, "Wecker wiederhergestellt");
-  });
+function confirmDelete(alarm) {
+  $("deleteSummary").innerHTML = `${art(alarm.scene)}<time>${alarm.time}</time>
+    <span>${escapeText(alarm.name)}${dot}${repeatText(alarm)}</span>`;
+  $("deleteHint").textContent = alarm.date
+    ? "Dieser einmalige Wecker wird aus deiner Liste entfernt."
+    : "Damit entfernst du auch alle Wiederholungen dieses Weckers.";
+  $("deleteAlarm").onclick = () => {
+    $("confirmDelete").close();
+    $("editor").close();
+    const index = state.alarms.indexOf(alarm);
+    state.alarms.splice(index, 1);
+    changeAlarm(alarm, "Wecker gelöscht", () => {
+      state.alarms.splice(index, 0, alarm);
+      changeAlarm(alarm, "Wecker wiederhergestellt");
+    });
+  };
+  $("confirmDelete").showModal();
 }
 
 function skipNext(alarm) {
@@ -279,7 +289,7 @@ document.addEventListener("click", event => {
       document.querySelector(`.alarm-row[data-id="${id}"] .switch`).focus({preventScroll: true});
       break;
     case "skip": skipNext(alarm); break;
-    case "delete": removeAlarm(alarm); break;
+    case "delete": confirmDelete(alarm); break;
     case "options": showOptions(alarm); break;
     case "new": editAlarm(null, scene); break;
     case "edit": editAlarm(alarm, alarm.scene); break;
@@ -324,17 +334,86 @@ const chosenDays = () => dayButtons.flatMap((button, day) => button.ariaPressed 
 $("sceneOptions").innerHTML = Object.entries(scenes).map(([id, scene]) =>
   `<label><input type="radio" name="scene" value="${id}">${art(id, "swatch")}${scene.name}</label>`
 ).join("");
+$("editorArt").innerHTML = Object.keys(scenes).map(scene => art(scene)).join("");
 
 const wakeTime = () => `${pad($("hour").value)}:${pad($("minute").value)}`;
 
+function dateLabel(value) {
+  if (!value) return "Datum auswählen";
+  const date = new Date(value + "T12:00");
+  const today = new Date();
+  const tomorrow = new Date(today);
+  tomorrow.setDate(today.getDate() + 1);
+  let day = date.toLocaleDateString("de-DE", { weekday: "short" });
+  if (value === localDate(today)) day = "Heute";
+  if (value === localDate(tomorrow)) day = "Morgen";
+  const format = { day: "numeric", month: "long" };
+  if (date.getFullYear() !== today.getFullYear()) format.year = "numeric";
+  return `${day}, ${date.toLocaleDateString("de-DE", format)}`;
+}
+
+let month;
+function renderCalendar() {
+  const now = new Date();
+  const first = (month.getDay() + 6) % 7;
+  const count = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+  $("month").textContent = month.toLocaleDateString("de-DE", { month: "long", year: "numeric" });
+  $("prevMonth").disabled = month <= now;
+  const cells = weekdays.map(day => `<span>${day}</span>`);
+  for (let day = 1; day <= count; day++) {
+    const date = new Date(month);
+    date.setDate(day);
+    const key = localDate(date);
+    const past = new Date(`${key}T${wakeTime()}`) <= now;
+    const offset = day === 1 ? `style="grid-column:${first + 1}"` : "";
+    cells.push(`<button type="button" data-date="${key}" aria-label="${dateLabel(key)}"
+      aria-pressed="${key === $("once").value}" ${past ? "disabled" : ""} ${offset}>${day}</button>`);
+  }
+  $("dates").innerHTML = cells.join("");
+}
+
+function showCalendar(open) {
+  $("dateField").setAttribute("aria-expanded", open);
+  $("calendarGrid").hidden = !open;
+  if (!open) return;
+  month = new Date($("once").value + "T00:00");
+  if (month < new Date()) month = new Date();
+  month.setDate(1);
+  renderCalendar();
+  $("calendarGrid").scrollIntoView({ block: "nearest" });
+}
+
+$("dateField").onclick = () => showCalendar($("calendarGrid").hidden);
+$("prevMonth").onclick = () => { month.setMonth(month.getMonth() - 1); renderCalendar(); };
+$("nextMonth").onclick = () => { month.setMonth(month.getMonth() + 1); renderCalendar(); };
+$("dates").onclick = event => {
+  const value = event.target.dataset.date;
+  if (!value) return;
+  fixedDate = true;
+  $("once").value = value;
+  showCalendar(false);
+  refreshStart();
+  $("dateField").focus();
+};
+$("editor").oncancel = event => {
+  if ($("calendarGrid").hidden) return;
+  event.preventDefault();
+  showCalendar(false);
+  $("dateField").focus();
+};
+
 function refreshStart() {
-  $("once").setCustomValidity("");
+  const sceneId = $("alarmForm").elements.scene.value;
+  Object.keys(scenes).forEach((id, i) => {
+    $("editorArt").children[i].classList.toggle("current", id === sceneId);
+  });
+  $("dateError").hidden = true;
   if (!$("hour").validity.valid || !$("minute").validity.valid) {
     $("fadeStart").textContent = "Bitte eine gültige Uhrzeit eingeben.";
     return;
   }
   const start = minutes(wakeTime()) - Number($("duration").value);
-  const scene = scenes[$("alarmForm").elements.scene.value];
+  const scene = scenes[sceneId];
   $("fadeStart").textContent = `Licht ab ${timeAt(start)} Uhr${start < 0 ? " am Vortag" : ""} · ${scene.brightness} %`;
   if (!fixedDate) {
     const now = new Date();
@@ -342,6 +421,8 @@ function refreshStart() {
     if (next <= now) next.setDate(next.getDate() + 1);
     $("once").value = localDate(next);
   }
+  $("dateText").textContent = dateLabel($("once").value);
+  if (!$("calendarGrid").hidden) renderCalendar();
 }
 
 for (const [field, limit] of [[$("hour"), 24], [$("minute"), 60]]) {
@@ -367,22 +448,26 @@ for (const [field, limit] of [[$("hour"), 24], [$("minute"), 60]]) {
   };
 }
 
-function setDays(days) {
-  dayButtons.forEach((button, day) => { button.ariaPressed = days.includes(day); });
-  $("dateField").hidden = days.length > 0;
-  $("once").disabled = days.length > 0;
-  $("changeRepeat").textContent = days.length ? "Nur einmal" : "Jeden Tag";
+function changeMode() {
+  showCalendar(false);
+  $("dateError").hidden = true;
+  const weekly = $("alarmForm").elements.mode.value === "weekly";
+  $("days").hidden = !weekly;
+  $("dateField").hidden = weekly;
+  $("once").disabled = weekly;
+  const invalid = weekly && !chosenDays().length;
+  $("dayError").hidden = !invalid;
+  $("alarmForm").querySelector('[type="submit"]').disabled = invalid;
 }
 
 $("days").onclick = event => {
   const button = event.target.closest("button");
   if (!button) return;
   button.ariaPressed = button.ariaPressed !== "true";
-  setDays(chosenDays());
+  changeMode();
 };
-$("changeRepeat").onclick = () => setDays(chosenDays().length ? [] : weekdays.map((_, i) => i));
+$("frequency").onchange = changeMode;
 $("duration").onchange = $("sceneOptions").onchange = refreshStart;
-$("once").oninput = () => { fixedDate = true; refreshStart(); };
 
 function editAlarm(alarm, scene = "dawn", reactivate = false) {
   editedAlarm = alarm;
@@ -395,17 +480,19 @@ function editAlarm(alarm, scene = "dawn", reactivate = false) {
   $("duration").value = alarm?.duration || 30;
   $("alarmForm").elements.scene.value = scene;
   $("remove").hidden = !alarm;
-  $("once").min = localDate(new Date());
   fixedDate = Boolean(alarm?.date && !reactivate);
   if (fixedDate) $("once").value = alarm.date;
-  setDays(alarm?.days || [0,1,2,3,4]);
+  $("alarmForm").elements.mode.value = alarm?.date ? "once" : "weekly";
+  const days = alarm?.days.length ? alarm.days : [0,1,2,3,4];
+  dayButtons.forEach((button, day) => { button.ariaPressed = days.includes(day); });
+  changeMode();
   refreshStart();
   $("editor").showModal();
-  $("editor").scrollTop = 0;
+  $("editorScroll").scrollTop = 0;
 }
 
 function draft() {
-  const days = chosenDays();
+  const days = $("once").disabled ? chosenDays() : [];
   return {
     id: editedAlarm?.id || Date.now(),
     name: $("alarmName").value.trim() || "Wecker",
@@ -419,13 +506,13 @@ function draft() {
 $("tryScene").onclick = () => {
   if ($("hour").reportValidity() && $("minute").reportValidity()) preview(draft());
 };
-$("remove").onclick = () => { $("editor").close(); removeAlarm(editedAlarm); };
+$("remove").onclick = () => confirmDelete(editedAlarm);
 $("alarmForm").onsubmit = event => {
   event.preventDefault();
   const alarm = draft();
   if (alarm.date && new Date(`${alarm.date}T${alarm.time}`) <= new Date()) {
-    $("once").setCustomValidity("Bitte wähle eine Weckzeit in der Zukunft.");
-    $("once").reportValidity();
+    $("dateError").hidden = false;
+    $("dateField").focus();
     return;
   }
   if (editedAlarm) {
@@ -535,4 +622,24 @@ function preview(alarm) {
   };
   $("player").onclose = () => cancelAnimationFrame(animation);
   play();
+}
+
+for (const sheet of document.querySelectorAll("dialog:not(#confirmDelete)")) {
+  const handle = document.createElement("div");
+  handle.className = "sheet-handle";
+  (sheet.querySelector(".time-field") || sheet).prepend(handle);
+  let startY;
+  handle.onpointerdown = event => {
+    startY = event.clientY;
+    handle.setPointerCapture(event.pointerId);
+  };
+  handle.onpointermove = event => {
+    if (!handle.hasPointerCapture(event.pointerId)) return;
+    sheet.style.translate = `0 ${Math.max(0, event.clientY - startY)}px`;
+  };
+  handle.onpointerup = event => {
+    if (event.clientY - startY > 85) sheet.close();
+    sheet.style.translate = "";
+  };
+  handle.onlostpointercapture = () => { sheet.style.translate = ""; };
 }

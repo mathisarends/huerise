@@ -60,7 +60,7 @@ button {
   transition: background .16s, color .16s, transform .16s, filter .16s;
 }
 button:active { transform: scale(.97) }
-button:focus-visible, input:focus-visible, select:focus-visible, .choices label:has(:focus-visible) {
+button:focus-visible, input:focus-visible, select:focus-visible, label:has(input[type="radio"]:focus-visible) {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
@@ -327,7 +327,7 @@ small {
   .icon:hover, #actions button:hover { background-color: var(--surface) }
   .primary:hover, .secondary:hover, .glass:hover { filter: brightness(1.09) }
   .glass:hover { background: #ffffff36 }
-  .alarm-info:hover time, .link:hover, nav button[aria-current]:hover { color: var(--accent) }
+  .alarm-info:hover time, nav button[aria-current]:hover { color: var(--accent) }
 }
 @media (max-width: 950px) {
   .app { width: calc(100% - 64px) }
@@ -355,13 +355,22 @@ small {
     bottom: 0;
     width: 100%;
     padding: 6px 6% calc(8px + env(safe-area-inset-bottom));
-    background: var(--bg);
+    background: color-mix(in srgb, var(--panel) 90%, transparent);
+    backdrop-filter: blur(20px);
+    box-shadow: 0 -4px 30px #00000008;
     border-top: 1px solid var(--line);
     z-index: 3;
     gap: 0;
   }
   nav button { flex: 1; height: 54px; flex-direction: column; font-size: 12px; gap: 5px }
-  nav button[aria-current]::after { display: none }
+  nav button[aria-current]::after {
+    inset: 0 auto auto;
+    height: 30px;
+    width: 56px;
+    border-radius: 22px;
+    background: currentColor;
+    opacity: .13;
+  }
   nav button svg { width: 22px; height: 22px }
   .section-title { margin: 26px 0 16px }
   h1 { font-size: 22px }
@@ -439,10 +448,6 @@ small {
   .hero .landscape { object-position: 65% center }
   .hero-actions .quiet svg { display: none }
 }
-@media (prefers-reduced-motion: reduce) {
-  * { transition: none !important }
-}
-
 body:has(dialog[open]) { overflow: hidden }
 dialog {
   width: min(460px, calc(100% - 24px));
@@ -462,10 +467,10 @@ dialog::backdrop { background: #07071288; backdrop-filter: blur(7px) }
 #options { width: min(370px, calc(100% - 24px)) }
 #actions button { padding: 14px; justify-content: flex-start; width: 100%; gap: 15px; border-radius: 14px }
 .danger { color: var(--danger) }
-.note, #playerInfo, #fadeStart, .ticks { font-size: 14px; color: var(--dim) }
+.note, #playerInfo, .ticks { font-size: 14px; color: var(--dim) }
 .note { margin-top: 21px; line-height: 1.65 }
 label, legend { display: block; font-size: 15px; font-weight: 580 }
-input:is(#alarmName,#once), select {
+input#alarmName, select {
   border-radius: 13px;
   background: var(--surface);
   min-height: 44px;
@@ -476,30 +481,97 @@ input:is(#alarmName,#once), select {
 input:not([type="radio"]) { display: block; width: 100%; margin-top: 7px; min-width: 0 }
 select { padding-right: 7px }
 .inline { min-height: 60px; padding: 8px 0; border-top: 1px solid var(--line) }
-.time-field { text-align: center; margin-bottom: 20px }
+#editor {
+  --inset: 24px;
+  width: min(480px, calc(100% - 24px));
+  padding: 0;
+  overflow: hidden;
+}
+#editor[open], #alarmForm { display: flex; flex-direction: column; min-height: 0 }
+#editorScroll { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin }
+.edit-body { padding: 0 var(--inset) }
+.time-field, #deleteSummary {
+  color: #fff;
+  position: relative;
+  isolation: isolate;
+  background: #19192b;
+  padding: 19px var(--inset) 21px;
+}
+.art-stack, .time-field::after, #deleteSummary::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.art-stack img { opacity: 0; object-position: 55% 50%; transition: opacity .38s }
+.art-stack img.current { opacity: 1 }
+.time-field::after, #deleteSummary::after {
+  content: "";
+  background: linear-gradient(90deg, #12132599, #13132833 50%, transparent 76%),
+    linear-gradient(#10112950, transparent 50%, #10112999);
+}
+.time-field .dialog-head { margin: 0 -5px 10px 0 }
+.time-field h2 { font-size: 20px }
+.time-field .icon { width: 36px; height: 36px; color: white; background: #11142555; backdrop-filter: blur(12px) }
+.start-info { display: flex; align-items: center; gap: 8px; color: #f5f2fa; font-size: 14px }
+.start-info svg { width: 19px; height: 19px; color: #ffd3b9 }
 .time-parts {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin-bottom: 9px;
-  font-size: 48px;
-  font-weight: 480;
-  color: var(--accent);
+  gap: 6px;
+  margin-bottom: 12px;
+  font-size: 47px;
+  line-height: 1.35;
+  font-weight: 460;
 }
 .time-parts input:not([type="radio"]) {
-  width: 1.95em;
-  border-radius: 17px;
-  background: var(--surface);
+  width: 1.81em;
+  border-radius: 15px;
+  background: #ffffff19;
+  border: 1px solid #ffffff35;
+  backdrop-filter: blur(12px);
   text-align: center;
   letter-spacing: -.035em;
   margin: 0;
   font-variant-numeric: tabular-nums;
 }
-.time-parts input::selection { background: #ec885943 }
+.time-parts input::selection { background: #ec88596b }
+.time-parts input:focus-visible { outline-color: #ffceaf }
+.name-field { display: flex; align-items: center; gap: 18px; margin-top: 20px }
+.name-field #alarmName { margin: 0; flex: 1 }
+.name-field input::placeholder { color: var(--dim) }
 fieldset, legend { padding: 0; border: 0; margin: 0; min-width: 0 }
-fieldset { margin: 22px 0 }
+fieldset { margin: 20px 0 }
 legend { margin-bottom: 11px }
+#frequency {
+  display: flex;
+  padding: 4px;
+  background: var(--surface);
+  border-radius: 15px;
+  margin-bottom: 15px;
+}
+#frequency label {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 11px;
+  cursor: pointer;
+  color: var(--dim);
+  min-height: 37px;
+  font-size: 14px;
+  transition: background .2s, color .2s;
+}
+#frequency svg, #remove svg, #deleteAlarm svg { width: 18px; height: 18px }
+#frequency label:has(:checked) {
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 1px 5px #0002;
+}
+[data-theme="dark"] #frequency label:has(:checked) { background: #43434e }
+#frequency label:has(:checked) svg { color: var(--accent) }
+#dayError, #dateError { color: var(--danger); margin-top: 10px; font-size: 14px }
+button:disabled { opacity: .5; cursor: default }
 .days button {
   width: min(12%, 45px);
   aspect-ratio: 1;
@@ -509,16 +581,67 @@ legend { margin-bottom: 11px }
   background: var(--surface);
 }
 .days button[aria-pressed="true"] { color: #28170f; background: var(--button) }
-.link { font-size: 14px; color: var(--accent); margin: 10px 0 0; padding: 3px 0 }
-#dateField { margin-top: 12px }
+#dateField, .select-wrap { display: flex; align-items: center; position: relative }
+#dateField {
+  width: 100%;
+  gap: 12px;
+  min-height: 45px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  font-size: 15px;
+}
+#dateField svg:first-child { color: var(--accent) }
+#dateField svg:last-of-type { margin-left: auto; color: var(--dim) }
+#dateField[aria-expanded="true"] svg:last-of-type { transform: rotate(180deg) }
+.month-nav { display: flex; align-items: center; justify-content: space-between; margin: 8px 0 }
+#prevMonth svg { transform: rotate(90deg) }
+#nextMonth svg { transform: rotate(-90deg) }
+#dates { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center }
+#dates span { color: var(--dim); font-size: 13px; padding: 3px 0 7px }
+#dates button { width: 100%; height: 39px; border-radius: 12px; font-weight: 500 }
+#dates button:disabled { opacity: .35 }
+#dates button:enabled:hover { background: var(--surface) }
+#dates button[aria-pressed="true"]:enabled { background: var(--button); color: #28170f }
+.select-wrap select { appearance: none; padding: 8px 36px 8px 15px; font-size: 15px }
+.select-wrap svg { position: absolute; right: 10px; width: 17px; pointer-events: none; color: var(--dim) }
 .choices { display: grid; grid-template-columns: repeat(4,1fr); gap: 4px }
 .choices label { text-align: center; cursor: pointer; font-size: 13px; font-weight: 510; color: var(--dim) }
 .choices .swatch { margin: 4px auto 10px; width: 46px; height: 46px }
-.choices input { position: absolute; width: 1px; opacity: 0 }
+input[type="radio"] { position: absolute; width: 1px; opacity: 0 }
 .choices label:has(:checked) { color: var(--accent) }
 .choices :checked + img { outline: 2px solid var(--accent); outline-offset: 3px }
-.form-actions, .controls { gap: 10px; margin-top: 18px }
-.form-actions button:not(.icon) { flex: 1 }
+.form-actions, .confirm-actions { display: flex; gap: 12px }
+.form-actions {
+  flex: none;
+  border-top: 1px solid var(--line);
+  padding: 16px var(--inset) 20px;
+  background: var(--panel);
+}
+.form-actions button, .confirm-actions button { min-height: 48px; flex: 1 }
+.controls { gap: 10px; margin-top: 18px }
+#remove {
+  width: 100%;
+  min-height: 50px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  margin-top: 4px;
+}
+#confirmDelete { padding: 0; overflow-x: hidden; width: min(390px, calc(100% - 36px)) }
+#deleteSummary {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 134px;
+  gap: 4px;
+  padding: 24px;
+}
+#deleteSummary time { font-size: 46px; font-weight: 460; line-height: 1.1; letter-spacing: -.05em }
+#deleteSummary span { overflow-wrap: anywhere; text-shadow: 0 1px 5px #101126 }
+.confirm-body { padding: 23px }
+.confirm-body p { font-size: 15px; color: var(--dim); margin: 9px 0 23px }
+#deleteAlarm { background: #ff9988; color: #381611 }
 #player { width: min(760px, calc(100% - 24px)); padding: 28px }
 .room { position: relative; overflow: hidden; border-radius: 18px; aspect-ratio: 1200 / 410 }
 #bedroom {
@@ -565,7 +688,6 @@ legend { margin-bottom: 11px }
 @media (max-width: 588px) {
   dialog, #player { padding: 19px; border-radius: 22px }
   .dialog-head h2 { font-size: 21px }
-  .time-field { margin-bottom: 12px }
   .time-parts { font-size: 42px }
   fieldset { margin: 16px 0 }
   .choices label { font-size: clamp(10px, 3vw, 13px) }
@@ -581,4 +703,58 @@ legend { margin-bottom: 11px }
   dialog, #player { padding: 15px }
   .controls button, .form-actions button { padding: 0 9px; font-size: 13px; gap: 4px }
   .days button { font-size: 12px }
+}
+.sheet-handle { display: none }
+@media (max-width: 760px) {
+  dialog:not(#confirmDelete)[open] {
+    margin: auto auto 0;
+    width: min(100%, 620px);
+    max-height: calc(100% - 20px - env(safe-area-inset-top));
+    border-radius: 26px 26px 0 0;
+    border-bottom: 0;
+    padding-bottom: calc(22px + env(safe-area-inset-bottom));
+    animation: sheet-in .25s cubic-bezier(.17,.8,.34,1);
+  }
+  dialog#editor[open] { --inset: 20px; padding: 0 }
+  .time-field { padding-block: 23px 18px }
+  .time-field .dialog-head { margin-bottom: 7px }
+  .time-field h2 { font-size: 19px }
+  .form-actions { padding-block: 14px calc(17px + env(safe-area-inset-bottom)) }
+  .sheet-handle {
+    display: block;
+    width: 112px;
+    height: 26px;
+    margin: 0 auto;
+    position: absolute;
+    left: calc(50% - 56px);
+    top: 0;
+    touch-action: none;
+    cursor: grab;
+    z-index: 1;
+  }
+  .sheet-handle::after {
+    content: "";
+    display: block;
+    height: 4px;
+    width: 40px;
+    margin: 10px auto;
+    background: var(--dim);
+    opacity: .6;
+    border-radius: 4px;
+  }
+  #editor .sheet-handle::after { background: #fff }
+  #prefs[open], #player[open], #options[open] { padding-top: 27px }
+}
+@media (max-width: 374px) {
+  dialog#editor[open] { --inset: 15px }
+  .time-parts { font-size: 37px }
+  #frequency label { font-size: 13px }
+  #dateField, .start-info { font-size: 13px }
+  .confirm-body { padding: 18px }
+  .confirm-actions { gap: 8px }
+  .confirm-actions button { font-size: 14px; padding-inline: 8px }
+}
+@keyframes sheet-in { from { transform: translateY(60%); opacity: .3 } }
+@media (prefers-reduced-motion: reduce) {
+  *, dialog[open] { transition: none !important; animation: none !important }
 }
