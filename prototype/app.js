@@ -268,7 +268,11 @@ function sample(scene) {
 document.addEventListener("click", event => {
   const button = event.target.closest("button");
   if (!button) return;
-  if (button.hasAttribute("data-close")) return button.closest("dialog").close();
+  if (button.hasAttribute("data-close")) {
+    const dialog = button.closest("dialog");
+    if (dialog === $("editor") && !$("timePicker").hidden) return cancelTime();
+    return dialog.close();
+  }
   const { action, view } = button.dataset;
   if (view) return switchView(view);
   if (!action) return;
@@ -336,7 +340,181 @@ $("sceneOptions").innerHTML = Object.entries(scenes).map(([id, scene]) =>
 ).join("");
 $("editorArt").innerHTML = Object.keys(scenes).map(scene => art(scene)).join("");
 
-const wakeTime = () => `${pad($("hour").value)}:${pad($("minute").value)}`;
+let wakeTime;
+let clock;
+const dial = $("dial");
+const dialSize = 320;
+const center = dialSize / 2;
+const innerRadius = 78;
+const outerRadius = 125;
+
+function point(step, radius) {
+  const angle = step * Math.PI / 30;
+  return [center + Math.sin(angle) * radius, center - Math.cos(angle) * radius];
+}
+
+$("ticks").innerHTML = Array.from({ length: 60 }, (_, i) =>
+  `<path transform="rotate(${6 * i} 160 160)" d="M160 6v${i % 5 ? 3 : 7}" class="${i % 5 ? "" : "major"}"/>`
+).join("");
+
+function positionHand() {
+  const hours = clock.unit === "hour";
+  const value = clock[clock.unit];
+  const inner = hours && (value === 0 || value > 12);
+  const step = hours ? (value % 12) * 5 : value;
+  const [x, y] = point(step, inner ? innerRadius : outerRadius);
+  $("hand").setAttribute("x2", x);
+  $("hand").setAttribute("y2", y);
+  $("tip").setAttribute("cx", x);
+  $("tip").setAttribute("cy", y);
+  $("picked").setAttribute("x", x);
+  $("picked").setAttribute("y", y);
+  $("picked").textContent = hours && value ? value : pad(value);
+  for (const label of $("numbers").children) {
+    const distance = Math.abs(step - Number(label.dataset.step));
+    const covered = inner === label.classList.contains("inner") && Math.min(distance, 60 - distance) < 3;
+    label.style.visibility = covered ? "hidden" : "";
+  }
+  $("hour").textContent = pad(clock.hour);
+  $("minute").textContent = pad(clock.minute);
+  dial.setAttribute("aria-valuenow", value);
+  updateLightStart(clock.hour * 60 + clock.minute);
+}
+
+function pickUnit(unit) {
+  clock.unit = unit;
+  const hours = unit === "hour";
+  const name = hours ? "Stunde" : "Minute";
+  $("editorTitle").textContent = `${name} wählen`;
+  $("hour").ariaPressed = hours;
+  $("minute").ariaPressed = !hours;
+  $("acceptTime").textContent = hours ? "Weiter" : "Übernehmen";
+  $("earlier").setAttribute("aria-label", `Eine ${name} früher`);
+  $("later").setAttribute("aria-label", `Eine ${name} später`);
+  dial.setAttribute("aria-label", name);
+  dial.setAttribute("aria-valuemax", hours ? 23 : 59);
+  $("numbers").innerHTML = Array.from({ length: hours ? 24 : 12 }, (_, i) => {
+    const step = (i % 12) * 5;
+    const inner = i >= 12;
+    const [x, y] = point(step, inner ? innerRadius : outerRadius);
+    const label = hours ? (i === 12 ? "00" : i || 12) : pad(step);
+    return `<text x="${x}" y="${y}" class="${inner ? "inner" : ""}" data-step="${step}">${label}</text>`;
+  }).join("");
+  positionHand();
+}
+
+function showPicker(open) {
+  $("alarmDetails").hidden = $("alarmActions").hidden = $("openTime").hidden = open;
+  $("timePicker").hidden = $("timeParts").hidden = $("timeActions").hidden = !open;
+  $("editorScroll").scrollTop = 0;
+  if (!open) {
+    $("editorTitle").textContent = editedAlarm ? "Wecker bearbeiten" : "Neuer Wecker";
+    $("wakeTime").textContent = wakeTime;
+    $("openTime").setAttribute("aria-label", `Weckzeit ändern, ${wakeTime} Uhr`);
+    refreshStart();
+  }
+}
+
+function chooseTime(initial) {
+  const [hour, minute] = wakeTime.split(":").map(Number);
+  clock = { hour, minute, initial };
+  showCalendar(false);
+  showPicker(true);
+  pickUnit("hour");
+  dial.focus({ preventScroll: true });
+}
+
+function acceptTime() {
+  if (clock.unit === "hour") {
+    pickUnit("minute");
+    dial.focus({ preventScroll: true });
+    return;
+  }
+  wakeTime = timeAt(clock.hour * 60 + clock.minute);
+  showPicker(false);
+  $("openTime").focus({ preventScroll: true });
+}
+
+function cancelTime() {
+  if (clock.initial) return $("editor").close();
+  showPicker(false);
+  $("openTime").focus({ preventScroll: true });
+}
+
+function shiftTime(delta) {
+  const limit = clock.unit === "hour" ? 24 : 60;
+  clock[clock.unit] = (clock[clock.unit] + delta + limit) % limit;
+  positionHand();
+}
+
+function moveHand(event) {
+  const box = dial.getBoundingClientRect();
+  const x = (event.clientX - box.left) * dialSize / box.width - center;
+  const y = (event.clientY - box.top) * dialSize / box.height - center;
+  const radius = Math.hypot(x, y);
+  if (radius < 36) return;
+  const previous = clock[clock.unit];
+  const step = Math.atan2(x, -y) * 30 / Math.PI;
+  if (clock.unit === "hour") {
+    const hour = (Math.round(step / 5) + 12) % 12;
+    const inner = radius < (innerRadius + outerRadius) / 2;
+    clock.hour = inner ? (hour ? hour + 12 : 0) : hour || 12;
+  } else {
+    const nearest = Math.round(step / 5) * 5;
+    const [nx, ny] = point(nearest, outerRadius);
+    const onLabel = !clock.dragged && Math.hypot(x + center - nx, y + center - ny) < 22;
+    clock.minute = ((onLabel ? nearest : Math.round(step)) + 60) % 60;
+  }
+  if (clock[clock.unit] !== previous) positionHand();
+  return true;
+}
+
+dial.onpointerdown = event => {
+  if (!event.isPrimary || event.button !== 0 || clock.pointer !== undefined) return;
+  clock.dragged = false;
+  clock.origin = [event.clientX, event.clientY];
+  clock.before = clock[clock.unit];
+  if (!moveHand(event)) return;
+  clock.pointer = event.pointerId;
+  dial.setPointerCapture(event.pointerId);
+};
+dial.onpointermove = event => {
+  if (clock.pointer !== event.pointerId) return;
+  const [x, y] = clock.origin;
+  if (Math.hypot(event.clientX - x, event.clientY - y) > 5) clock.dragged = true;
+  moveHand(event);
+};
+dial.onpointerup = event => {
+  if (clock.pointer !== event.pointerId) return;
+  moveHand(event);
+  delete clock.pointer;
+  dial.releasePointerCapture(event.pointerId);
+  if (clock.unit === "hour") pickUnit("minute");
+};
+dial.onlostpointercapture = event => {
+  if (clock.pointer !== event.pointerId) return;
+  delete clock.pointer;
+  clock[clock.unit] = clock.before;
+  positionHand();
+};
+dial.onkeydown = event => {
+  const limit = clock.unit === "hour" ? 23 : 59;
+  const delta = {
+    ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1,
+    Home: -clock[clock.unit], End: limit - clock[clock.unit],
+  }[event.key];
+  if (delta !== undefined) shiftTime(delta);
+  else if (event.key === "Enter" || event.key === " ") acceptTime();
+  else return;
+  event.preventDefault();
+};
+$("earlier").onclick = () => shiftTime(-1);
+$("later").onclick = () => shiftTime(1);
+$("hour").onclick = () => pickUnit("hour");
+$("minute").onclick = () => pickUnit("minute");
+$("openTime").onclick = () => chooseTime(false);
+$("acceptTime").onclick = acceptTime;
+$("cancelTime").onclick = cancelTime;
 
 function dateLabel(value) {
   if (!value) return "Datum auswählen";
@@ -364,7 +542,7 @@ function renderCalendar() {
     const date = new Date(month);
     date.setDate(day);
     const key = localDate(date);
-    const past = new Date(`${key}T${wakeTime()}`) <= now;
+    const past = new Date(`${key}T${wakeTime}`) <= now;
     const offset = day === 1 ? `style="grid-column:${first + 1}"` : "";
     cells.push(`<button type="button" data-date="${key}" aria-label="${dateLabel(key)}"
       aria-pressed="${key === $("once").value}" ${past ? "disabled" : ""} ${offset}>${day}</button>`);
@@ -396,11 +574,22 @@ $("dates").onclick = event => {
   $("dateField").focus();
 };
 $("editor").oncancel = event => {
+  if (!$("timePicker").hidden) {
+    event.preventDefault();
+    cancelTime();
+    return;
+  }
   if ($("calendarGrid").hidden) return;
   event.preventDefault();
   showCalendar(false);
   $("dateField").focus();
 };
+
+function updateLightStart(time) {
+  const start = time - Number($("duration").value);
+  const scene = scenes[$("alarmForm").elements.scene.value];
+  $("fadeStart").textContent = `Licht ab ${timeAt(start)} Uhr${start < 0 ? " am Vortag" : ""} · ${scene.brightness} %`;
+}
 
 function refreshStart() {
   const sceneId = $("alarmForm").elements.scene.value;
@@ -408,44 +597,15 @@ function refreshStart() {
     $("editorArt").children[i].classList.toggle("current", id === sceneId);
   });
   $("dateError").hidden = true;
-  if (!$("hour").validity.valid || !$("minute").validity.valid) {
-    $("fadeStart").textContent = "Bitte eine gültige Uhrzeit eingeben.";
-    return;
-  }
-  const start = minutes(wakeTime()) - Number($("duration").value);
-  const scene = scenes[sceneId];
-  $("fadeStart").textContent = `Licht ab ${timeAt(start)} Uhr${start < 0 ? " am Vortag" : ""} · ${scene.brightness} %`;
+  updateLightStart(minutes(wakeTime));
   if (!fixedDate) {
     const now = new Date();
-    const next = new Date(`${localDate(now)}T${wakeTime()}`);
+    const next = new Date(`${localDate(now)}T${wakeTime}`);
     if (next <= now) next.setDate(next.getDate() + 1);
     $("once").value = localDate(next);
   }
   $("dateText").textContent = dateLabel($("once").value);
   if (!$("calendarGrid").hidden) renderCalendar();
-}
-
-for (const [field, limit] of [[$("hour"), 24], [$("minute"), 60]]) {
-  field.onfocus = () => field.select();
-  field.onclick = () => field.select();
-  field.oninput = () => {
-    field.value = field.value.replace(/\D/g, "");
-    field.setCustomValidity(Number(field.value) < limit ? "" : `Bitte 00 bis ${limit - 1} eingeben.`);
-    if (limit === 24 && field.value.length === 2 && field.validity.valid) $("minute").focus();
-    refreshStart();
-  };
-  field.onblur = () => {
-    if (field.value) field.value = pad(field.value);
-  };
-  field.onkeydown = event => {
-    if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
-    event.preventDefault();
-    const step = event.key === "ArrowUp" ? 1 : -1;
-    field.value = pad((Number(field.value) + limit + step) % limit);
-    field.setCustomValidity("");
-    field.select();
-    refreshStart();
-  };
 }
 
 function changeMode() {
@@ -472,11 +632,8 @@ $("duration").onchange = $("sceneOptions").onchange = refreshStart;
 function editAlarm(alarm, scene = "dawn", reactivate = false) {
   editedAlarm = alarm;
   shouldEnable = reactivate || !alarm || alarm.enabled;
-  $("editorTitle").textContent = alarm ? "Wecker bearbeiten" : "Neuer Wecker";
   $("alarmName").value = alarm?.name || "";
-  [$("hour").value, $("minute").value] = (alarm?.time || "07:30").split(":");
-  $("hour").setCustomValidity("");
-  $("minute").setCustomValidity("");
+  wakeTime = alarm?.time || "07:30";
   $("duration").value = alarm?.duration || 30;
   $("alarmForm").elements.scene.value = scene;
   $("remove").hidden = !alarm;
@@ -486,9 +643,9 @@ function editAlarm(alarm, scene = "dawn", reactivate = false) {
   const days = alarm?.days.length ? alarm.days : [0,1,2,3,4];
   dayButtons.forEach((button, day) => { button.ariaPressed = days.includes(day); });
   changeMode();
-  refreshStart();
+  showPicker(false);
   $("editor").showModal();
-  $("editorScroll").scrollTop = 0;
+  if (!alarm) chooseTime(true);
 }
 
 function draft() {
@@ -496,19 +653,18 @@ function draft() {
   return {
     id: editedAlarm?.id || Date.now(),
     name: $("alarmName").value.trim() || "Wecker",
-    time: wakeTime(),
+    time: wakeTime,
     scene: $("alarmForm").elements.scene.value,
     duration: Number($("duration").value),
     days, date: days.length ? null : $("once").value, enabled: shouldEnable,
   };
 }
 
-$("tryScene").onclick = () => {
-  if ($("hour").reportValidity() && $("minute").reportValidity()) preview(draft());
-};
+$("tryScene").onclick = () => preview(draft());
 $("remove").onclick = () => confirmDelete(editedAlarm);
 $("alarmForm").onsubmit = event => {
   event.preventDefault();
+  if (!$("timePicker").hidden) return;
   const alarm = draft();
   if (alarm.date && new Date(`${alarm.date}T${alarm.time}`) <= new Date()) {
     $("dateError").hidden = false;

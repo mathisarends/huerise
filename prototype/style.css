@@ -514,6 +514,20 @@ select { padding-right: 7px }
 .time-field .icon { width: 36px; height: 36px; color: white; background: #11142555; backdrop-filter: blur(12px) }
 .start-info { display: flex; align-items: center; gap: 8px; color: #f5f2fa; font-size: 14px }
 .start-info svg { width: 19px; height: 19px; color: #ffd3b9 }
+#openTime {
+  font-size: 58px;
+  letter-spacing: -.05em;
+  font-weight: 450;
+  gap: 16px;
+  margin: -4px 0 6px -2px;
+}
+#openTime svg {
+  width: 34px;
+  height: 34px;
+  padding: 8px;
+  border-radius: 50%;
+  background: #ffffff20;
+}
 .time-parts {
   display: flex;
   align-items: center;
@@ -523,19 +537,58 @@ select { padding-right: 7px }
   line-height: 1.35;
   font-weight: 460;
 }
-.time-parts input:not([type="radio"]) {
+.time-parts button {
   width: 1.81em;
   border-radius: 15px;
   background: #ffffff19;
-  border: 1px solid #ffffff35;
   backdrop-filter: blur(12px);
-  text-align: center;
+  font: inherit;
   letter-spacing: -.035em;
-  margin: 0;
   font-variant-numeric: tabular-nums;
 }
-.time-parts input::selection { background: #ec88596b }
-.time-parts input:focus-visible { outline-color: #ffceaf }
+.time-parts button[aria-pressed="true"] { background: var(--button); color: #28170f }
+.time-field button:focus-visible { outline-color: #ffceaf }
+#timePicker { padding: 24px 12px; position: relative; margin: auto; max-width: 470px }
+#dial {
+  width: min(100%, 340px);
+  aspect-ratio: 1;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: var(--surface);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+}
+#dial:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px }
+#dial svg { display: block; width: 100%; height: 100%; stroke: none }
+#ticks { stroke: var(--dim); stroke-width: 1; opacity: .48 }
+#ticks .major { stroke-width: 2 }
+#hand { stroke: var(--button); stroke-width: 2.5 }
+#dial .hub { fill: var(--button) }
+#dial text {
+  font-size: 19px;
+  font-weight: 550;
+  fill: var(--ink);
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-variant-numeric: tabular-nums;
+}
+#dial .inner { font-size: 15px; fill: var(--dim); stroke: var(--surface); stroke-width: 7; paint-order: stroke }
+#dial #picked { fill: #28170f; font-weight: 650 }
+#timePicker .icon { width: 46px; height: 46px; position: absolute; bottom: 20px; background: var(--surface); color: var(--ink) }
+#earlier { left: var(--inset) }
+#later { right: var(--inset) }
+@media (max-height: 665px) {
+  #timePicker { padding-block: 14px }
+  #dial { width: min(100%, 295px) }
+  #timePicker .icon { bottom: 12px }
+}
+@media (max-height: 580px) {
+  #editor:has(#timePicker:not([hidden])) .time-field { padding-block: 15px 10px }
+  #editor:has(#timePicker:not([hidden])) .time-parts { font-size: 34px; margin-bottom: 5px }
+  #timeActions { padding-block: 10px calc(10px + env(safe-area-inset-bottom)) }
+}
 .name-field { display: flex; align-items: center; gap: 18px; margin-top: 20px }
 .name-field #alarmName { margin: 0; flex: 1 }
 .name-field input::placeholder { color: var(--dim) }

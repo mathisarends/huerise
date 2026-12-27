@@ -37,6 +37,7 @@
     <symbol id="pause" viewBox="0 0 24 24"><path d="M8.5 5v14m7-14v14" stroke-width="4"/></symbol>
     <symbol id="skip" viewBox="0 0 24 24"><path d="m5 5 10 7-10 7zM19 5v14"/></symbol>
     <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
     <symbol id="more" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.3"/></symbol>
     <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
     <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3m-10 0 1 15h12l1-15M10 10v7m4-7v7"/></symbol>
@@ -94,14 +95,31 @@
               <h2 id="editorTitle">Neuer Wecker</h2>
               <button type="button" class="icon" data-close aria-label="Schließen"><svg><use href="#close"/></svg></button>
             </div>
-            <div class="time-parts" role="group" aria-label="Weckzeit">
-              <input id="hour" aria-label="Stunde" inputmode="numeric" maxlength="2" pattern="[01]?[0-9]|2[0-3]" required autocomplete="off">
+            <button type="button" id="openTime">
+              <time id="wakeTime"></time><svg><use href="#edit"/></svg>
+            </button>
+            <div class="time-parts" id="timeParts" role="group" aria-label="Weckzeit" hidden>
+              <button type="button" id="hour" aria-label="Stunde"></button>
               <span aria-hidden="true">:</span>
-              <input id="minute" aria-label="Minute" inputmode="numeric" maxlength="2" pattern="[0-5]?[0-9]" required autocomplete="off">
+              <button type="button" id="minute" aria-label="Minute"></button>
             </div>
             <div class="start-info"><svg><use href="#sunrise"/></svg><span id="fadeStart"></span></div>
           </div>
-          <div class="edit-body">
+          <div id="timePicker" hidden>
+            <div id="dial" role="slider" tabindex="0" aria-valuemin="0" aria-label="Stunde">
+              <svg viewBox="0 0 320 320" aria-hidden="true">
+                <g id="ticks"></g>
+                <line id="hand" x1="160" y1="160" x2="160" y2="35"/>
+                <circle class="hub" cx="160" cy="160" r="5"/>
+                <circle class="hub" id="tip" r="21"/>
+                <g id="numbers"></g>
+                <text id="picked"></text>
+              </svg>
+            </div>
+            <button type="button" class="icon" id="earlier"><svg><use href="#minus"/></svg></button>
+            <button type="button" class="icon" id="later"><svg><use href="#plus"/></svg></button>
+          </div>
+          <div class="edit-body" id="alarmDetails">
             <label class="name-field">Name<input id="alarmName" placeholder="Wecker" maxlength="32" autocomplete="off"></label>
             <fieldset aria-label="Wiederholung">
               <div id="frequency">
@@ -141,7 +159,11 @@
             <button type="button" class="danger" id="remove"><svg><use href="#trash"/></svg>Wecker löschen</button>
           </div>
         </div>
-        <div class="form-actions">
+        <div class="form-actions" id="timeActions" hidden>
+          <button type="button" class="secondary" id="cancelTime">Abbrechen</button>
+          <button type="button" class="primary" id="acceptTime">Weiter</button>
+        </div>
+        <div class="form-actions" id="alarmActions">
           <button type="button" class="secondary" id="tryScene"><svg><use href="#play"/></svg>Vorschau</button>
           <button class="primary" type="submit">Speichern</button>
         </div>
