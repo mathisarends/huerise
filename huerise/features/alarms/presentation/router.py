@@ -1,5 +1,7 @@
+from typing import Annotated
 from uuid import UUID
 
+from fastapi import Query
 from fastapi_canon import CanonResponse, Inject, Router
 
 from huerise.features.alarms.application import AlarmService
@@ -7,8 +9,8 @@ from huerise.features.alarms.domain import AlarmRepository, Schedule
 from huerise.presentation import bearer, signed_in
 
 from .errors import (
-    ALARM_MISSING,
     CREATE_ERRORS,
+    DELETE_ERRORS,
     SKIP_ERRORS,
     UPDATE_ERRORS,
 )
@@ -26,6 +28,13 @@ router = Router(
     requires=signed_in,
 )
 mcp = router.mcp
+
+type _Revision = Annotated[
+    int | None,
+    Query(
+        alias="expectedRevision", ge=0, description="Reject stale edits with HTTP 409."
+    ),
+]
 
 
 @router.get("", dependencies=[bearer])
@@ -74,20 +83,25 @@ async def create_alarm(
     description="Edit supplied fields. Use enabled to pause or resume a schedule.",
 )
 async def update_alarm(
-    alarm_id: UUID, changes: UpdateAlarm, service: Inject[AlarmService]
+    alarm_id: UUID,
+    changes: UpdateAlarm,
+    service: Inject[AlarmService],
+    expected_revision: _Revision = None,
 ) -> AlarmResponse:
-    updated = await service.update(alarm_id, to_changes(changes))
+    updated = await service.update(
+        alarm_id, to_changes(changes), expected_revision=expected_revision
+    )
     return to_response(updated)
 
 
 @router.delete(
     "/{alarm_id}",
     response=CanonResponse.empty(),
-    raises=[ALARM_MISSING],
+    raises=DELETE_ERRORS,
     dependencies=[bearer],
 )
 @mcp.tool(
-    raises=[ALARM_MISSING],
+    raises=DELETE_ERRORS,
     annotations={
         "readOnlyHint": False,
         "destructiveHint": True,
@@ -96,8 +110,12 @@ async def update_alarm(
     },
     description="Delete a schedule and leave any running sunrise alone.",
 )
-async def delete_alarm(alarm_id: UUID, service: Inject[AlarmService]) -> None:
-    await service.delete(alarm_id)
+async def delete_alarm(
+    alarm_id: UUID,
+    service: Inject[AlarmService],
+    expected_revision: _Revision = None,
+) -> None:
+    await service.delete(alarm_id, expected_revision=expected_revision)
 
 
 @router.post("/{alarm_id}/skip-next", raises=SKIP_ERRORS, dependencies=[bearer])
@@ -111,6 +129,10 @@ async def delete_alarm(alarm_id: UUID, service: Inject[AlarmService]) -> None:
     },
     description="Skip the next occurrence only. A one-time alarm becomes inactive.",
 )
-async def skip_next(alarm_id: UUID, service: Inject[AlarmService]) -> AlarmResponse:
-    skipped = await service.skip_next(alarm_id)
+async def skip_next(
+    alarm_id: UUID,
+    service: Inject[AlarmService],
+    expected_revision: _Revision = None,
+) -> AlarmResponse:
+    skipped = await service.skip_next(alarm_id, expected_revision=expected_revision)
     return to_response(skipped)

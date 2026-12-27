@@ -101,6 +101,27 @@ async def test_alarm_name_is_optional_editable_and_kept_in_history(api) -> None:
     assert run["alarmName"] == alarm["name"]
 
 
+async def test_stale_actions_cannot_change_or_delete_an_updated_alarm(api) -> None:
+    body = {"wakeTime": "07:30", "timezone": "UTC", "weekdays": ["mon"]}
+    original = (await api.post(f"{ROOT}/alarms", json=body)).json()
+    url = f"{ROOT}/alarms/{original['id']}"
+    first = {"expectedRevision": original["revision"]}
+    edited = (await api.patch(url, params=first, json={"name": "Kaffee"})).json()
+    assert edited["revision"] > original["revision"]
+    for stale in (
+        await api.patch(url, params=first, json={"wakeTime": "08:00"}),
+        await api.post(f"{url}/skip-next", params=first),
+        await api.delete(url, params=first),
+    ):
+        assert stale.status_code == 409, stale.text
+        assert stale.json()["code"] == "alarm_changed"
+    assert (await api.get(f"{ROOT}/alarms")).json() == [edited]
+    assert (await api.get(f"{ROOT}/alarm-runs")).json() == []
+    current = {"expectedRevision": edited["revision"]}
+    assert (await api.delete(url, params=current)).status_code == 204
+    assert (await api.delete(url, params=current)).status_code == 404
+
+
 async def test_scene_update_keeps_the_fade_until_a_profile_is_selected(api) -> None:
     created = await api.post(
         f"{ROOT}/alarms",

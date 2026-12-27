@@ -56,8 +56,10 @@ class SqlAlarmRepository:
         )
         return await self._session.scalar(query) is not None
 
-    async def delete(self, alarm_id: UUID) -> bool:
+    async def delete(self, alarm_id: UUID, *, revision: int | None = None) -> bool:
         query = delete(AlarmRow).where(AlarmRow.id == alarm_id).returning(AlarmRow.id)
+        if revision is not None:
+            query = query.where(AlarmRow.revision == revision)
         return await self._session.scalar(query) is not None
 
 

@@ -40,6 +40,7 @@ class UpdateAlarm(SunriseRequest):
 
 class AlarmResponse(Schema):
     id: UUID
+    revision: int
     name: str | None
     wake_time: time
     timezone: str

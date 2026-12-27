@@ -12,7 +12,7 @@ from huerise.features.alarms.domain import (
 )
 from huerise.features.sunrise.presentation import PLAN_ERRORS, START_ERRORS
 
-ALARM_MISSING = Error(error=AlarmNotFound, status=404, code="alarm_not_found")
+_ALARM_MISSING = Error(error=AlarmNotFound, status=404, code="alarm_not_found")
 _CONFLICT = Error(
     error=AlarmChanged,
     status=409,
@@ -33,8 +33,9 @@ _BAD_SCHEDULE = Error(
 )
 
 CREATE_ERRORS = (*PLAN_ERRORS, _BAD_SCHEDULE)
-UPDATE_ERRORS = (*CREATE_ERRORS, ALARM_MISSING, _CONFLICT)
-SKIP_ERRORS = (ALARM_MISSING, _NO_NEXT, _CONFLICT)
+DELETE_ERRORS = (_ALARM_MISSING, _CONFLICT)
+UPDATE_ERRORS = (*CREATE_ERRORS, *DELETE_ERRORS)
+SKIP_ERRORS = (*DELETE_ERRORS, _NO_NEXT)
 
 
 _MISSING_RUN = Error(error=RunNotFound, status=404, code="run_not_found")

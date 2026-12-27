@@ -21,6 +21,7 @@ def to_changes(request: UpdateAlarm) -> Changes:
 def to_response(alarm: Alarm) -> AlarmResponse:
     return AlarmResponse(
         id=alarm.id,
+        revision=alarm.revision,
         name=alarm.name,
         wake_time=alarm.schedule.wake_time,
         timezone=alarm.schedule.timezone,
