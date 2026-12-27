@@ -102,6 +102,11 @@ async def test_one_time_alarm_wire_contract(api) -> None:
             {"wakeTime": "07:00", "timezone": "bad", "weekdays": ["tue"]},
             "invalid_schedule",
         ),
+        (
+            "alarms",
+            {"wakeTime": "07:00", "timezone": "a" * 300, "weekdays": ["tue"]},
+            "invalid_schedule",
+        ),
     ],
 )
 async def test_invalid_requests_are_side_effect_free(

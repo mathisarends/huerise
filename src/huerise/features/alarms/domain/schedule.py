@@ -40,7 +40,7 @@ class Schedule:
             raise InvalidSchedule
         try:
             ZoneInfo(self.timezone)
-        except (ValueError, ZoneInfoNotFoundError) as error:
+        except (OSError, ValueError, ZoneInfoNotFoundError) as error:
             raise InvalidSchedule from error
 
     def next_after(self, instant: datetime) -> datetime | None:
