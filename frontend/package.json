@@ -11,6 +11,7 @@
   "scripts": {
     "prepare": "npm run build --workspace @huerise/api",
     "dev": "vite",
+    "demo": "npm run build && cd .. && uv run --locked python -m tests.web_demo --seed --ui frontend/dist",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",

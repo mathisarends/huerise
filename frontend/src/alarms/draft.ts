@@ -5,6 +5,7 @@ import { earliestDay, localZone, onDay, weekdays, zoned } from "../time";
 
 export type EditorRequest = {
   alarm?: AlarmResponse;
+  copy?: AlarmResponse;
   shortcut?: "time" | "light" | "reactivate";
   choice?: Choice;
 };
@@ -20,7 +21,8 @@ export type Draft = LightPlan & {
   applyProfile: boolean;
 };
 
-export function initialDraft({ alarm, shortcut, choice }: EditorRequest): Draft {
+export function initialDraft({ alarm: existing, copy, shortcut, choice }: EditorRequest): Draft {
+  const alarm = existing ?? copy;
   const reactivating = shortcut === "reactivate";
   return {
     name: alarm?.name ?? "",
@@ -30,7 +32,7 @@ export function initialDraft({ alarm, shortcut, choice }: EditorRequest): Draft 
     date: reactivating ? null : (alarm?.onDate ?? null),
     weekdays: alarm?.weekdays.length ? alarm.weekdays : weekdays.slice(0, 5),
     scene: alarm?.scene ?? choice?.scene ?? "",
-    profile: alarm ? alarm.profile : (choice?.profile ?? null),
+    profile: copy ? null : alarm ? alarm.profile : (choice?.profile ?? null),
     durationSeconds: alarm?.durationSeconds ?? choice?.durationSeconds ?? 1800,
     enabled: reactivating || (alarm?.enabled ?? true),
     applyProfile: false,
