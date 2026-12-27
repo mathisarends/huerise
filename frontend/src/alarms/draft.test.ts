@@ -88,6 +88,12 @@ describe("editor requests", () => {
     };
     const draft = initialDraft({ alarm: expired, shortcut: "reactivate" });
     expect(updateBody(draft, expired, now)).toEqual({ enabled: true, onDate: "2026-12-28" });
+    const copy = initialDraft({ copy: expired }, now);
+    expect(createBody(copy, now)).toMatchObject({
+      enabled: false,
+      onDate: "2026-12-28",
+      scene: alarm.scene,
+    });
     expect(earliestDay("07:30", "Pacific/Honolulu", now)).toBe("2026-12-28");
     expect(earliestDay("18:30", "Pacific/Honolulu", now)).toBe("2026-12-27");
   });

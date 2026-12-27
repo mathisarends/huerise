@@ -21,15 +21,19 @@ export type Draft = LightPlan & {
   applyProfile: boolean;
 };
 
-export function initialDraft({ alarm: existing, copy, shortcut, choice }: EditorRequest): Draft {
+export function initialDraft(
+  { alarm: existing, copy, shortcut, choice }: EditorRequest,
+  now = Date.now(),
+): Draft {
   const alarm = existing ?? copy;
   const reactivating = shortcut === "reactivate";
+  const expiredCopy = copy?.onDate && copy.onDate < earliestDay(copy.wakeTime, copy.timezone, now);
   return {
     name: alarm?.name ?? "",
     wakeTime: alarm?.wakeTime ?? "07:30",
     timezone: alarm?.timezone ?? localZone,
     mode: alarm?.onDate ? "once" : "weekly",
-    date: reactivating ? null : (alarm?.onDate ?? null),
+    date: reactivating || expiredCopy ? null : (alarm?.onDate ?? null),
     weekdays: alarm?.weekdays.length ? alarm.weekdays : weekdays.slice(0, 5),
     scene: alarm?.scene ?? choice?.scene ?? "",
     profile: copy ? null : alarm ? alarm.profile : (choice?.profile ?? null),
