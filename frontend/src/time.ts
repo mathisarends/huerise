@@ -17,17 +17,6 @@ export function pad(n: number) {
   return String(n).padStart(2, "0");
 }
 
-export function asClock(seconds: number, precise = false) {
-  const value = ((Math.floor(seconds) % 86400) + 86400) % 86400;
-  const time = `${pad(Math.floor(value / 3600))}:${pad(Math.floor(value / 60) % 60)}`;
-  return precise ? `${time}:${pad(value % 60)}` : time;
-}
-
-export function secondsOf(time: string) {
-  const value = Temporal.PlainTime.from(time);
-  return value.hour * 3600 + value.minute * 60 + value.second;
-}
-
 export function durationLabel(seconds: number) {
   const minutes = Math.floor(seconds / 60);
   const rest = seconds % 60;

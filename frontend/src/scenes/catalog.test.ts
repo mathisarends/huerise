@@ -1,6 +1,6 @@
 import type { SceneResponse } from "@huerise/api";
 import { expect, it } from "vitest";
-import { catalog, describe as describeScene } from "./catalog";
+import { catalog, describeScene } from "./catalog";
 
 const scene: SceneResponse = {
   id: "id-1",
@@ -34,4 +34,11 @@ it("keeps a configured profile selectable if the bridge is offline", () => {
     brightness: null,
     available: true,
   });
+});
+
+it("requires a room choice when there is no default profile for a multi-room bridge", () => {
+  const rooms = [scene, { ...scene, id: "id-2", group: "Hall" }];
+  expect(catalog(rooms, []).preferred).toBeUndefined();
+  const profiles = [{ name: "work", scene: "Bed/Dawn", default: true, durationSeconds: 900 }];
+  expect(catalog(rooms, profiles).preferred?.profile).toBe("work");
 });

@@ -45,9 +45,11 @@ function resolve(ref: string, scenes: SceneResponse[]) {
   return matches.length === 1 ? matches[0] : undefined;
 }
 
-export function describe(plan: LightPlan, scenes: SceneResponse[]): Choice {
+export function describeScene(plan: LightPlan, scenes: SceneResponse[]): Choice {
   const scene = resolve(plan.scene, scenes);
-  const title = scene?.name || plan.scene.split("/").at(-1) || "Szene wählen";
+  const id = /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(plan.scene);
+  const title =
+    scene?.name || (id ? "Gespeicherte Szene" : plan.scene.split("/").at(-1)) || "Szene wählen";
   const group = scene?.group || (plan.scene.includes("/") ? plan.scene.split("/")[0] : null);
   const lights = scene?.lights ?? [];
   const levels = lights.flatMap((l) => (l.brightness === null ? [] : [l.brightness]));
@@ -71,19 +73,18 @@ export function describe(plan: LightPlan, scenes: SceneResponse[]): Choice {
 
 export function catalog(scenes: SceneResponse[], profiles: ProfileResponse[]) {
   const options = profiles.map((p) =>
-    describe({ scene: p.scene, profile: p.name, durationSeconds: p.durationSeconds }, scenes),
+    describeScene({ scene: p.scene, profile: p.name, durationSeconds: p.durationSeconds }, scenes),
   );
   const direct = scenes.map((s) =>
-    describe({ scene: s.id, profile: null, durationSeconds: 1800 }, [s]),
-  );
-  direct.sort(
-    (a, b) => a.subtitle.localeCompare(b.subtitle, "de") || a.title.localeCompare(b.title, "de"),
+    describeScene({ scene: s.id, profile: null, durationSeconds: 1800 }, [s]),
   );
   const choices = [...options, ...direct];
   const defaultName = profiles.find((p) => p.default)?.name;
+  const available = choices.filter((o) => o.available);
+  const singleRoom = new Set(available.map((o) => o.subtitle)).size === 1;
   const preferred =
     options.find((o) => o.profile === defaultName && o.available) ??
-    choices.find((o) => o.available);
+    (singleRoom ? available[0] : undefined);
   return { scenes, choices, preferred };
 }
 
