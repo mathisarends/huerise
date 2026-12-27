@@ -49,10 +49,13 @@ jobs:
           persist-credentials: false
       - run: docker compose --env-file .env.example config --quiet
       - run: docker build -t huerise:ci .
-      - name: Check startup, OpenAPI and authenticated alarm access
+      - name: Check startup, readiness without Hue and authenticated alarm access
         run: |
           docker run --detach --name huerise --env HUERISE_API_KEY --publish 127.0.0.1:8000:8000 huerise:ci
           trap 'docker logs huerise && docker rm --force huerise' EXIT
           curl --retry 10 --retry-delay 1 --retry-all-errors -fsS http://127.0.0.1:8000/health
+          test "$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/ready)" = 503
+          test "$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/api/v1/status)" = 401
           curl -fsS http://127.0.0.1:8000/openapi.json > /dev/null
           curl -fsS -H "Authorization: Bearer $HUERISE_API_KEY" http://127.0.0.1:8000/api/v1/alarms | grep -Fx '[]'
+          curl -fsS -H "Authorization: Bearer $HUERISE_API_KEY" http://127.0.0.1:8000/api/v1/alarm-runs/active | grep -Fx '[]'
