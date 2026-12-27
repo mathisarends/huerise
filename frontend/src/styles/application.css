@@ -7,7 +7,7 @@
   white-space: nowrap;
 }
 .brand { display: inline-flex; align-items: center }
-.welcome { display: flex; flex-direction: column; min-height: 100dvh }
+.welcome { display: flex; flex-direction: column; min-height: calc(100dvh - env(safe-area-inset-top)) }
 .welcome main { display: grid; flex: 1; align-items: center; justify-items: center; padding-bottom: 6vh }
 .login {
   background: var(--panel);
