@@ -27,6 +27,9 @@ For a client on another device, use a private network with an HTTPS reverse
 proxy or an authenticated tunnel. Forward the Authorization header and allow
 streaming on `/api/v1/mcp/`. Use the server's reachable address in the client.
 
+By default the server waits for open connections on shutdown. To limit
+that wait, use `huerise serve --timeout-graceful-shutdown 30` (in seconds).
+
 Compose serves the web app on `127.0.0.1:8080`. Route the entire origin
 through your private HTTPS proxy to use it on a phone. The web container
 forwards requests under `/api/` to `huerise:8000` on the Compose network.
