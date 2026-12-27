@@ -21,7 +21,6 @@ class EnvSettings(Settings):
     api_key: SecretStr
     config: Path = Field(default_factory=_default_config)
     database: Path = Path("huerise.sqlite3")
-    url: str = "http://127.0.0.1:8000"
 
     @field_validator("api_key")
     @classmethod

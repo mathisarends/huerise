@@ -8,13 +8,13 @@ Point `HUERISE_DATABASE` at a scratch database in an existing directory.
 uv sync --locked
 uv run --locked ruff format --check
 uv run --locked ruff check
+uv run --locked smelt check
 uv run --locked ty check
 uv run --locked pytest --cov=src/huerise --cov-report=term-missing:skip-covered
 uv run --locked fastapi-canon check composition
 uv run --locked fastapi-canon check errors
 uv run --locked fastapi-canon db upgrade head
 uv run --locked fastapi-canon db check
-uv run --locked fastapi-canon generate --check --diff
 uv build --no-sources
 ```
 
@@ -25,8 +25,8 @@ three fresh application instances.
 
 ## Application layout
 
-- [App factory](../src/huerise/app.py) serves the dashboard and the public
-  `/health` probe. [Composition](../src/huerise/composition.py) installs Canon
+- The [app factory](../src/huerise/app.py) registers the public `/health`
+  probe. [Composition](../src/huerise/composition.py) installs Canon
   features, logging, SQLite and MCP under `/api/v1`.
 - [Sunrise](../src/huerise/features/sunrise) owns the profile loader, scene
   lookup and Hueify adapter. One app-scoped client serializes pairs of
@@ -39,9 +39,11 @@ three fresh application instances.
   layer maps domain exceptions to Canon errors. HTTP handlers double as MCP
   tools and share the same authentication gate. MCP also verifies the token
   at the transport boundary.
-- The [CLI](../src/huerise/cli.py) uses the generated Python client. After a
-  contract change, run `uv run fastapi-canon generate` and commit the client
-  and schema together. Keep the generator and runtime versions in sync.
+- Each router binds `mcp = router.mcp` and registers tools with `@mcp.tool`.
+  The running server exposes its HTTP contract at `/openapi.json`.
+- Import domain and application types from the package outside that package.
+  Keep the exports in `__init__.py` and `__all__` together. [Smelt](../smelt.yml)
+  checks for imports spread across submodules and missing exports.
 
 For a schema change, upgrade a scratch database first, edit the model, then run
 `uv run fastapi-canon db revision --autogenerate -m "describe the change"`.
@@ -51,7 +53,7 @@ Review the new revision, upgrade again and check for drift.
 
 ## Release
 
-Update the project version, lock file, changelog and generated contract before
+Update the project version, lock file and changelog before
 tagging. CI runs on Linux and Windows. A matching `vMAJOR.MINOR.PATCH` tag
 runs CI again, builds a wheel and source distribution, publishes a GHCR image
 for Linux AMD64 and ARM64 and attaches the Python packages and checksums to

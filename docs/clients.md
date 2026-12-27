@@ -1,4 +1,4 @@
-# Clients
+# HTTP and MCP API
 
 Start Huerise with `uv run huerise serve` or Docker Compose. Clients use the same
 server and SQLite database. Only the server talks to the Hue Bridge.
@@ -28,7 +28,7 @@ applies its scene and duration. You can override either duration with
 `durationSeconds` in the same request. Set `enabled` to pause or resume.
 A completed one-time alarm needs a future date to resume.
 
-Test discovery and list alarms from Python with the key exported:
+Export the key in your environment to test discovery and list alarms from Python.
 
 ```python
 import asyncio
@@ -55,7 +55,7 @@ asyncio.run(main())
 
 ## HTTP
 
-[Interactive API](http://127.0.0.1:8000/docs) · [OpenAPI document](../schema/openapi.json)
+[Interactive API](http://127.0.0.1:8000/docs) · [OpenAPI document](http://127.0.0.1:8000/openapi.json)
 
 Send the inner `alarm`, `changes` or `sunrise` object as the JSON body.
 HTTP clients get the alarm ID from the 201 response. Use that ID in the path.
@@ -72,28 +72,3 @@ curl -fsS http://127.0.0.1:8000/api/v1/alarms \
 See [scheduling](configuration.md#scheduling-and-interruptions) for recovery
 and handoff behaviour. Errors use Problem Details with a stable `code`.
 A successful delete returns HTTP 204.
-
-## CLI
-
-Set `HUERISE_URL` and `HUERISE_API_KEY` in the environment or a local `.env`.
-From the checkout, prefix these commands with `uv run`.
-
-```sh
-huerise profiles
-huerise scenes
-huerise start weekend --duration 20m
-huerise alarms --json
-huerise create-alarm --profile weekend --time 09:00 --timezone Europe/Berlin --weekdays sat sun
-huerise create-alarm --scene "Bedroom/Relax" --time 08:15 --timezone Europe/Berlin --date 2030-07-14
-huerise update-alarm "$ID" --time 08:30
-huerise update-alarm "$ID" --no-enabled
-huerise update-alarm "$ID" --enabled
-huerise skip-next "$ID"
-huerise delete-alarm "$ID"
-```
-
-`--json` on client commands keeps snake_case field names for scripts.
-Errors go to stderr as `{"code": "...", "error": "..."}`. Exit codes are
-0 for success, 1 for other failures, 2 for invalid input, 3 for missing or
-conflicting resources, 4 for authentication or bridge setup and 5 for
-connection or bridge failures.

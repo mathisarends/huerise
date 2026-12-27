@@ -10,7 +10,6 @@ dependencies = [
     "fastapi>=0.165,<1",
     "fastapi-canon[mcp,migrations,settings,sqlite]==0.48.0",
     "fastmcp>=4.2,<5",
-    "httpx2>=2.17,<3",
     "hueify==0.13.0",
     "platformdirs>=4,<5",
     "pydantic>=2.12,<3",
@@ -22,7 +21,7 @@ dependencies = [
 ]
 
 [project.scripts]
-huerise = "huerise.cli:main"
+huerise = "huerise.server:main"
 
 [build-system]
 requires = ["uv_build>=0.13,<0.14"]
@@ -30,7 +29,7 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
-    "fastapi-canon[codegen]==0.48.0",
+    "httpx2>=2.17,<3",
     "pytest>=9,<10",
     "anyio>=4.12,<5",
     "pytest-cov>=7.1,<8",
@@ -47,10 +46,6 @@ testpaths = ["tests"]
 [tool.coverage.run]
 branch = true
 source = ["src/huerise"]
-omit = ["*/huerise/client/*"]
-
-[tool.ruff]
-extend-exclude = ["src/huerise/client"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "RUF", "ASYNC"]
@@ -58,4 +53,3 @@ ignore = ["E501"]
 
 [tool.ty.src]
 include = ["src", "tests"]
-exclude = ["src/huerise/client"]

@@ -10,14 +10,3 @@ fail-on = "warning"
 roots = ["src"]
 fail-on = "warning"
 require-complete = true
-
-[codegen]
-version = 2
-contracts = "schema"
-
-[codegen.targets.api]
-language = "python"
-transports = ["http"]
-output = "src/huerise"
-package = "client"
-client-name = "HueriseClient"

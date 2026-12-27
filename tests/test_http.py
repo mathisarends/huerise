@@ -2,7 +2,6 @@ from uuid import UUID
 
 import pytest
 
-from huerise.client import HueriseClient, SunriseRequest
 from huerise.features.sunrise.domain import Sunrise
 
 ROOT = "/api/v1"
@@ -40,17 +39,15 @@ async def test_authentication_protects_reads_writes_and_mcp_discovery(
     assert not bridge.starts
 
 
-async def test_generated_client_lists_profiles_and_starts_a_sunrise(
-    api, bridge
-) -> None:
-    async with HueriseClient("http://testserver", http_client=api) as client:
-        profiles = await client.huerise.list_profiles()
-        scenes = await client.huerise.list_scenes()
-        started = await client.huerise.start(body=SunriseRequest(duration_seconds=45))
-    assert profiles[0].name == "morning"
-    assert scenes[0].id == UUID(int=10)
-    assert started.profile == "morning"
-    assert started.duration_seconds == 45
+async def test_http_lists_profiles_and_scenes_and_starts_a_sunrise(api, bridge) -> None:
+    profiles = await api.get(f"{ROOT}/profiles")
+    scenes = await api.get(f"{ROOT}/scenes")
+    started = await api.post(f"{ROOT}/sunrises", json={"durationSeconds": 45})
+    assert profiles.status_code == scenes.status_code == started.status_code == 200
+    assert profiles.json()[0]["name"] == "morning"
+    assert scenes.json()[0]["id"] == str(UUID(int=10))
+    assert started.json()["profile"] == "morning"
+    assert started.json()["durationSeconds"] == 45
     assert bridge.starts == [Sunrise("morning", "Bedroom/Dawn", 45)]
 
 

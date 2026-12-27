@@ -5,9 +5,8 @@ Wake up to a Philips Hue scene. Set a wake time of **07:30** and a fade of
 scene's colours, then your Hue Bridge fades each light to its saved brightness.
 Use a switch or the Hue app to take over at any time.
 
-Manage alarms in the browser, from the CLI, over HTTP or from an MCP client.
-One Python service runs the schedule and keeps alarms in SQLite. Clients can
-disconnect as soon as the server confirms the alarm.
+Manage alarms over HTTP or MCP. One Python service runs the schedule and keeps
+alarms in SQLite. Clients can disconnect as soon as the server confirms the alarm.
 
 ## Start the server
 
@@ -29,10 +28,9 @@ Only the server needs the Hue credentials.
 uv run huerise serve
 ```
 
-Open [Huerise](http://127.0.0.1:8000/) and enter the Huerise API key. Choose
-**New alarm**, a scene and a local wake time. Choose **Once** for a date or
-**Weekly** for selected days. The browser keeps the key in memory until you
-disconnect or reload.
+Open the [interactive API](http://127.0.0.1:8000/docs), choose **Authorize**
+and enter the Huerise API key. Try `GET /api/v1/scenes` to check the bridge
+connection, then use `POST /api/v1/alarms` to set a wake time.
 
 ### Docker
 
@@ -60,19 +58,10 @@ a single morning without changing the weekly schedule.
 
 [Tool arguments and HTTP examples](docs/clients.md) · [Running on another host](docs/configuration.md#network-access)
 
-## Use the CLI
+## Optional profiles
 
-In a second terminal, with the same `.env` and the server running:
-
-```sh
-uv run huerise scenes
-uv run huerise start --scene "Bedroom/Energize" --duration 20m
-uv run huerise create-alarm --time 07:30 --timezone Europe/Berlin --weekdays mon tue wed thu fri --scene "Bedroom/Energize" --duration 30m
-uv run huerise alarms --json
-```
-
-Substitute a scene from your own bridge. For shortcuts like `huerise start weekend`,
-copy [the profile example](config/profiles.example.yml) to `config/profiles.yml`
-and adapt the scenes. The running server reads the file again for each selection.
+Copy [the profile example](config/profiles.example.yml) to `config/profiles.yml`
+and adapt the scenes. Use `{"profile":"weekend"}` in a request to
+`POST /api/v1/sunrises`. The server reads the file again for each selection.
 
 [Configuration and migration from v0.3](docs/configuration.md) · [Development](docs/development.md) · [MIT licence](LICENSE)

@@ -5,17 +5,16 @@ variables take precedence. Restart the server to change these settings.
 
 | Setting | Purpose |
 | --- | --- |
-| `HUERISE_API_KEY` | Required shared bearer token for the web app, REST, MCP and CLI. Use a random printable ASCII string without spaces. |
+| `HUERISE_API_KEY` | Required shared bearer token for HTTP and MCP. Use a random printable ASCII string without spaces. |
 | `HUE_BRIDGE_IP` | Bridge IPv4 address, used on the server only. |
 | `HUE_APP_KEY` | Hue application key, used on the server only. |
 | `HUERISE_CONFIG` | Optional path to the server's YAML profile file. |
 | `HUERISE_DATABASE` | SQLite path, default `huerise.sqlite3` in the working directory. The example uses `data/huerise.sqlite3`. |
-| `HUERISE_URL` | CLI base URL, default `http://127.0.0.1:8000`. |
-| `HUERISE_PORT` | Host port for Docker Compose, default `8000`. Set the CLI URL to match. |
+| `HUERISE_PORT` | Host port for Docker Compose, default `8000`. |
 
 The server can start without Hue credentials so you can set up alarms.
 Scene discovery and sunrise execution require a reachable, paired bridge.
-Check the connection with `uv run huerise scenes` before relying on an alarm.
+Check the connection with `GET /api/v1/scenes` before relying on an alarm.
 A saved alarm alone does not confirm that its scene exists.
 
 ## Network access
@@ -28,7 +27,7 @@ streaming on `/api/v1/mcp/`. Use the server's reachable address in the client.
 
 The API key grants control of every scene and alarm on this server. Keep
 it out of source control, URLs, screenshots and shared client configuration.
-The web app shell, health probe and API documentation are public. Every
+The health probe and API documentation are public. Every
 operation that reads or changes profiles, scenes or alarms requires the key.
 Huerise uses Hueify's default local bridge connection settings. Keep the
 bridge and server on a trusted network.
@@ -100,9 +99,9 @@ scene command can interrupt the fade. Unreachable lights can miss it.
 2. Configure Hueify with the bridge IP and Hue app key or pair it once.
    The server no longer calls `huego`. Remove `HUERISE_HUEGO` and configure
    a separate `HUERISE_API_KEY` for Huerise clients.
-3. Start the server and use `uv run huerise profiles --json` to check the file.
+3. Start the server and use `GET /api/v1/profiles` to check the file.
    The old `--config` option becomes the server's `HUERISE_CONFIG` setting.
-4. Either keep your cron job calling the new HTTP CLI or replace it with a
+4. Update your cron job to call `POST /api/v1/sunrises` or replace it with a
    stored alarm. Remove duplicate triggers. A cron start at 07:00 with a
    30-minute fade corresponds to a Huerise wake time of 07:30.
 

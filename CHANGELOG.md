@@ -2,8 +2,8 @@
 
 ## Unreleased
 
-- Run Huerise as a Python server with FastAPI Canon, Hueify, a browser
-  dashboard, an HTTP CLI and eight authenticated MCP tools.
+- Run Huerise as a Python server with FastAPI Canon, Hueify, an HTTP API
+  and eight authenticated MCP tools.
 - Schedule one-time and weekly sunrises with time zones, pause, skip and
   restart recovery. Alarms live in SQLite and the Hue Bridge runs the fade.
 - Deploy with Docker Compose or `uv run huerise serve`. The new server

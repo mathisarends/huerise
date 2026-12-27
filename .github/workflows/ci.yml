@@ -40,7 +40,6 @@ jobs:
       - run: uv run --locked fastapi-canon check errors
       - run: uv run --locked fastapi-canon db upgrade head
       - run: uv run --locked fastapi-canon db check
-      - run: uv run --locked fastapi-canon generate --check --diff
       - run: uv build --no-sources
 
   container:
@@ -52,10 +51,10 @@ jobs:
           persist-credentials: false
       - run: docker compose --env-file .env.example config --quiet
       - run: docker build -t huerise:ci .
-      - name: Check startup, web assets and authenticated CLI
+      - name: Check startup, OpenAPI and authenticated alarm access
         run: |
           docker run --detach --name huerise --env HUERISE_API_KEY --publish 127.0.0.1:8000:8000 huerise:ci
           trap 'docker logs huerise && docker rm --force huerise' EXIT
           curl --retry 10 --retry-delay 1 --retry-all-errors -fsS http://127.0.0.1:8000/health
-          curl -fsS http://127.0.0.1:8000/assets/app.js > /dev/null
-          docker exec huerise huerise alarms --json | grep -Fx '[]'
+          curl -fsS http://127.0.0.1:8000/openapi.json > /dev/null
+          curl -fsS -H "Authorization: Bearer $HUERISE_API_KEY" http://127.0.0.1:8000/api/v1/alarms | grep -Fx '[]'
