@@ -39,7 +39,9 @@ A completed one-time alarm needs a future date to resume.
 
 An alarm ID identifies a schedule. A run ID identifies a single sunrise.
 Use `GET /api/v1/alarm-runs/active` to find the current run's `id`. An
-immediate start also returns `runId` and `endsAt` in its response.
+immediate start also returns `runId` and `endsAt` in its response. If the
+lights are switched off or turned up between the two start commands, the
+server returns HTTP 409 with `sunrise_interrupted` and skips the fade.
 History includes immediate starts, scheduled runs, snoozes and skipped
 occurrences. Use `?alarmId=<uuid>` to filter by schedule. The default limit
 is 50, with a maximum of 200.
@@ -98,8 +100,8 @@ curl -fsS http://127.0.0.1:8000/api/v1/alarms \
   -d '{"scene":"Bedroom/Energize","durationSeconds":1800,"wakeTime":"07:30","timezone":"Europe/Berlin","weekdays":["mon","tue","wed","thu","fri"]}'
 ```
 
-To stop the current sunrise, copy its ID from the active list. The request
-below sends an actual off command if the run has already started.
+To stop the current sunrise, set `RUN_ID` to its `id` from the active list.
+The second request turns off the target lights if the run has started.
 
 ```sh
 curl -fsS http://127.0.0.1:8000/api/v1/alarm-runs/active \
