@@ -1,5 +1,6 @@
 from dataclasses import replace
-from uuid import UUID
+from datetime import timedelta
+from uuid import UUID, uuid4
 
 from huerise.clock import Clock
 from huerise.features.alarms.domain import (
@@ -16,10 +17,12 @@ from huerise.features.sunrise.domain import (
     BridgeNotConfigured,
     BridgeUnavailable,
     StopMode,
+    Sunrise,
     UnknownScene,
 )
 
 from .access import RunAccess
+from .progress import running
 
 
 class RunControl:
@@ -27,6 +30,27 @@ class RunControl:
         self.access = access
         self.bridge = bridge
         self.clock = clock
+
+    async def start(self, plan: Sunrise) -> AlarmRun:
+        async with self.access.lock:
+            requested = self.clock()
+            target = await self.bridge.start(plan)
+            now = self.clock()
+            run = AlarmRun(
+                id=uuid4(),
+                alarm_id=None,
+                sunrise=plan,
+                target=target,
+                scheduled_at=requested,
+                wake_at=now + timedelta(seconds=plan.duration_seconds),
+                updated_at=now,
+                status=RunStatus.RUNNING,
+                next_check_at=now,
+                attempts=1,
+            )
+            active = running(run, now)
+            await self.access.track(active)
+            return active
 
     async def cancel(self, run_id: UUID, mode: StopMode) -> AlarmRun:
         async with self.access.lock:

@@ -10,7 +10,7 @@ from huerise.features.alarms.domain import (
     RunNotFound,
     StopUnconfirmed,
 )
-from huerise.features.sunrise.presentation import PLAN_ERRORS
+from huerise.features.sunrise.presentation import PLAN_ERRORS, START_ERRORS
 
 ALARM_MISSING = Error(error=AlarmNotFound, status=404, code="alarm_not_found")
 _CONFLICT = Error(
@@ -56,4 +56,5 @@ _STOP_UNCONFIRMED = Error(
     code="stop_unconfirmed",
     detail="Run cancelled. Check the lights manually. No snooze was set.",
 )
+START_RUN_ERRORS = (*START_ERRORS, _CHANGED_RUN)
 CONTROL_ERRORS = (_MISSING_RUN, _CHANGED_RUN, _INACTIVE_RUN, _STOP_UNCONFIRMED)

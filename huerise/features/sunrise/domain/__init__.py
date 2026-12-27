@@ -12,7 +12,6 @@ from .model import (
     MAX_SECONDS,
     Profile,
     Scene,
-    Started,
     Sunrise,
 )
 from .target import Lamp, Observation, Reading, StopMode, Target
@@ -30,7 +29,6 @@ __all__ = [
     "Profile",
     "Reading",
     "Scene",
-    "Started",
     "StopMode",
     "Sunrise",
     "Target",

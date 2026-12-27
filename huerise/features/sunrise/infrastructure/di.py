@@ -9,7 +9,6 @@ from huerise.features.sunrise.application import (
     Bridge,
     Profiles,
     ResolveSunrise,
-    StartSunrise,
 )
 
 from .bridge import HueBridge
@@ -19,7 +18,6 @@ from .profiles import YamlProfiles
 class SunriseProvider(Provider):
     scope = Scope.APP
     plans = provide(ResolveSunrise)
-    start = provide(StartSunrise)
     bridge = provide(HueBridge, provides=Bridge)
 
     @provide

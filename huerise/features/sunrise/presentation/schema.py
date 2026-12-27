@@ -36,6 +36,7 @@ class SceneResponse(Schema):
 
 
 class StartedResponse(Schema):
+    run_id: UUID
     profile: str | None
     scene: str
     duration_seconds: int

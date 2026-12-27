@@ -90,8 +90,9 @@ class TestBridge:
             raise BridgeUnavailable
         return [Scene(UUID(int=10), "Dawn", "Bedroom", "room")]
 
-    async def start(self, sunrise: Sunrise) -> None:
+    async def start(self, sunrise: Sunrise) -> Target:
         self.starts.append(sunrise)
+        return self.target
 
 
 class TestProvider(Provider):

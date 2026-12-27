@@ -77,12 +77,15 @@ class HueBridge:
             scenes = await hue.scenes.read_all()
         return [_scene_info(item, groups) for item in scenes]
 
-    async def start(self, sunrise: Sunrise) -> None:
+    async def start(self, sunrise: Sunrise) -> Target:
         with _scene_errors():
             scene = await self._resolve(sunrise.scene)
             async with self._recalls:
+                resource = await scene.read()
+                target = scene_target(resource)
                 await self._recall(scene, brightness=1, fade=0)
                 await self._recall(scene, fade=sunrise.duration_seconds)
+                return target
 
     async def resolve(self, scene: str) -> Target:
         with _scene_errors():

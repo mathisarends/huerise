@@ -1,6 +1,5 @@
 import asyncio
 import json
-from datetime import timedelta
 from unittest.mock import AsyncMock
 from uuid import UUID
 
@@ -8,7 +7,6 @@ import httpx2
 import pytest
 from hueify import Hue
 
-from huerise.features.sunrise.application import StartSunrise
 from huerise.features.sunrise.domain import (
     AmbiguousScene,
     BridgeNotConfigured,
@@ -29,6 +27,12 @@ SCENE = {
     "type": "scene",
     "id": str(UUID(int=2)),
     "metadata": {"name": "Relax"},
+    "actions": [
+        {
+            "target": {"rid": str(UUID(int=20)), "rtype": "light"},
+            "action": {"on": {"on": True}, "dimming": {"brightness": 85}},
+        }
+    ],
     "group": {"rid": ROOM["id"], "rtype": "room"},
 }
 
@@ -46,7 +50,12 @@ class Wire:
             if len(self.writes) == self.fail_on:
                 raise httpx2.ConnectError("unreachable")
             return httpx2.Response(200, json={"data": [], "errors": []})
-        resources = {"room": [ROOM], "zone": [], "scene": self.scenes}
+        resources = {
+            "room": [ROOM],
+            "zone": [],
+            "scene": self.scenes,
+            SCENE["id"]: self.scenes,
+        }
         return httpx2.Response(
             200, json={"data": resources[request.url.path.split("/")[-1]], "errors": []}
         )
@@ -57,7 +66,7 @@ class Wire:
 
 @pytest.mark.parametrize("target", ["Bedroom/Relax", "relax", SCENE["id"]])
 async def test_two_recalls_leave_the_fade_to_the_bridge(
-    monkeypatch, clock, target: str
+    monkeypatch, target: str
 ) -> None:
     wait = AsyncMock(spec=asyncio.sleep)
     monkeypatch.setattr(adapter, "sleep", wait)
@@ -68,8 +77,8 @@ async def test_two_recalls_leave_the_fade_to_the_bridge(
         assert await bridge.list_scenes() == [
             Scene(UUID(int=2), "Relax", "Bedroom", "room")
         ]
-        result = await StartSunrise(bridge, clock)(Sunrise("weekend", target, 2700))
-        assert result.ends_at == clock.instant + timedelta(minutes=45)
+        result = await bridge.start(Sunrise("weekend", target, 2700))
+        assert result.scene_id == UUID(int=2)
     wait.assert_awaited_once_with(1)
     assert wire.writes == [
         {"recall": {"action": "active", "duration": 0, "dimming": {"brightness": 1}}},

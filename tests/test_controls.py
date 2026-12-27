@@ -129,3 +129,28 @@ async def test_stalled_scheduler_and_failed_runs_are_visible(
     status = (await api.get("/api/v1/status")).json()
     assert status["lastFailureAt"] == "2026-12-28T06:00:00Z"
     assert not bridge.dims
+
+
+async def test_manual_sunrise_can_be_cancelled_like_a_scheduled_run(
+    api, bridge
+) -> None:
+    result = await api.post("/api/v1/sunrises", json={"durationSeconds": 90})
+    assert result.status_code == 200, result.text
+    assert result.json()["endsAt"] == "2026-12-27T21:01:30Z"
+    run_id = result.json()["runId"]
+    (active,) = (await api.get(f"{ROOT}/active")).json()
+    assert active["id"] == run_id and active["alarmId"] is None
+    assert (await api.post(f"{ROOT}/{run_id}/cancel")).status_code == 200
+    assert bridge.stops == ["off"]
+    assert not (await api.get(ALARMS)).json()
+
+
+async def test_replacing_a_sunrise_invalidates_its_old_stop_button(
+    api, active_id, bridge
+) -> None:
+    result = await api.post("/api/v1/sunrises", json={"durationSeconds": 180})
+    assert result.status_code == 200, result.text
+    assert (await api.post(f"{ROOT}/{active_id}/cancel")).status_code == 409
+    (active,) = (await api.get(f"{ROOT}/active")).json()
+    assert active["id"] == result.json()["runId"]
+    assert not bridge.stops
