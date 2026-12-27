@@ -6,6 +6,7 @@ from .schema import AlarmResponse, RunResponse, UpdateAlarm
 
 def to_changes(request: UpdateAlarm) -> Changes:
     return Changes(
+        name=request.name,
         wake_time=request.wake_time,
         timezone=request.timezone,
         on_date=request.on_date,
@@ -20,6 +21,7 @@ def to_changes(request: UpdateAlarm) -> Changes:
 def to_response(alarm: Alarm) -> AlarmResponse:
     return AlarmResponse(
         id=alarm.id,
+        name=alarm.name,
         wake_time=alarm.schedule.wake_time,
         timezone=alarm.schedule.timezone,
         on_date=alarm.schedule.on_date,
@@ -39,6 +41,7 @@ def run_response(run: AlarmRun) -> RunResponse:
     return RunResponse(
         id=run.id,
         alarm_id=run.alarm_id,
+        alarm_name=run.alarm_name,
         parent_id=run.parent_id,
         status=run.status,
         scene=run.sunrise.scene,

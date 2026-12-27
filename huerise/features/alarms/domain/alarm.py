@@ -30,6 +30,7 @@ class Alarm:
     last_wake_at: datetime | None = None
     last_result: Outcome | None = None
     revision: int = 0
+    name: str | None = None
 
     @property
     def enabled(self) -> bool:
@@ -43,15 +44,33 @@ class Alarm:
 
     @classmethod
     def create(
-        cls, schedule: Schedule, sunrise: Sunrise, now: datetime, *, enabled: bool
+        cls,
+        schedule: Schedule,
+        sunrise: Sunrise,
+        now: datetime,
+        *,
+        enabled: bool,
+        name: str | None = None,
     ) -> Self:
         wake = schedule.next_after(now)
         if wake is None:
             raise InvalidSchedule
-        return cls(uuid4(), schedule, sunrise, wake if enabled else None)
+        return cls(
+            uuid4(),
+            schedule,
+            sunrise,
+            wake if enabled else None,
+            name=None if name == "" else name,
+        )
 
     def update(
-        self, schedule: Schedule, sunrise: Sunrise, now: datetime, *, enabled: bool
+        self,
+        schedule: Schedule,
+        sunrise: Sunrise,
+        now: datetime,
+        *,
+        enabled: bool,
+        name: str | None = None,
     ) -> Self:
         wake = self.next_wake_at
         if not enabled:
@@ -60,10 +79,13 @@ class Alarm:
             wake = schedule.next_after(now)
             if wake is None:
                 raise InvalidSchedule
+        if name is None:
+            name = self.name
         return replace(
             self,
             schedule=schedule,
             sunrise=sunrise,
+            name=None if name == "" else name,
             next_wake_at=wake,
             revision=self.revision + 1,
         )

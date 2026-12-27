@@ -50,6 +50,7 @@ class SqlRuns:
             insert(RunRow).values(
                 id=run.id,
                 alarm_id=run.alarm_id,
+                alarm_name=run.alarm_name,
                 parent_id=run.parent_id,
                 scheduled_utc=seconds(run.scheduled_at),
                 wake_utc=seconds(run.wake_at),
@@ -133,6 +134,7 @@ def _to_run(row: RunRow) -> AlarmRun:
     return AlarmRun(
         id=row.id,
         alarm_id=row.alarm_id,
+        alarm_name=row.alarm_name,
         parent_id=row.parent_id,
         scheduled_at=datetime.fromtimestamp(row.scheduled_utc, UTC),
         wake_at=datetime.fromtimestamp(row.wake_utc, UTC),

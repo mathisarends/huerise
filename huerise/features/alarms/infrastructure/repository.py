@@ -75,6 +75,7 @@ def _to_alarm(row: AlarmRow) -> Alarm:
         raise RuntimeError(f"Invalid stored alarm {row.id}") from error
     return Alarm(
         id=row.id,
+        name=row.name,
         schedule=schedule,
         sunrise=sunrise,
         next_wake_at=start + timedelta(seconds=row.duration_seconds) if start else None,
@@ -85,6 +86,7 @@ def _to_alarm(row: AlarmRow) -> Alarm:
 
 
 class _AlarmFields(BaseModel):
+    name: str | None
     wake_time: time
     timezone: str
     on_date: date | None
@@ -100,6 +102,7 @@ class _AlarmFields(BaseModel):
 
 def _values(alarm: Alarm) -> _AlarmFields:
     return _AlarmFields(
+        name=alarm.name,
         wake_time=alarm.schedule.wake_time,
         timezone=alarm.schedule.timezone,
         on_date=alarm.schedule.on_date,

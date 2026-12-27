@@ -82,6 +82,25 @@ async def test_one_time_alarm_wire_contract(api) -> None:
     assert (await api.get(f"{ROOT}/alarms")).json() == []
 
 
+async def test_alarm_name_is_optional_editable_and_kept_in_history(api) -> None:
+    body = {"wakeTime": "07:30", "timezone": "UTC", "weekdays": ["mon"]}
+    created = await api.post(f"{ROOT}/alarms", json={**body, "name": "  Früh & spät  "})
+    alarm = created.json()
+    assert alarm["name"] == "Früh & spät"
+    url = f"{ROOT}/alarms/{alarm['id']}"
+    assert (await api.patch(url, json={"name": "x" * 65})).status_code == 422
+    skipped = (await api.post(f"{url}/skip-next")).json()
+    assert skipped["name"] == alarm["name"]
+    edited = (await api.patch(url, json={"name": "Kaffee"})).json()
+    assert edited["name"] == "Kaffee"
+    assert edited["nextWakeAt"] == skipped["nextWakeAt"]
+    assert (await api.patch(url, json={"enabled": False})).json()["name"] == "Kaffee"
+    assert (await api.patch(url, json={"name": "  "})).json()["name"] is None
+    await api.delete(url)
+    (run,) = (await api.get(f"{ROOT}/alarm-runs")).json()
+    assert run["alarmName"] == alarm["name"]
+
+
 async def test_scene_update_keeps_the_fade_until_a_profile_is_selected(api) -> None:
     created = await api.post(
         f"{ROOT}/alarms",

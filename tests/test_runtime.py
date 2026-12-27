@@ -36,6 +36,7 @@ async def test_real_job_claims_one_alarm_after_restart(
             "/api/v1/alarms",
             json={
                 "wakeTime": "07:30",
+                "name": "Arbeit",
                 "timezone": "Europe/Berlin",
                 "onDate": "2026-12-28",
             },
@@ -64,6 +65,7 @@ async def test_real_job_claims_one_alarm_after_restart(
                     break
                 await asyncio.sleep(0.05)
         assert not alarm["enabled"]
+        assert alarm["name"] == "Arbeit"
         assert bridge.dims == [bridge.target]
         assert bridge.fades == [1199]
         assert (await client.get("/ready")).status_code == 200

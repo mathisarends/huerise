@@ -54,6 +54,7 @@ async def create_alarm(
     schedule = Schedule(alarm.wake_time, alarm.timezone, alarm.on_date, alarm.weekdays)
     created = await service.create(
         schedule,
+        name=alarm.name,
         profile=alarm.profile,
         scene=alarm.scene,
         duration_seconds=alarm.duration_seconds,

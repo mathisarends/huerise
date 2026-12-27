@@ -13,6 +13,7 @@ class AlarmRow(Base):
     __tablename__ = "alarms"
 
     id: Mapped[UUID] = mapped_column(primary_key=True)
+    name: Mapped[str | None]
     wake_time: Mapped[time]
     timezone: Mapped[str]
     on_date: Mapped[date | None]
@@ -31,6 +32,7 @@ class RunRow(Base):
 
     id: Mapped[UUID] = mapped_column(primary_key=True)
     alarm_id: Mapped[UUID | None] = mapped_column(index=True)
+    alarm_name: Mapped[str | None]
     parent_id: Mapped[UUID | None]
     scheduled_utc: Mapped[int] = mapped_column(index=True)
     wake_utc: Mapped[int]

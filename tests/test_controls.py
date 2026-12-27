@@ -6,7 +6,12 @@ import pytest
 ROOT = "/api/v1/alarm-runs"
 ALARMS = "/api/v1/alarms"
 START = datetime(2026, 12, 28, 6, tzinfo=UTC)
-ALARM = {"wakeTime": "07:30", "weekdays": ["mon", "tue"], "timezone": "Europe/Berlin"}
+ALARM = {
+    "name": "Arbeit",
+    "wakeTime": "07:30",
+    "weekdays": ["mon", "tue"],
+    "timezone": "Europe/Berlin",
+}
 
 
 @pytest.fixture
@@ -69,6 +74,7 @@ async def test_snooze_survives_deleted_alarm_and_runs_once(
     child = await api.post(url, json={"minutes": 5})
     assert child.status_code == 201, child.text
     assert child.json()["parentId"] == str(active_id)
+    assert child.json()["alarmName"] == "Arbeit"
     assert child.json()["durationSeconds"] == 30
     assert (await api.post(url, json={"minutes": 5})).status_code == 409
     assert bridge.stops == ["off"]

@@ -2,15 +2,18 @@ from datetime import date, datetime, time
 from typing import Annotated
 from uuid import UUID
 
-from pydantic import Field, StrictBool
+from pydantic import Field, StrictBool, StringConstraints
 
 from huerise.features.alarms.domain import Failure, Outcome, RunStatus, Weekday
 from huerise.features.sunrise.domain import StopMode
 from huerise.features.sunrise.presentation import SunriseRequest
 from huerise.presentation import Schema
 
+type AlarmName = Annotated[str, StringConstraints(strip_whitespace=True, max_length=64)]
+
 
 class CreateAlarm(SunriseRequest):
+    name: AlarmName | None = None
     wake_time: time = Field(
         description="Local time when full brightness should be reached, e.g. 07:30."
     )
@@ -25,6 +28,9 @@ class CreateAlarm(SunriseRequest):
 
 
 class UpdateAlarm(SunriseRequest):
+    name: AlarmName | None = Field(
+        default=None, description="Send an empty string to remove the name."
+    )
     wake_time: time | None = None
     timezone: str | None = None
     on_date: date | None = None
@@ -34,6 +40,7 @@ class UpdateAlarm(SunriseRequest):
 
 class AlarmResponse(Schema):
     id: UUID
+    name: str | None
     wake_time: time
     timezone: str
     on_date: date | None
@@ -59,6 +66,7 @@ class Snooze(Schema):
 class RunResponse(Schema):
     id: UUID
     alarm_id: UUID | None
+    alarm_name: str | None
     parent_id: UUID | None
     status: RunStatus
     scene: str

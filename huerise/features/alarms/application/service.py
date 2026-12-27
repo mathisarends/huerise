@@ -20,6 +20,7 @@ from huerise.features.sunrise.application import ResolveSunrise
 
 @dataclass(frozen=True, slots=True)
 class Changes:
+    name: str | None = None
     wake_time: time | None = None
     timezone: str | None = None
     on_date: date | None = None
@@ -72,7 +73,9 @@ class AlarmService:
             sunrise = replace(sunrise, duration_seconds=changes.duration_seconds)
         enabled = alarm.enabled if changes.enabled is None else changes.enabled
         return await self._save(
-            alarm.update(schedule, sunrise, self.clock(), enabled=enabled)
+            alarm.update(
+                schedule, sunrise, self.clock(), enabled=enabled, name=changes.name
+            )
         )
 
     async def skip_next(self, alarm_id: UUID) -> Alarm:
@@ -93,6 +96,7 @@ class AlarmService:
         self,
         schedule: Schedule,
         *,
+        name: str | None = None,
         profile: str | None = None,
         scene: str | None = None,
         duration_seconds: int | None = None,
@@ -101,7 +105,9 @@ class AlarmService:
         sunrise = await self.plans(
             profile=profile, scene=scene, duration_seconds=duration_seconds
         )
-        alarm = Alarm.create(schedule, sunrise, self.clock(), enabled=enabled)
+        alarm = Alarm.create(
+            schedule, sunrise, self.clock(), enabled=enabled, name=name
+        )
         await self.alarms.add(alarm)
         return alarm
 
