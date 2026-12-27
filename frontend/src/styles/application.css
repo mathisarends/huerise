@@ -1,0 +1,147 @@
+.sr-only {
+  position: absolute;
+  height: 1px;
+  width: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.brand { display: inline-flex; align-items: center }
+.welcome { display: flex; flex-direction: column; min-height: 100dvh }
+.welcome main { display: grid; flex: 1; align-items: center; justify-items: center; padding-bottom: 6vh }
+.login {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+  border-radius: 28px;
+  overflow: hidden;
+  width: min(460px, 100%);
+}
+.welcome-art {
+  position: relative;
+  isolation: isolate;
+  color: #fff;
+  display: flex;
+  align-items: flex-end;
+  padding: 28px;
+  height: clamp(150px, 24vh, 214px);
+  background: #222135;
+}
+.welcome-art::after, .scene-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg,#10102c99,transparent 55%);
+  z-index: -1;
+}
+.welcome-art img { object-position: 63% 50% }
+.welcome-art h1 { font-size: 30px }
+.login form { padding: 28px }
+.login .primary { margin-top: 20px; width: 100%; min-height: 48px }
+.login .note { margin-top: 12px; font-size: 13px }
+.login code { color: var(--ink); font-size: 12px }
+.secret-field, .scene-search, input.manual-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface);
+  min-height: 48px;
+  border-radius: 14px;
+  padding: 4px 12px;
+  margin-top: 9px;
+  font-size: 16px;
+  font-weight: 470;
+}
+input.manual-field { padding-inline: 14px }
+.secret-field { padding-right: 4px }
+.secret-field input, .scene-search input { margin: 0; height: 40px; outline: none }
+.secret-field input:focus-visible, .scene-search input:focus-visible { outline: none }
+.secret-field:focus-within, .scene-search:focus-within { outline: 2px solid var(--accent) }
+.remember { margin-top: 18px; display: flex; align-items: center; gap: 9px; font-size: 14px; cursor: pointer; font-weight: 500 }
+.remember input[type="checkbox"] { margin: 0; width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer }
+.feedback, .banner { display: flex; align-items: center; gap: 10px }
+.feedback { color: var(--danger); font-size: 14px; line-height: 1.4; margin: 16px 0 }
+.banner {
+  margin-bottom: 18px;
+  padding: 5px 8px 5px 17px;
+  background: color-mix(in srgb,var(--accent) 8%,var(--panel));
+  border-radius: 15px;
+  justify-content: space-between;
+}
+.banner .feedback { margin: 6px 0; color: var(--ink) }
+.banner svg { color: var(--accent) }
+.checks, .checks small { display: flex; gap: 6px; align-items: center }
+.checks { gap: 9px 16px; flex-wrap: wrap }
+.checks svg { width: 16px; height: 16px; color: var(--accent) }
+.disconnect, .manual { width: 100%; margin-top: 20px }
+.live-dot { width: 6px; height: 6px; border-radius: 10px; background: var(--button); position: absolute; top: 8px; right: 0 }
+.hero + .hero { margin-top: 20px }
+.live .hero-actions { flex-wrap: wrap; gap: 10px }
+.live .icon { width: 44px; height: 44px; padding: 0 }
+.live p { max-width: 90%; overflow-wrap: anywhere }
+.live .run-error { font-size: 14px; margin-top: 8px }
+.live-progress { position: absolute; bottom: 0; left: 0; width: 100%; height: 4px; background: #fff2 }
+.live-progress div { height: 100%; background: var(--button); transition: width 1s linear }
+.event .danger { white-space: normal }
+.load-more { display: flex; margin: 22px auto }
+.scene-card h2, .scene-card p, #playerInfo, .scene-summary { overflow-wrap: anywhere }
+.scene-card h2 { font-size: 21px }
+.scene-card::before { background: linear-gradient(90deg, #12132599, #13132844 55%, transparent 85%) }
+.scene-card .scene-actions { gap: 10px }
+.scene-summary { display: flex; gap: 14px; align-items: center }
+.empty-list .secondary { margin-top: 18px }
+.scene-search { margin: 0 0 22px; color: var(--dim) }
+.scene-search input { color: var(--ink); font-weight: 450 }
+.scene-search svg { width: 19px }
+.picker-list { max-height: 48dvh; overflow-y: auto; overscroll-behavior: contain }
+.picker-list button { width: 100%; padding: 10px; text-align: left; gap: 13px; border-radius: 14px; justify-content: flex-start }
+.picker-list button:focus-visible { outline-offset: -2px }
+.picker-list button:hover { background: var(--surface) }
+.picker-list .details { font-size: 15px }
+.picker-list button svg { margin-left: auto; color: var(--accent) }
+.picker-list .swatch { width: 40px; height: 40px }
+#library .confirm-actions, #start .duration { margin-top: 16px }
+#library .scene-search { margin-bottom: 10px }
+#library[open], #start[open] { padding-top: 26px }
+
+#alarmForm > .feedback { margin: 12px var(--inset) }
+#alarmForm .paused { font-size: 13px; color: var(--dim); margin: 6px 0 16px }
+.edit-body summary span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.scene-room { margin: 0 auto 10px; font-size: 13px; color: var(--dim); overflow-wrap: anywhere }
+.choices label { min-width: 0; padding: 3px; border-radius: 12px }
+.choices label span, .choices label small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.choices label small { font-size: 11px; margin-top: 2px }
+.choices label:has(:disabled) { opacity: .46; cursor: default }
+.all-scenes { width: 100%; color: var(--dim); background: var(--surface); margin-top: 13px; padding: 11px; font-size: 14px; border-radius: 14px }
+.all-scenes svg, .duration-value svg { width: 17px; height: 17px }
+.duration-value { min-height: 34px; padding: 0 6px; border-radius: 9px }
+.duration-value:hover { background: var(--surface) }
+.exact-duration { display: flex; gap: 12px; margin: 8px 0 }
+.exact-duration label { flex: 1; background: var(--surface); display: flex; align-items: center; padding: 3px 14px; gap: 8px; border-radius: 12px; color: var(--dim) }
+.exact-duration input[type="number"] { margin: 0; height: 38px; color: var(--ink); font-size: 17px }
+.scene-control, .alarm-info > button { overflow: hidden }
+.alarm-info > .scene-control { overflow: visible }
+.alarm-info > .details small { max-width: 100% }
+@media (max-width:760px) {
+  .live-dot { top: 4px; right: calc(50% - 18px) }
+  .welcome { padding-bottom: max(20px,env(safe-area-inset-bottom)) }
+  .welcome main { padding-bottom: 24px }
+  .login form, .welcome-art { padding: 22px }
+  .welcome-art h1 { font-size: 27px }
+  .hero.live .hero-actions { gap: 7px; margin-top: 23px }
+  .live .primary { padding: 0 14px; font-size: 14px }
+  .hero.live .icon { padding: 0; width: 42px; height: 42px }
+  #toast { display: flex; align-items: center; justify-content: space-between }
+}
+@media (max-width:374px) {
+  .live .primary { padding: 0 10px; font-size: 13px }
+  .hero.live .glass:not(.icon) { padding-inline: 10px }
+  .hero.live .glass:not(.icon) svg { display: none }
+  .live .hero-actions { width: 100%; justify-content: flex-start }
+  .welcome-art, .login form { padding: 18px }
+  .login { border-radius: 22px }
+  .scene-actions .glass:not(.icon) { padding: 0 14px }
+}
+@media (prefers-reduced-motion: reduce) {
+  *::after { transition: none !important }
+}
