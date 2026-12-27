@@ -40,6 +40,37 @@ jobs:
       - run: uv run --locked fastapi-canon db check
       - run: uv build --no-sources
 
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.6"
+          python-version: "3.14"
+          enable-cache: true
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: uv run --locked fastapi-canon generate --check
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run lint
+        working-directory: frontend
+      - run: npm test
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium --only-shell
+        working-directory: frontend
+      - run: npm run test:e2e
+        working-directory: frontend
+
   container:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -48,14 +79,17 @@ jobs:
         with:
           persist-credentials: false
       - run: docker compose --env-file .env.example config --quiet
-      - run: docker build -t huerise:ci .
-      - name: Check startup, readiness without Hue and authenticated alarm access
+      - name: Check API readiness, web assets and authenticated access through the proxy
         run: |
-          docker run --detach --name huerise --env HUERISE_API_KEY --publish 127.0.0.1:8000:8000 huerise:ci
-          trap 'docker logs huerise && docker rm --force huerise' EXIT
+          export COMPOSE_ENV_FILES=.env.example
+          trap 'docker compose logs; docker compose down --volumes' EXIT
+          docker compose up --build --detach --wait --wait-timeout 120
           curl --retry 10 --retry-delay 1 --retry-all-errors -fsS http://127.0.0.1:8000/health
           test "$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/ready)" = 503
           test "$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:8000/api/v1/status)" = 401
           curl -fsS http://127.0.0.1:8000/openapi.json > /dev/null
           curl -fsS -H "Authorization: Bearer $HUERISE_API_KEY" http://127.0.0.1:8000/api/v1/alarms | grep -Fx '[]'
           curl -fsS -H "Authorization: Bearer $HUERISE_API_KEY" http://127.0.0.1:8000/api/v1/alarm-runs/active | grep -Fx '[]'
+          curl --retry 5 --retry-delay 1 --retry-all-errors -fsS http://127.0.0.1:8080/ | grep -F 'id="root"'
+          test "$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/v1/status)" = 401
+          curl -fsS -H "Authorization: Bearer $HUERISE_API_KEY" http://127.0.0.1:8080/api/v1/alarms | grep -Fx '[]'
