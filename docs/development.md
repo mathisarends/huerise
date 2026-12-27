@@ -39,7 +39,8 @@ three fresh application instances.
   layer maps domain exceptions to Canon errors. HTTP handlers double as MCP
   tools and share the same authentication gate. MCP also verifies the token
   at the transport boundary.
-- Each router binds `mcp = router.mcp` and registers tools with `@mcp.tool`.
+- Use `@router.mcp.tool` for a single tool. Routers with several tools bind
+  `mcp = router.mcp` once and use `@mcp.tool`.
   The running server exposes its HTTP contract at `/openapi.json`.
 - Import domain and application types from the package outside that package.
   Keep the exports in `__init__.py` and `__all__` together. [Smelt](../smelt.yml)

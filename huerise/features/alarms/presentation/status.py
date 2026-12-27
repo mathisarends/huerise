@@ -6,11 +6,10 @@ from huerise.presentation import bearer, signed_in
 from .schema import StatusResponse
 
 router = Router(namespace="huerise", tags=["system"], requires=signed_in)
-mcp = router.mcp
 
 
 @router.get("/status", dependencies=[bearer])
-@mcp.tool(
+@router.mcp.tool(
     annotations={"readOnlyHint": True, "openWorldHint": False},
     description="Check the scheduler, SQLite and Hue Bridge without changing lights.",
 )

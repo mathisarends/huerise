@@ -11,11 +11,10 @@ from huerise.presentation import bearer, signed_in
 from .errors import START_RUN_ERRORS
 
 router = Router(namespace="huerise", tags=["sunrise"], requires=signed_in)
-mcp = router.mcp
 
 
 @router.post("/sunrises", raises=START_RUN_ERRORS, dependencies=[bearer])
-@mcp.tool(
+@router.mcp.tool(
     raises=START_RUN_ERRORS,
     annotations={
         "readOnlyHint": False,
