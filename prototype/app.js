@@ -347,6 +347,7 @@ const dialSize = 320;
 const center = dialSize / 2;
 const innerRadius = 78;
 const outerRadius = 125;
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 function point(step, radius) {
   const angle = step * Math.PI / 30;
@@ -357,24 +358,56 @@ $("ticks").innerHTML = Array.from({ length: 60 }, (_, i) =>
   `<path transform="rotate(${6 * i} 160 160)" d="M160 6v${i % 5 ? 3 : 7}" class="${i % 5 ? "" : "major"}"/>`
 ).join("");
 
-function positionHand() {
-  const hours = clock.unit === "hour";
-  const value = clock[clock.unit];
-  const inner = hours && (value === 0 || value > 12);
-  const step = hours ? (value % 12) * 5 : value;
-  const [x, y] = point(step, inner ? innerRadius : outerRadius);
+function paintHand(step, radius) {
+  clock.hand = { step, radius };
+  const [x, y] = point(step, radius);
   $("hand").setAttribute("x2", x);
   $("hand").setAttribute("y2", y);
   $("tip").setAttribute("cx", x);
   $("tip").setAttribute("cy", y);
   $("picked").setAttribute("x", x);
   $("picked").setAttribute("y", y);
+}
+
+function glideTo(step, radius, switching) {
+  cancelAnimationFrame(clock.frame);
+  clock.frame = null;
+  const from = clock.hand;
+  if (!from || reducedMotion.matches) return paintHand(step, radius);
+
+  // One revolution is 60 steps. Cross midnight along the shorter arc.
+  const turn = ((step - from.step) % 60 + 90) % 60 - 30;
+  const reach = radius - from.radius;
+  if (Math.abs(turn) < .12 && Math.abs(reach) < 1) return paintHand(step, radius);
+  const start = performance.now();
+  const duration = switching ? 340 : 130 + Math.abs(turn) * 2;
+  function frame(now) {
+    const t = Math.max(0, Math.min(1, (now - start) / duration));
+    const ease = switching ? t * t * (3 - 2 * t) : 1 - (1 - t) ** 3;
+    paintHand(from.step + turn * ease, from.radius + reach * ease);
+    if (t < 1) {
+      clock.frame = requestAnimationFrame(frame);
+    } else {
+      clock.frame = null;
+      paintHand(step, radius);
+      if (clock.advance) pickUnit("minute");
+    }
+  }
+  clock.frame = requestAnimationFrame(frame);
+}
+
+function positionHand(switching = false) {
+  const hours = clock.unit === "hour";
+  const value = clock[clock.unit];
+  const inner = hours && (value === 0 || value > 12);
+  const step = hours ? (value % 12) * 5 : value;
   $("picked").textContent = hours && value ? value : pad(value);
   for (const label of $("numbers").children) {
     const distance = Math.abs(step - Number(label.dataset.step));
-    const covered = inner === label.classList.contains("inner") && Math.min(distance, 60 - distance) < 3;
+    const covered = !hours && step % 5 && Math.min(distance, 60 - distance) < 3;
     label.style.visibility = covered ? "hidden" : "";
   }
+  glideTo(step, inner ? innerRadius : outerRadius, switching);
   $("hour").textContent = pad(clock.hour);
   $("minute").textContent = pad(clock.minute);
   dial.setAttribute("aria-valuenow", value);
@@ -382,6 +415,8 @@ function positionHand() {
 }
 
 function pickUnit(unit) {
+  const switching = clock.unit && clock.unit !== unit;
+  clock.advance = false;
   clock.unit = unit;
   const hours = unit === "hour";
   const name = hours ? "Stunde" : "Minute";
@@ -400,10 +435,25 @@ function pickUnit(unit) {
     const label = hours ? (i === 12 ? "00" : i || 12) : pad(step);
     return `<text x="${x}" y="${y}" class="${inner ? "inner" : ""}" data-step="${step}">${label}</text>`;
   }).join("");
-  positionHand();
+  if (switching && !reducedMotion.matches) {
+    const echo = $("tip").cloneNode();
+    echo.removeAttribute("id");
+    $("tip").before(echo);
+    echo.animate([
+      { opacity: .48, transform: "scale(1)" },
+      { opacity: 0, transform: "scale(1.55)" },
+    ], { duration: 300, easing: "ease-out" }).onfinish = () => echo.remove();
+    $("numbers").animate([
+      { opacity: 0, transform: hours ? "scale(1.09)" : "scale(.91)" },
+      { opacity: 1, transform: "scale(1)" },
+    ], { duration: 280, easing: "cubic-bezier(.2,.8,.25,1)" });
+    $("picked").animate([{ opacity: 0 }, { opacity: 1 }], 240);
+  }
+  positionHand(switching);
 }
 
 function showPicker(open) {
+  cancelAnimationFrame(clock?.frame);
   $("alarmDetails").hidden = $("alarmActions").hidden = $("openTime").hidden = open;
   $("timePicker").hidden = $("timeParts").hidden = $("timeActions").hidden = !open;
   $("editorScroll").scrollTop = 0;
@@ -442,6 +492,7 @@ function cancelTime() {
 }
 
 function shiftTime(delta) {
+  if (clock.advance) pickUnit("minute");
   const limit = clock.unit === "hour" ? 24 : 60;
   clock[clock.unit] = (clock[clock.unit] + delta + limit) % limit;
   positionHand();
@@ -466,11 +517,18 @@ function moveHand(event) {
     clock.minute = ((onLabel ? nearest : Math.round(step)) + 60) % 60;
   }
   if (clock[clock.unit] !== previous) positionHand();
+  if (clock.dragged) {
+    cancelAnimationFrame(clock.frame);
+    clock.frame = null;
+    const reach = clock.unit === "hour" ? Math.max(innerRadius, Math.min(outerRadius, radius)) : outerRadius;
+    paintHand((step + 60) % 60, reach);
+  }
   return true;
 }
 
 dial.onpointerdown = event => {
   if (!event.isPrimary || event.button !== 0 || clock.pointer !== undefined) return;
+  if (clock.advance) pickUnit("minute");
   clock.dragged = false;
   clock.origin = [event.clientX, event.clientY];
   clock.before = clock[clock.unit];
@@ -489,7 +547,11 @@ dial.onpointerup = event => {
   moveHand(event);
   delete clock.pointer;
   dial.releasePointerCapture(event.pointerId);
-  if (clock.unit === "hour") pickUnit("minute");
+  if (clock.dragged) positionHand();
+  if (clock.unit === "hour") {
+    if (clock.frame) clock.advance = true;
+    else pickUnit("minute");
+  }
 };
 dial.onlostpointercapture = event => {
   if (clock.pointer !== event.pointerId) return;
@@ -498,6 +560,7 @@ dial.onlostpointercapture = event => {
   positionHand();
 };
 dial.onkeydown = event => {
+  if (clock.advance) pickUnit("minute");
   const limit = clock.unit === "hour" ? 23 : 59;
   const delta = {
     ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1,
@@ -515,6 +578,7 @@ $("minute").onclick = () => pickUnit("minute");
 $("openTime").onclick = () => chooseTime(false);
 $("acceptTime").onclick = acceptTime;
 $("cancelTime").onclick = cancelTime;
+$("editor").onclose = () => cancelAnimationFrame(clock?.frame);
 
 function dateLabel(value) {
   if (!value) return "Datum auswählen";

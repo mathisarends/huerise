@@ -566,7 +566,8 @@ select { padding-right: 7px }
 #ticks { stroke: var(--dim); stroke-width: 1; opacity: .48 }
 #ticks .major { stroke-width: 2 }
 #hand { stroke: var(--button); stroke-width: 2.5 }
-#dial .hub { fill: var(--button) }
+#dial .hub { fill: var(--button); transform-box: fill-box; transform-origin: center }
+#numbers { transform-origin: center }
 #dial text {
   font-size: 19px;
   font-weight: 550;
