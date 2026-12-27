@@ -7,10 +7,10 @@ from tempfile import TemporaryDirectory
 from time import monotonic
 from uuid import UUID
 
-import uvicorn
 from dishka import Provider, Scope, provide
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
+from fastapi_canon.cli import main as canon
 from fastapi_canon.integrations.database import installed_database
 from pydantic import SecretStr
 from sqlalchemy.ext.asyncio import async_sessionmaker
@@ -140,7 +140,7 @@ async def prepare(app: FastAPI, *, seed: bool) -> None:
                 )
 
 
-def main() -> None:
+if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=8417)
     parser.add_argument("--seed", action="store_true")
@@ -159,7 +159,5 @@ def main() -> None:
         asyncio.run(prepare(app, seed=args.seed))
         if args.ui:
             app.mount("/", StaticFiles(directory=args.ui, html=True))
-        uvicorn.run(app, host="127.0.0.1", port=args.port, access_log=False)
-
-
-main()
+        address = ["--host", "127.0.0.1", "--port", str(args.port)]
+        raise SystemExit(canon(["serve", "--app", "__main__:app", *address]))
