@@ -6,7 +6,10 @@ Point `HUERISE_DATABASE` at a scratch database in an existing directory.
 
 ```sh
 uv sync --locked
-uv run --locked smelt verify
+uv run --locked smelt policy check --active
+uv run --locked ruff check --no-fix --no-fix-only
+uv run --locked ruff format --check
+uv run --locked smelt check
 uv run --locked ty check
 uv run --locked pytest --cov=huerise --cov-report=term-missing:skip-covered
 uv run --locked fastapi-canon check composition
@@ -83,9 +86,9 @@ WebKit too and run `npm run test:e2e -- --browser=all`.
   The running server exposes its HTTP contract at `/openapi.json`.
 - Import domain and application types from the package outside that package.
   Keep the exports in `__init__.py` and `__all__` together. [Smelt](../smelt.yml)
-  checks package exports and layer boundaries. The shared House Policy
-  lives in `.smelt/`. Use `uv run smelt policy sync` after updating the
-  pinned CLI. `smelt verify` checks both copies, Ruff, formatting and Smelt.
+  checks package exports and layer boundaries. The shared
+  Smelt Policy lives in `.smelt/base.yml`. Use `uv run smelt policy sync`
+  after updating the pinned CLI. Edit Ruff settings in `.smelt/ruff.toml`.
 
 For a schema change, upgrade a scratch database first, edit the model, then run
 `uv run fastapi-canon db revision --autogenerate -m "describe the change"`.

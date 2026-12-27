@@ -38,7 +38,7 @@ dev = [
     "pytest-cov>=7.1,<8",
     "ruff>=0.16",
     "ty>=1",
-    "smelt-cli==0.37.0",
+    "smelt-cli==0.38.0",
 ]
 
 [tool.pytest.ini_options]
