@@ -5,8 +5,20 @@ server and SQLite database. Only the server talks to the Hue Bridge.
 
 ## MCP
 
-Connect via Streamable HTTP at `http://127.0.0.1:8000/api/v1/mcp/`. Authenticate
-every request with the Huerise bearer token. Discovery is protected as well.
+Connect via Streamable HTTP at `http://127.0.0.1:8000/api/v1/mcp/`, including
+the trailing slash. Send `Authorization: Bearer <HUERISE_API_KEY>` on every
+request, including discovery. For clients that support this TOML format,
+set `HUERISE_API_KEY` in the client's environment.
+
+```toml
+[mcp_servers.huerise]
+url = "http://127.0.0.1:8000/api/v1/mcp/"
+bearer_token_env_var = "HUERISE_API_KEY"
+```
+
+Once you’ve saved a weekday alarm, try this request.
+
+> Skip my next weekday sunrise and tell me when the lights will come on again.
 
 | Tool | HTTP operation under `/api/v1` | MCP arguments |
 | --- | --- | --- |
@@ -113,15 +125,38 @@ asyncio.run(main())
 
 [Interactive API](http://127.0.0.1:8000/docs) · [OpenAPI document](http://127.0.0.1:8000/openapi.json)
 
+In the interactive API, choose **Authorize** and enter `HUERISE_API_KEY`.
+With a bridge connected, use `GET /api/v1/scenes` to find your `Room/Scene`
+name. For the curl examples, export `HUERISE_API_KEY` in your shell.
+
 Send the inner `alarm`, `changes`, `options` or `sunrise` object as the JSON body.
-HTTP clients get the alarm ID from the 201 response. Use that ID in the path.
+
+### Schedule a weekday alarm
+
+Replace `Bedroom/Energize` and `Europe/Berlin` with your scene and time zone.
+This schedules a 30-minute fade ending at 07:30 each weekday. The 201
+response includes the alarm ID to use in the path for later edits.
 
 ```sh
 curl -fsS http://127.0.0.1:8000/api/v1/alarms \
   -H "Authorization: Bearer $HUERISE_API_KEY" \
   -H "Content-Type: application/json" \
-  -d '{"scene":"Bedroom/Energize","durationSeconds":1800,"wakeTime":"07:30","timezone":"Europe/Berlin","weekdays":["mon","tue","wed","thu","fri"]}'
+  -d '{"scene":"Bedroom/Energize","name":"Weekdays","durationSeconds":1800,"wakeTime":"07:30","timezone":"Europe/Berlin","weekdays":["mon","tue","wed","thu","fri"]}'
 ```
+
+`wakeTime` is local to `timezone`. The response shows `nextStartAt` and
+`nextWakeAt` in UTC. In winter, that’s 06:00 and 06:30 UTC for Berlin.
+Alarm responses also include `lastWakeAt` and `lastResult`.
+
+### Test a scene for one minute
+
+Saving an alarm does not check the scene. To test it, choose **Try it out**
+on `POST /api/v1/sunrises` in the interactive API. Set `scene` to your
+`Room/Scene` name and `durationSeconds` to `60`. **Execute turns on the lights
+immediately.** Use the returned `runId` to [stop or snooze the fade](#control-one-sunrise).
+Your schedule stays intact.
+
+### Stop a sunrise
 
 To stop the current sunrise, set `RUN_ID` to its `id` from the active list.
 The second request turns off the target lights if the run has started.
@@ -135,8 +170,6 @@ curl -fsS "http://127.0.0.1:8000/api/v1/alarm-runs/$RUN_ID/cancel" \
   -H "Content-Type: application/json" -d '{"mode":"off"}'
 ```
 
-`nextStartAt` and `nextWakeAt` are UTC instants. `wakeTime` is local to
-`timezone`. Alarm responses include `lastWakeAt` and `lastResult`.
 See [scheduling](configuration.md#scheduling-and-interruptions) for recovery
 and handoff behaviour. Errors use Problem Details with a stable `code`.
 A successful delete returns HTTP 204.
