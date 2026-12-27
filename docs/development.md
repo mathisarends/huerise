@@ -10,7 +10,7 @@ uv run --locked smelt verify
 uv run --locked ty check
 uv run --locked pytest --cov=huerise --cov-report=term-missing:skip-covered
 uv run --locked fastapi-canon check composition
-uv run --isolated --locked fastapi-canon check errors
+uv run --locked fastapi-canon check errors
 uv run --locked fastapi-canon generate --check
 uv run --locked fastapi-canon db upgrade head
 uv run --locked fastapi-canon db check
@@ -86,10 +86,6 @@ WebKit too and run `npm run test:e2e -- --browser=all`.
   checks package exports and layer boundaries. The shared House Policy
   lives in `.smelt/`. Use `uv run smelt policy sync` after updating the
   pinned CLI. `smelt verify` checks both copies, Ruff, formatting and Smelt.
-
-The package lives directly under `huerise/`. Run the Canon error check with
-`--isolated` so it recognises dependencies as external to the repository
-import root, even if your usual virtual environment is `.venv/`.
 
 For a schema change, upgrade a scratch database first, edit the model, then run
 `uv run fastapi-canon db revision --autogenerate -m "describe the change"`.

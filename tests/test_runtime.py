@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 import httpx2
 import pytest
 from fastapi import FastAPI
+from fastapi_canon import inspect_app
 from fastapi_canon.integrations import Database
 from fastapi_canon.integrations.database import installed_database
 from fastapi_canon.testing import running
@@ -121,6 +122,28 @@ async def test_real_listener_interrupts_a_run_when_its_lamp_is_switched_off(
         (run,) = (await client.get("/api/v1/alarm-runs")).json()
     assert run["status"] == "interrupted"
     assert run["lastError"] == "light_changed"
+
+
+def test_only_the_probes_work_without_the_key(tmp_path, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("HUERISE_API_KEY", "test-api-key")
+    description = inspect_app(create_app())
+    operations = [
+        operation
+        for feature in description.features
+        for operation in (*feature.operations, *feature.websocket_operations)
+    ]
+    tools = [
+        tool for feature in description.features for tool in feature.mcp_operations
+    ]
+    assert {item.operation_id for item in operations if not item.gates} == {
+        "system.health_check",
+        "system.ready",
+    }
+    assert tools and all(tool.gates for tool in tools)
+    assert [(item.path, item.authenticated) for item in description.mcp_endpoints] == [
+        ("/api/v1/mcp", True)
+    ]
 
 
 @pytest.mark.parametrize(
