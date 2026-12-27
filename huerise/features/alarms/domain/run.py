@@ -1,13 +1,15 @@
 from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from enum import StrEnum
-from typing import Self
+from typing import NewType, Self
 from uuid import UUID, uuid4
 
 from huerise.features.sunrise.domain import Sunrise, Target
 
-from .alarm import Alarm
+from .alarm import Alarm, AlarmId
 from .errors import NoNextOccurrence
+
+RunId = NewType("RunId", UUID)
 
 
 class RunStatus(StrEnum):
@@ -40,15 +42,15 @@ class Failure(StrEnum):
 
 @dataclass(frozen=True, slots=True, kw_only=True)
 class AlarmRun:
-    id: UUID
-    alarm_id: UUID | None
+    id: RunId
+    alarm_id: AlarmId | None
     scheduled_at: datetime
     wake_at: datetime
     sunrise: Sunrise
     status: RunStatus
     updated_at: datetime
     next_check_at: datetime | None
-    parent_id: UUID | None = None
+    parent_id: RunId | None = None
     alarm_name: str | None = None
     target: Target | None = None
     attempts: int = 0
@@ -64,7 +66,7 @@ class AlarmRun:
         if wake is None or start is None:
             raise NoNextOccurrence
         return cls(
-            id=uuid4(),
+            id=RunId(uuid4()),
             alarm_id=alarm.id,
             alarm_name=alarm.name,
             sunrise=alarm.sunrise,
@@ -92,7 +94,7 @@ class AlarmRun:
         duration = min(self.sunrise.duration_seconds, 30)
         start = wake - timedelta(seconds=duration)
         return type(self)(
-            id=uuid4(),
+            id=RunId(uuid4()),
             alarm_id=self.alarm_id,
             alarm_name=self.alarm_name,
             parent_id=self.id,

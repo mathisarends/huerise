@@ -1,10 +1,9 @@
-from uuid import UUID
-
 from huerise.clock import Clock
 from huerise.features.alarms.domain import (
     AlarmRepository,
     AlarmRun,
     Outcome,
+    RunId,
     RunRepository,
     RunStatus,
 )
@@ -18,7 +17,7 @@ class ClaimDue:
         self.runs = runs
         self.clock = clock
 
-    async def __call__(self) -> UUID | None:
+    async def __call__(self) -> RunId | None:
         now = self.clock()
         alarm = await self.alarms.due(now)
         if alarm and alarm.next_wake_at:

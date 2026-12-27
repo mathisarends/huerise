@@ -1,4 +1,4 @@
-from .alarm import Alarm, Outcome
+from .alarm import Alarm, AlarmId, Outcome
 from .errors import (
     AlarmChanged,
     AlarmNotFound,
@@ -11,13 +11,14 @@ from .errors import (
     StopUnconfirmed,
 )
 from .repository import AlarmRepository
-from .run import AlarmRun, Failure, RunStatus
+from .run import AlarmRun, Failure, RunId, RunStatus
 from .runs import RunRepository
 from .schedule import Schedule, Weekday
 
 __all__ = [
     "Alarm",
     "AlarmChanged",
+    "AlarmId",
     "AlarmNotFound",
     "AlarmRepository",
     "AlarmRun",
@@ -27,6 +28,7 @@ __all__ = [
     "NoSkippedOccurrence",
     "Outcome",
     "RunChanged",
+    "RunId",
     "RunInactive",
     "RunNotFound",
     "RunRepository",

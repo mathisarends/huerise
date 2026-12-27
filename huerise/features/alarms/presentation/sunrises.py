@@ -2,13 +2,11 @@ from fastapi_canon import Inject, Router
 
 from huerise.features.alarms.application import RunControl
 from huerise.features.sunrise.application import ResolveSunrise
-from huerise.features.sunrise.presentation import (
-    StartedResponse,
-    SunriseRequest,
-)
+from huerise.features.sunrise.presentation import SunriseRequest
 from huerise.presentation import bearer, signed_in
 
 from .errors import START_RUN_ERRORS
+from .schema import StartedResponse
 
 router = Router(namespace="huerise", tags=["sunrise"], requires=signed_in)
 

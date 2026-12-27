@@ -1,4 +1,3 @@
-from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
@@ -45,11 +44,3 @@ class SceneResponse(Schema):
     lights: tuple[SceneLightResponse, ...] = Field(
         description="Only lights this scene explicitly turns on."
     )
-
-
-class StartedResponse(Schema):
-    run_id: UUID
-    profile: str | None
-    scene: str
-    duration_seconds: int
-    ends_at: datetime

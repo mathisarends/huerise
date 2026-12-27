@@ -1,11 +1,10 @@
 from typing import Annotated
-from uuid import UUID
 
 from fastapi import Query
 from fastapi_canon import CanonResponse, Inject, Router
 
 from huerise.features.alarms.application import AlarmService
-from huerise.features.alarms.domain import AlarmRepository, Schedule
+from huerise.features.alarms.domain import AlarmId, AlarmRepository, Schedule
 from huerise.presentation import bearer, signed_in
 
 from .errors import (
@@ -84,7 +83,7 @@ async def create_alarm(
     description="Edit supplied fields. Use enabled to pause or resume a schedule.",
 )
 async def update_alarm(
-    alarm_id: UUID,
+    alarm_id: AlarmId,
     changes: UpdateAlarm,
     service: Inject[AlarmService],
     expected_revision: _Revision = None,
@@ -112,7 +111,7 @@ async def update_alarm(
     description="Delete a schedule and leave any running sunrise alone.",
 )
 async def delete_alarm(
-    alarm_id: UUID,
+    alarm_id: AlarmId,
     service: Inject[AlarmService],
     expected_revision: _Revision = None,
 ) -> None:
@@ -131,7 +130,7 @@ async def delete_alarm(
     description="Skip the next occurrence only. A one-time alarm becomes inactive.",
 )
 async def skip_next(
-    alarm_id: UUID,
+    alarm_id: AlarmId,
     service: Inject[AlarmService],
     expected_revision: _Revision = None,
 ) -> AlarmResponse:
@@ -151,7 +150,7 @@ async def skip_next(
     description="Restore the last skipped wake time if it is still in the future.",
 )
 async def undo_skip(
-    alarm_id: UUID,
+    alarm_id: AlarmId,
     service: Inject[AlarmService],
     expected_revision: _Revision = None,
 ) -> AlarmResponse:

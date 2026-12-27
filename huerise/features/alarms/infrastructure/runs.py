@@ -1,16 +1,17 @@
 from dataclasses import replace
 from datetime import UTC, datetime
-from uuid import UUID
 
 from pydantic import BaseModel, TypeAdapter
 from sqlalchemy import insert, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from huerise.features.alarms.domain import (
+    AlarmId,
     AlarmRun,
     Failure,
     Outcome,
     RunChanged,
+    RunId,
     RunStatus,
 )
 from huerise.features.sunrise.domain import InvalidSunrise, Sunrise, Target
@@ -61,11 +62,11 @@ class SqlRuns:
             )
         )
 
-    async def get(self, run_id: UUID) -> AlarmRun | None:
+    async def get(self, run_id: RunId) -> AlarmRun | None:
         row = await self._session.get(RunRow, run_id)
         return _to_run(row) if row else None
 
-    async def due(self, now: datetime) -> UUID | None:
+    async def due(self, now: datetime) -> RunId | None:
         query = (
             select(RunRow.id)
             .where(RunRow.next_check_utc <= int(now.timestamp()))
@@ -83,7 +84,7 @@ class SqlRuns:
         return [_to_run(row) for row in await self._session.scalars(query)]
 
     async def restore_skip(
-        self, alarm_id: UUID, wake_at: datetime, now: datetime
+        self, alarm_id: AlarmId, wake_at: datetime, now: datetime
     ) -> None:
         await self._session.execute(
             update(RunRow)
@@ -100,7 +101,7 @@ class SqlRuns:
             )
         )
 
-    async def history(self, *, alarm_id: UUID | None, limit: int) -> list[AlarmRun]:
+    async def history(self, *, alarm_id: AlarmId | None, limit: int) -> list[AlarmRun]:
         query = select(RunRow).order_by(RunRow.scheduled_utc.desc(), RunRow.id)
         if alarm_id is not None:
             query = query.where(RunRow.alarm_id == alarm_id)

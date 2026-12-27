@@ -1,11 +1,10 @@
 from typing import Annotated
-from uuid import UUID
 
 from fastapi import Query
 from fastapi_canon import Inject, Router
 
 from huerise.features.alarms.application import RunControl
-from huerise.features.alarms.domain import RunRepository
+from huerise.features.alarms.domain import AlarmId, RunId, RunRepository
 from huerise.features.sunrise.domain import StopMode
 from huerise.presentation import bearer, signed_in
 
@@ -29,7 +28,7 @@ mcp = router.mcp
 )
 async def list_runs(
     runs: Inject[RunRepository],
-    alarm_id: Annotated[UUID | None, Query(alias="alarmId")] = None,
+    alarm_id: Annotated[AlarmId | None, Query(alias="alarmId")] = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
 ) -> list[RunResponse]:
     history = await runs.history(alarm_id=alarm_id, limit=limit)
@@ -57,7 +56,7 @@ async def list_active_runs(runs: Inject[RunRepository]) -> list[RunResponse]:
     description="Cancel this run only. Choose off (default), hold or finish.",
 )
 async def cancel_run(
-    run_id: UUID, control: Inject[RunControl], options: CancelRun | None = None
+    run_id: RunId, control: Inject[RunControl], options: CancelRun | None = None
 ) -> RunResponse:
     mode = options.mode if options else StopMode.OFF
     stopped = await control.cancel(run_id, mode)
@@ -78,7 +77,7 @@ async def cancel_run(
     description="Turn off this sunrise and schedule a short fade for later.",
 )
 async def snooze(
-    run_id: UUID, control: Inject[RunControl], options: Snooze
+    run_id: RunId, control: Inject[RunControl], options: Snooze
 ) -> RunResponse:
     child = await control.snooze(run_id, options.minutes)
     return run_response(child)
