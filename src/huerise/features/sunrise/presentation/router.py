@@ -20,10 +20,11 @@ from huerise.features.sunrise.presentation.schema import (
 from huerise.platform.auth import bearer, signed_in
 
 router = Router(namespace="huerise", tags=["sunrise"], requires=signed_in)
+mcp = router.mcp
 
 
 @router.get("/profiles", raises=[PROFILES_INVALID], dependencies=[bearer])
-@router.mcp.tool(
+@mcp.tool(
     raises=[PROFILES_INVALID],
     annotations={"readOnlyHint": True, "openWorldHint": False},
     description="List named sunrise profiles and the default profile.",
@@ -33,7 +34,7 @@ async def list_profiles(profiles: Inject[Profiles]) -> list[ProfileResponse]:
 
 
 @router.get("/scenes", raises=BRIDGE_ERRORS, dependencies=[bearer])
-@router.mcp.tool(
+@mcp.tool(
     raises=BRIDGE_ERRORS,
     annotations={"readOnlyHint": True, "openWorldHint": False},
     description="Find Hue scenes by room or zone and get their unique IDs.",
@@ -43,7 +44,7 @@ async def list_scenes(bridge: Inject[Bridge]) -> list[SceneResponse]:
 
 
 @router.post("/sunrises", raises=START_ERRORS, dependencies=[bearer])
-@router.mcp.tool(
+@mcp.tool(
     raises=START_ERRORS,
     annotations={
         "readOnlyHint": False,

@@ -24,10 +24,11 @@ router = Router(
     tags=["alarms"],
     requires=signed_in,
 )
+mcp = router.mcp
 
 
 @router.get("", dependencies=[bearer])
-@router.mcp.tool(
+@mcp.tool(
     annotations={"readOnlyHint": True, "openWorldHint": False},
     description="List alarms with their IDs, upcoming start and wake times, and last outcome.",
 )
@@ -36,7 +37,7 @@ async def list_alarms(alarms: Inject[AlarmRepository]) -> list[AlarmResponse]:
 
 
 @router.post("", status_code=201, raises=CREATE_ERRORS, dependencies=[bearer])
-@router.mcp.tool(
+@mcp.tool(
     raises=CREATE_ERRORS,
     annotations={
         "readOnlyHint": False,
@@ -61,7 +62,7 @@ async def create_alarm(
 
 
 @router.patch("/{alarm_id}", raises=UPDATE_ERRORS, dependencies=[bearer])
-@router.mcp.tool(
+@mcp.tool(
     raises=UPDATE_ERRORS,
     annotations={
         "readOnlyHint": False,
@@ -82,7 +83,7 @@ async def update_alarm(
     raises=[ALARM_MISSING],
     dependencies=[bearer],
 )
-@router.mcp.tool(
+@mcp.tool(
     raises=[ALARM_MISSING],
     annotations={
         "readOnlyHint": False,
@@ -97,7 +98,7 @@ async def delete_alarm(alarm_id: UUID, service: Inject[AlarmService]) -> None:
 
 
 @router.post("/{alarm_id}/skip-next", raises=SKIP_ERRORS, dependencies=[bearer])
-@router.mcp.tool(
+@mcp.tool(
     raises=SKIP_ERRORS,
     annotations={
         "readOnlyHint": False,
