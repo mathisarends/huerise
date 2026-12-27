@@ -56,17 +56,6 @@ class SqlAlarmRepository:
         )
         return await self._session.scalar(query) is not None
 
-    async def finish(self, alarm_id: UUID, wake_at: datetime, result: Outcome) -> None:
-        await self._session.execute(
-            update(AlarmRow)
-            .where(
-                AlarmRow.id == alarm_id,
-                AlarmRow.last_wake_utc == seconds(wake_at),
-                AlarmRow.last_result == Outcome.CLAIMED,
-            )
-            .values(last_result=result, revision=AlarmRow.revision + 1)
-        )
-
     async def delete(self, alarm_id: UUID) -> bool:
         query = delete(AlarmRow).where(AlarmRow.id == alarm_id).returning(AlarmRow.id)
         return await self._session.scalar(query) is not None

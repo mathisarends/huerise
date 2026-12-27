@@ -8,7 +8,6 @@ from fastapi_canon.integrations.database import installed_database
 from fastapi_canon.testing import running
 
 from huerise.app import create_app
-from huerise.features.sunrise.domain import Sunrise
 
 
 async def migrate(app: FastAPI) -> None:
@@ -54,13 +53,16 @@ async def test_real_job_claims_one_alarm_after_restart(
         ) as client,
     ):
         async with asyncio.timeout(10):
+            await bridge.dimmed.wait()
+            clock.instant += timedelta(seconds=1)
             while True:
                 (alarm,) = (await client.get("/api/v1/alarms")).json()
                 if alarm["lastResult"] == "started":
                     break
                 await asyncio.sleep(0.05)
         assert not alarm["enabled"]
-        assert bridge.starts == [Sunrise("morning", "Bedroom/Dawn", 1200)]
+        assert bridge.dims == [bridge.target]
+        assert bridge.fades == [1199]
 
     clock.instant += timedelta(minutes=1)
     third = composition.build(FastAPI())
@@ -74,7 +76,7 @@ async def test_real_job_claims_one_alarm_after_restart(
     ):
         (alarm,) = (await client.get("/api/v1/alarms")).json()
         assert alarm["lastResult"] == "started"
-    assert len(bridge.starts) == 1
+    assert len(bridge.dims) == len(bridge.fades) == 1
 
 
 @pytest.mark.parametrize(

@@ -1,6 +1,11 @@
 from dishka import Provider, Scope, provide
 
-from huerise.features.alarms.application import AlarmService, ClaimDue, Dispatch
+from huerise.features.alarms.application import (
+    AlarmService,
+    ClaimDue,
+    Dispatch,
+    RunAccess,
+)
 from huerise.features.alarms.domain import AlarmRepository, RunRepository
 
 from .repository import SqlAlarmRepository
@@ -13,4 +18,5 @@ class AlarmProvider(Provider):
     runs = provide(SqlRuns, provides=RunRepository)
     service = provide(AlarmService)
     claim = provide(ClaimDue)
-    dispatch = provide(Dispatch)
+    access = provide(RunAccess, scope=Scope.APP)
+    dispatch = provide(Dispatch, scope=Scope.APP)

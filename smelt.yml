@@ -29,7 +29,7 @@ architecture:
       feature_path: infrastructure
       modules: [huerise.platform.database]
       may_depend_on: [domain, application]
-      third_party: {allow: [dishka, fastapi_canon, hueify, pydantic, sqlalchemy, yaml]}
+      third_party: {allow: [dishka, fastapi_canon, httpx2, hueify, pydantic, sqlalchemy, yaml]}
     presentation:
       feature_path: presentation
       modules: [huerise.presentation]

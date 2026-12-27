@@ -1,72 +1,32 @@
-import logging
-from dataclasses import dataclass, replace
-from datetime import datetime
-from math import ceil
 from uuid import UUID
 
 from huerise.clock import Clock
-from huerise.features.alarms.domain import AlarmRepository, Outcome
-from huerise.features.sunrise.application import StartSunrise
-from huerise.features.sunrise.domain import (
-    AmbiguousScene,
-    BridgeNotConfigured,
-    BridgeUnavailable,
-    Sunrise,
-    UnknownScene,
+from huerise.features.alarms.domain import (
+    AlarmRepository,
+    AlarmRun,
+    Outcome,
+    RunRepository,
+    RunStatus,
 )
-
-logger = logging.getLogger(__name__)
-
-
-@dataclass(frozen=True, slots=True)
-class Occurrence:
-    alarm_id: UUID
-    wake_at: datetime
-    sunrise: Sunrise
 
 
 class ClaimDue:
-    def __init__(self, alarms: AlarmRepository, clock: Clock) -> None:
+    def __init__(
+        self, alarms: AlarmRepository, runs: RunRepository, clock: Clock
+    ) -> None:
         self.alarms = alarms
+        self.runs = runs
         self.clock = clock
 
-    async def __call__(self) -> Occurrence | None:
+    async def __call__(self) -> UUID | None:
         now = self.clock()
         alarm = await self.alarms.due(now)
-        if alarm is None or alarm.next_wake_at is None:
-            return None
-        if alarm.next_wake_at <= now:
-            await self.alarms.save(alarm.advance(now, Outcome.MISSED))
-            return None
-        if not await self.alarms.save(alarm.advance(now, Outcome.CLAIMED)):
-            return None
-        return Occurrence(alarm.id, alarm.next_wake_at, alarm.sunrise)
-
-
-class Dispatch:
-    def __init__(
-        self, start: StartSunrise, alarms: AlarmRepository, clock: Clock
-    ) -> None:
-        self.start = start
-        self.alarms = alarms
-        self.clock = clock
-
-    async def __call__(self, occurrence: Occurrence) -> None:
-        remaining = ceil((occurrence.wake_at - self.clock()).total_seconds())
-        result = Outcome.MISSED
-        if remaining > 0:
-            try:
-                duration = min(remaining, occurrence.sunrise.duration_seconds)
-                await self.start(replace(occurrence.sunrise, duration_seconds=duration))
-                result = Outcome.STARTED
-            except (
-                AmbiguousScene,
-                BridgeNotConfigured,
-                BridgeUnavailable,
-                UnknownScene,
-            ) as error:
-                logger.warning(
-                    "Alarm %s failed (%s)", occurrence.alarm_id, type(error).__name__
-                )
-                result = Outcome.FAILED
-        await self.alarms.finish(occurrence.alarm_id, occurrence.wake_at, result)
+        if alarm and alarm.next_wake_at:
+            run = AlarmRun.scheduled(alarm, now)
+            outcome = Outcome.CLAIMED
+            if run.wake_at <= now:
+                run = run.finish(RunStatus.MISSED, now)
+                outcome = Outcome.MISSED
+            if await self.alarms.save(alarm.advance(now, outcome)):
+                await self.runs.add(run)
+        return await self.runs.due(now)

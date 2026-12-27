@@ -29,7 +29,7 @@ class SunriseProvider(Provider):
     @provide
     async def hue(self) -> AsyncIterator[Hue | None]:
         try:
-            hue = Hue()
+            hue = Hue(timeout=3.0)
         except MissingCredentialsError, ValidationError:
             yield None
             return

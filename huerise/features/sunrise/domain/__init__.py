@@ -15,7 +15,7 @@ from .model import (
     Started,
     Sunrise,
 )
-from .target import Lamp, Reading, StopMode, Target
+from .target import Lamp, Observation, Reading, StopMode, Target
 
 __all__ = [
     "DEFAULT_SECONDS",
@@ -26,6 +26,7 @@ __all__ = [
     "InvalidProfiles",
     "InvalidSunrise",
     "Lamp",
+    "Observation",
     "Profile",
     "Reading",
     "Scene",

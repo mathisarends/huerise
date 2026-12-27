@@ -1,9 +1,10 @@
 from asyncio import Lock, sleep
-from collections.abc import Generator, Mapping
+from collections.abc import AsyncGenerator, Generator, Mapping
 from contextlib import contextmanager
 from time import monotonic
 from uuid import UUID
 
+import httpx2
 from hueify import (
     AmbiguousResourceError,
     AuthenticationError,
@@ -13,15 +14,21 @@ from hueify import (
     Scene as HueScene,
 )
 from hueify.clip import models
+from pydantic import ValidationError
 
 from huerise.features.sunrise.domain import (
     AmbiguousScene,
     BridgeNotConfigured,
     BridgeUnavailable,
+    Reading,
     Scene,
+    StopMode,
     Sunrise,
+    Target,
     UnknownScene,
 )
+
+from .lights import changes, readings, scene_target, stop_lamps
 
 _RECALL_INTERVAL_SECONDS = 1
 
@@ -32,8 +39,23 @@ def _translate_errors() -> Generator[None]:
         yield
     except AuthenticationError as error:
         raise BridgeNotConfigured from error
-    except HueifyError as error:
-        raise BridgeUnavailable from error
+    except (HueifyError, ValidationError) as error:
+        unsent = isinstance(
+            error.__cause__,
+            (httpx2.ConnectError, httpx2.ConnectTimeout, httpx2.PoolTimeout),
+        )
+        raise BridgeUnavailable(unsent=unsent) from error
+
+
+@contextmanager
+def _scene_errors() -> Generator[None]:
+    with _translate_errors():
+        try:
+            yield
+        except ResourceNotFoundError as error:
+            raise UnknownScene from error
+        except AmbiguousResourceError as error:
+            raise AmbiguousScene from error
 
 
 class HueBridge:
@@ -56,16 +78,52 @@ class HueBridge:
         return [_scene_info(item, groups) for item in scenes]
 
     async def start(self, sunrise: Sunrise) -> None:
+        with _scene_errors():
+            scene = await self._resolve(sunrise.scene)
+            async with self._recalls:
+                await self._recall(scene, brightness=1, fade=0)
+                await self._recall(scene, fade=sunrise.duration_seconds)
+
+    async def resolve(self, scene: str) -> Target:
+        with _scene_errors():
+            handle = await self._resolve(scene)
+            resource = await handle.read()
+            return scene_target(resource)
+
+    async def observe(self, target: Target) -> tuple[Reading, ...]:
         with _translate_errors():
-            try:
-                scene = await self._resolve(sunrise.scene)
-                async with self._recalls:
-                    await self._recall(scene, brightness=1, fade=0)
-                    await self._recall(scene, fade=sunrise.duration_seconds)
-            except ResourceNotFoundError as error:
-                raise UnknownScene from error
-            except AmbiguousResourceError as error:
-                raise AmbiguousScene from error
+            return await readings(self.hue, target)
+
+    async def dim(self, target: Target) -> None:
+        with _scene_errors():
+            scenes = self.hue.scenes
+            async with self._recalls:
+                await self._recall(scenes.by_id(target.scene_id), brightness=1, fade=0)
+
+    async def stop(self, target: Target, mode: StopMode) -> None:
+        if mode == StopMode.FINISH:
+            await self.fade(target, 0)
+            return
+        with _translate_errors():
+            async with self._recalls:
+                await stop_lamps(self.hue, target, mode)
+
+    async def fade(self, target: Target, duration_seconds: int) -> None:
+        with _scene_errors():
+            scenes = self.hue.scenes
+            async with self._recalls:
+                scene = scenes.by_id(target.scene_id)
+                current = await scene.read()
+                if scene_target(current) != target:
+                    raise UnknownScene
+                await self._recall(scene, fade=duration_seconds)
+
+    async def changes(self) -> AsyncGenerator[UUID]:
+        if self._hue is None:
+            return
+        with _translate_errors():
+            async for light_id in changes(self._hue):
+                yield light_id
 
     async def _resolve(self, target: str) -> HueScene:
         hue = self.hue

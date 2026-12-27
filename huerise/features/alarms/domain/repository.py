@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Protocol
 from uuid import UUID
 
-from .alarm import Alarm, Outcome
+from .alarm import Alarm
 
 
 class AlarmRepository(Protocol):
@@ -11,7 +11,4 @@ class AlarmRepository(Protocol):
     async def due(self, now: datetime) -> Alarm | None: ...
     async def add(self, alarm: Alarm) -> None: ...
     async def save(self, alarm: Alarm) -> bool: ...
-    async def finish(
-        self, alarm_id: UUID, wake_at: datetime, result: Outcome
-    ) -> None: ...
     async def delete(self, alarm_id: UUID) -> bool: ...

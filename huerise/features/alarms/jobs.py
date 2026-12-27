@@ -1,14 +1,27 @@
+from uuid import UUID
+
 from fastapi_canon import Background, Inject, Scoped
 
-from .application import ClaimDue, Dispatch, Occurrence
+from huerise.clock import Clock
+from huerise.features.sunrise.application import Bridge
+
+from .application import ClaimDue, Dispatch, RunAccess
 
 jobs = Background()
 
 
-async def _claim(due: Inject[Scoped[ClaimDue]]) -> Occurrence | None:
+async def _claim(due: Inject[Scoped[ClaimDue]]) -> UUID | None:
     return await due()
 
 
 @jobs.consume(_claim, poll_seconds=1)
-async def run_alarm(occurrence: Occurrence, dispatch: Inject[Dispatch]) -> None:
-    await dispatch(occurrence)
+async def run_alarm(run_id: UUID, dispatch: Inject[Dispatch]) -> None:
+    await dispatch(run_id)
+
+
+@jobs.task()
+async def watch_lights(
+    bridge: Inject[Bridge], access: Inject[RunAccess], clock: Inject[Clock]
+) -> None:
+    async for light_id in bridge.changes():
+        await access.recheck(light_id, clock())

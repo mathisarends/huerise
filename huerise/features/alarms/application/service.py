@@ -8,7 +8,10 @@ from huerise.features.alarms.domain import (
     AlarmChanged,
     AlarmNotFound,
     AlarmRepository,
+    AlarmRun,
     Outcome,
+    RunRepository,
+    RunStatus,
     Schedule,
     Weekday,
 )
@@ -40,9 +43,15 @@ class Changes:
 
 class AlarmService:
     def __init__(
-        self, alarms: AlarmRepository, plans: ResolveSunrise, clock: Clock
+        self,
+        alarms: AlarmRepository,
+        plans: ResolveSunrise,
+        clock: Clock,
+        *,
+        runs: RunRepository,
     ) -> None:
         self.alarms = alarms
+        self.runs = runs
         self.plans = plans
         self.clock = clock
 
@@ -68,7 +77,11 @@ class AlarmService:
 
     async def skip_next(self, alarm_id: UUID) -> Alarm:
         alarm = await self.get_alarm(alarm_id)
-        return await self._save(alarm.advance(self.clock(), Outcome.SKIPPED))
+        now = self.clock()
+        skipped = await self._save(alarm.advance(now, Outcome.SKIPPED))
+        run = AlarmRun.scheduled(alarm, now)
+        await self.runs.add(run.finish(RunStatus.SKIPPED, now))
+        return skipped
 
     async def get_alarm(self, alarm_id: UUID) -> Alarm:
         alarm = await self.alarms.get_by_id(alarm_id)

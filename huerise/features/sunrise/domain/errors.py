@@ -19,7 +19,9 @@ class AmbiguousScene(Exception):
 
 
 class BridgeUnavailable(Exception):
-    pass
+    def __init__(self, *, unsent: bool = False) -> None:
+        super().__init__()
+        self.unsent = unsent
 
 
 class BridgeNotConfigured(Exception):
