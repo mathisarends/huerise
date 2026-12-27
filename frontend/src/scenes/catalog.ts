@@ -93,3 +93,10 @@ export type Catalog = ReturnType<typeof catalog>;
 export function sceneLabel(choice: Choice) {
   return [choice.title, choice.subtitle].filter(Boolean).join(" · ");
 }
+
+export function compactSceneLabel(choice: Choice, library: Catalog) {
+  const ambiguous = library.choices.some(
+    (c) => c.title === choice.title && c.subtitle !== choice.subtitle,
+  );
+  return ambiguous ? sceneLabel(choice) : choice.title;
+}

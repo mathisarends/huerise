@@ -1,7 +1,7 @@
 import type { AlarmResponse } from "@huerise/api";
 import { useEffect, useState } from "react";
 import { ArtImage, Dot, Icon, IconButton, Sheet, SheetTitle } from "../components/ui";
-import { type Catalog, describeScene } from "../scenes/catalog";
+import { type Catalog, compactSceneLabel, describeScene } from "../scenes/catalog";
 import { countdown, durationLabel, instantTime, localZone, repeatLabel, upcoming } from "../time";
 import type { EditorRequest } from "./draft";
 
@@ -115,6 +115,7 @@ function AlarmRow({
 }: AlarmProps & { alarm: AlarmResponse; now: number }) {
   const time = alarm.wakeTime.slice(0, 5);
   const light = describeScene(alarm, library.scenes);
+  const sceneName = compactSceneLabel(light, library);
   const duration = durationLabel(alarm.durationSeconds);
   const hint = alarm.timezone === localZone ? "" : ` · ${alarm.timezone}`;
   const name = alarm.name || "Wecker";
@@ -149,12 +150,12 @@ function AlarmRow({
           type="button"
           className="scene-control"
           title="Licht bearbeiten"
-          aria-label={`${light.title}, ${duration} bearbeiten`}
+          aria-label={`${sceneName}, ${duration} bearbeiten`}
           onClick={() => edit({ alarm, shortcut: "light" })}
         >
           <ArtImage art={light.art} className="swatch" />
           <span className="details">
-            <span>{light.title}</span>
+            <span>{sceneName}</span>
             <small>{duration}</small>
           </span>
         </button>

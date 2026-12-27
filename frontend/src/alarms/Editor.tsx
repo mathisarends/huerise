@@ -8,6 +8,7 @@ import {
   artwork,
   type Catalog,
   type Choice,
+  compactSceneLabel,
   describeScene,
   sceneLabel,
 } from "../scenes/catalog";
@@ -310,7 +311,7 @@ export function Editor({ request, library, onClose, onDelete, onSaved, onPreview
                     Licht
                     <span>
                       {light.scene
-                        ? `${light.title} · ${durationLabel(draft.durationSeconds)}`
+                        ? `${compactSceneLabel(light, library)} · ${durationLabel(draft.durationSeconds)}`
                         : "Szene wählen"}
                     </span>
                     <Icon name="down" />
