@@ -4,10 +4,10 @@ const $ = id => document.getElementById(id);
 const icon = name => `<svg aria-hidden="true"><use href="#${name}"/></svg>`;
 const dot = '<span class="dot">·</span>';
 const scenes = {
-  dawn: { name: "Morgenrot", brightness: 85, filter: "none" },
-  honey: { name: "Goldstunde", brightness: 70, filter: "sepia(.32) saturate(1.45)" },
-  mist: { name: "Lavendel", brightness: 60, filter: "hue-rotate(-64deg) saturate(.85)" },
-  blue: { name: "Morgenblau", brightness: 95, filter: "hue-rotate(186deg) saturate(.7)" },
+  dawn: { name: "Morgenrot", brightness: 85, glow: "#ffe799", filter: "none" },
+  honey: { name: "Goldstunde", brightness: 70, glow: "#ffd572", filter: "sepia(.32) saturate(1.45)" },
+  mist: { name: "Lavendel", brightness: 60, glow: "#e5b3ff", filter: "hue-rotate(-82deg) saturate(.85)" },
+  blue: { name: "Morgenblau", brightness: 95, glow: "#ace0ff", filter: "hue-rotate(186deg) saturate(.7)" },
 };
 const weekdays = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 const defaults = {
@@ -32,8 +32,7 @@ function save() {
   try {
     localStorage.setItem(storageKey, JSON.stringify(state));
   } catch {
-    $("toast").textContent = "Änderungen bleiben nur bis zum Schließen erhalten.";
-    $("toast").hidden = false;
+    notify("Änderungen bleiben nur bis zum Schließen erhalten.");
   }
 }
 
@@ -316,6 +315,7 @@ setInterval(() => {
 
 let editedAlarm;
 let shouldEnable;
+let fixedDate;
 $("days").innerHTML = weekdays.map(day =>
   `<button type="button" aria-pressed="false">${day}</button>`).join("");
 const dayButtons = [...$("days").children];
@@ -328,9 +328,20 @@ $("sceneOptions").innerHTML = Object.entries(scenes).map(([id, scene]) =>
 const wakeTime = () => `${pad($("hour").value)}:${pad($("minute").value)}`;
 
 function refreshStart() {
-  const start = minutes(wakeTime()) - Number($("duration").value);
-  $("fadeStart").textContent = `Licht ab ${timeAt(start)} Uhr${start < 0 ? " am Vortag" : ""}`;
   $("once").setCustomValidity("");
+  if (!$("hour").validity.valid || !$("minute").validity.valid) {
+    $("fadeStart").textContent = "Bitte eine gültige Uhrzeit eingeben.";
+    return;
+  }
+  const start = minutes(wakeTime()) - Number($("duration").value);
+  const scene = scenes[$("alarmForm").elements.scene.value];
+  $("fadeStart").textContent = `Licht ab ${timeAt(start)} Uhr${start < 0 ? " am Vortag" : ""} · ${scene.brightness} %`;
+  if (!fixedDate) {
+    const now = new Date();
+    const next = new Date(`${localDate(now)}T${wakeTime()}`);
+    if (next <= now) next.setDate(next.getDate() + 1);
+    $("once").value = localDate(next);
+  }
 }
 
 for (const [field, limit] of [[$("hour"), 24], [$("minute"), 60]]) {
@@ -370,7 +381,8 @@ $("days").onclick = event => {
   setDays(chosenDays());
 };
 $("changeRepeat").onclick = () => setDays(chosenDays().length ? [] : weekdays.map((_, i) => i));
-$("duration").onchange = $("once").oninput = refreshStart;
+$("duration").onchange = $("sceneOptions").onchange = refreshStart;
+$("once").oninput = () => { fixedDate = true; refreshStart(); };
 
 function editAlarm(alarm, scene = "dawn", reactivate = false) {
   editedAlarm = alarm;
@@ -383,11 +395,9 @@ function editAlarm(alarm, scene = "dawn", reactivate = false) {
   $("duration").value = alarm?.duration || 30;
   $("alarmForm").elements.scene.value = scene;
   $("remove").hidden = !alarm;
-  const now = new Date();
-  $("once").min = localDate(now);
-  const next = new Date(`${localDate(now)}T${wakeTime()}`);
-  if (next <= now) next.setDate(next.getDate() + 1);
-  $("once").value = alarm?.date && !reactivate ? alarm.date : localDate(next);
+  $("once").min = localDate(new Date());
+  fixedDate = Boolean(alarm?.date && !reactivate);
+  if (fixedDate) $("once").value = alarm.date;
   setDays(alarm?.days || [0,1,2,3,4]);
   refreshStart();
   $("editor").showModal();
@@ -441,6 +451,7 @@ function preview(alarm) {
   let started;
   $("playerInfo").textContent = `Schlafzimmer · ${scene.name}`;
   $("lamps").style.filter = scene.filter;
+  $("bedroom").style.setProperty("--light", scene.glow);
   $("player").showModal();
   record("Lichtvorschau gestartet", alarm);
 
@@ -449,6 +460,7 @@ function preview(alarm) {
     const value = snoozing && !light ? 0 : Math.round(1 + light * (scene.brightness - 1));
     const time = timeAt(end - length + length * position);
     $("lamps").style.opacity = (light ** .78) * scene.brightness / 100;
+    $("bedroom").style.setProperty("--glow", (value / 100) ** .48);
     $("clock").textContent = time;
     $("percent").textContent = `${value} %`;
     $("seek").value = Math.round(position * 1000);
