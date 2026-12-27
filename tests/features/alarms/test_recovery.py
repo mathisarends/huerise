@@ -185,3 +185,40 @@ async def test_event_requests_an_early_read_without_overriding_manual_changes(
     assert run.status == RunStatus.INTERRUPTED
     assert len(bridge.dims) == len(bridge.fades) == 1
     assert not bridge.stops
+
+
+async def test_retry_cannot_override_a_newer_manual_start(
+    api, worker, occurrence, bridge, clock
+) -> None:
+    bridge.fail = "resolve"
+    await worker(occurrence)
+    clock.instant += timedelta(seconds=1)
+    bridge.fail = None
+    started = await api.post("/api/v1/sunrises", json={"durationSeconds": 60})
+    assert started.status_code == 200
+    clock.instant += timedelta(seconds=1)
+    await worker(occurrence)
+    run = await worker.access.get(occurrence)
+    assert run.status == RunStatus.INTERRUPTED
+    assert run.last_error == Failure.SUPERSEDED
+    assert not bridge.dims
+    (current,) = (await api.get("/api/v1/alarm-runs/active")).json()
+    assert current["id"] == started.json()["runId"]
+
+
+async def test_unrelated_targets_can_fade_at_the_same_time(
+    api, worker, occurrence, bridge, clock
+) -> None:
+    await worker(occurrence)
+    first = bridge.target
+    clock.instant += timedelta(seconds=1)
+    bridge.target = replace(
+        first, scene_id=UUID(int=11), lamps=(replace(first.lamps[0], id=UUID(int=13)),)
+    )
+    started = await api.post(
+        "/api/v1/sunrises", json={"scene": "Other", "durationSeconds": 60}
+    )
+    assert started.status_code == 200
+    await worker(occurrence)
+    assert len((await api.get("/api/v1/alarm-runs/active")).json()) == 2
+    assert bridge.fades == [1799]

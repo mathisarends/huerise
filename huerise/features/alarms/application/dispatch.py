@@ -53,7 +53,9 @@ class Dispatch:
                 RunStatus.STARTING,
                 RunStatus.FADING,
             ):
-                run = await self.access.save(decision)
+                run = await self.access.reserve(decision)
+                if run.finished_at is not None:
+                    return
                 decision = await self._write(run)
         except BridgeUnavailable as error:
             if (
