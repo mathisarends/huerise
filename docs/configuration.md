@@ -97,7 +97,7 @@ Use a scene with explicit on actions for the lights you want to wake up to.
 | Situation | What Huerise does |
 | --- | --- |
 | The server starts partway through a sunrise window | Shortens the fade to the remaining time. A new start after wake time is recorded as `missed`. |
-| A scene lookup fails temporarily or no connection could be made | Tries again with increasing delays, up to 30 seconds, within the wake window. An invalid scene or rejected key fails the run. |
+| A scene lookup fails temporarily or no connection could be made | Tries again with increasing delays, up to 30 seconds. A pending start gets another chance about three seconds before wake time if it would otherwise wait longer. An invalid scene or rejected key fails the run. |
 | A write may have arrived before the connection failed | Reads the target lights before taking further action. It never blindly repeats the 1% command. |
 | The bridge is already fading the lights | Leaves the transition to Hue. The server can restart without restarting the transition. |
 | The bridge reports the lights still at the starting level | Can send the remaining transition without resetting the brightness. A late transition is limited to five seconds after wake time. |

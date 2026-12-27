@@ -69,6 +69,42 @@ async def test_safe_retry_survives_fresh_transactions(
     assert bridge.fades == [1792]
 
 
+@pytest.fixture
+async def last_attempt(worker, occurrence, clock, bridge, claim):
+    bridge.fail = "resolve"
+    for seconds_left in (32, 30, 25, 15):
+        clock.instant = WAKE - timedelta(seconds=seconds_left)
+        assert await claim() == occurrence
+        await worker(occurrence)
+    retry = await worker.access.get(occurrence)
+    assert retry.next_check_at == WAKE - timedelta(seconds=3)
+    clock.instant = retry.next_check_at
+    return occurrence
+
+
+async def test_bridge_recovers_just_before_wake(
+    worker, last_attempt, clock, bridge
+) -> None:
+    bridge.fail = None
+    await worker(last_attempt)
+    clock.instant += timedelta(seconds=1)
+    await worker(last_attempt)
+    assert bridge.fades == [2]
+
+
+async def test_last_attempt_does_not_loop_or_start_late(
+    worker, last_attempt, clock, bridge, claim
+) -> None:
+    await worker(last_attempt)
+    assert await claim() is None
+    clock.instant = WAKE
+    await worker(last_attempt)
+    failed = await worker.access.get(last_attempt)
+    assert failed.status == RunStatus.FAILED
+    assert failed.last_error == Failure.BRIDGE_UNAVAILABLE
+    assert not bridge.dims
+
+
 @pytest.mark.parametrize("failure", ["dim", "fade"])
 async def test_lost_acknowledgement_never_sends_a_second_dim(
     worker, occurrence, clock, bridge, failure
@@ -127,6 +163,42 @@ async def test_unreachable_lamp_is_not_reported_as_completed(
     run = await worker.access.get(occurrence)
     assert run.status == RunStatus.FAILED
     assert run.last_error == Failure.UNREACHABLE
+    assert len(bridge.fades) == 1
+
+
+async def test_a_restart_long_after_dimming_does_not_turn_the_scene_up(
+    worker, occurrence, clock, bridge
+) -> None:
+    await worker(occurrence)
+    clock.instant = WAKE + timedelta(seconds=6)
+    await worker(occurrence)
+    run = await worker.access.get(occurrence)
+    assert run.status == RunStatus.FAILED
+    assert run.last_error == Failure.UNCONFIRMED
+    assert not bridge.fades
+
+
+@pytest.mark.parametrize(
+    ("delay", "brightness", "expected"),
+    [(5, 85, RunStatus.COMPLETED), (10, 1, RunStatus.FAILED)],
+)
+async def test_final_brightness_check_allows_a_short_reporting_delay(
+    worker, occurrence, clock, bridge, delay, brightness, expected
+) -> None:
+    await worker(occurrence)
+    clock.instant += timedelta(seconds=1)
+    await worker(occurrence)
+    clock.instant = WAKE
+    await worker(occurrence)
+    waiting = await worker.access.get(occurrence)
+    assert waiting.status == RunStatus.RUNNING
+    assert waiting.last_error == Failure.UNCONFIRMED
+    bridge.readings = (replace(bridge.readings[0], brightness=brightness),)
+    clock.instant = WAKE + timedelta(seconds=delay)
+    await worker(occurrence)
+    done = await worker.access.get(occurrence)
+    assert done.status == expected
+    assert done.next_check_at is None
     assert len(bridge.fades) == 1
 
 

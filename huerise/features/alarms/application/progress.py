@@ -5,6 +5,7 @@ from huerise.features.alarms.domain import AlarmRun, Failure, RunStatus
 from huerise.features.sunrise.domain import Observation
 
 _BACKOFF_SECONDS = (2, 5, 10, 30)
+_FINAL_START_MARGIN = timedelta(seconds=3)
 _CHECK_INTERVAL = timedelta(seconds=15)
 _VERIFY_GRACE = timedelta(seconds=10)
 _LATE_GRACE = timedelta(seconds=5)
@@ -34,6 +35,9 @@ def retry(run: AlarmRun, now: datetime, error: Failure) -> AlarmRun:
         deadline += _VERIFY_GRACE
     if now >= deadline:
         return run.finish(RunStatus.FAILED, now, error)
+    last_start = run.wake_at - _FINAL_START_MARGIN
+    if run.status == RunStatus.PENDING and now < last_start:
+        deadline = last_start
     index = min(max(run.attempts - 1, 0), len(_BACKOFF_SECONDS) - 1)
     delay = timedelta(seconds=_BACKOFF_SECONDS[index])
     return replace(run, last_error=error, next_check_at=min(now + delay, deadline))
