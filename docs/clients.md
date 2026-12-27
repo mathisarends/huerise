@@ -18,6 +18,7 @@ every request with the Huerise bearer token. Discovery is protected as well.
 | `huerise_create_alarm` | `POST /alarms` | `{"alarm":{"wakeTime":"07:30","timezone":"Europe/Berlin","weekdays":["mon","fri"],"scene":"Bedroom/Energize"}}` |
 | `huerise_update_alarm` | `PATCH /alarms/{id}` | `{"alarm_id":"<uuid>","changes":{"wakeTime":"08:00"}}` |
 | `huerise_skip_next` | `POST /alarms/{id}/skip-next` | `{"alarm_id":"<uuid>"}` |
+| `huerise_undo_skip` | `POST /alarms/{id}/undo-skip` | `{"alarm_id":"<uuid>","expected_revision":1}` |
 | `huerise_delete_alarm` | `DELETE /alarms/{id}` | `{"alarm_id":"<uuid>"}` |
 | `huerise_list_runs` | `GET /alarm-runs` | `{"alarmId":"<uuid>","limit":20}` |
 | `huerise_list_active_runs` | `GET /alarm-runs/active` | `{}` |
@@ -34,6 +35,28 @@ the date. Changing the scene keeps the current duration. Selecting a profile
 applies its scene and duration. You can override either duration with
 `durationSeconds` in the same request. Set `enabled` to pause or resume.
 A completed one-time alarm needs a future date to resume.
+
+The optional `name` is trimmed and limited to 64 characters. Omit it or
+send `null` on update to keep the current name. Send `""` to clear it.
+Each run keeps an `alarmName` snapshot, including after a rename or deletion.
+
+Alarm responses include a `revision`. Pass it as the optional HTTP query
+parameter `expectedRevision` or the MCP argument `expected_revision` on
+update, delete, skip or undo. A stale revision returns HTTP 409 with
+`alarm_changed`. Fetch the latest schedule before trying again.
+
+`skippedWakeAt` identifies the last skipped occurrence if it still matches
+the schedule. Undo is available until that wake time passes. It restores
+the occurrence and marks the corresponding history entry `restored`.
+HTTP 409 with `no_skipped_occurrence` means there is no restorable skip.
+
+## Scene previews
+
+Each item from `GET /api/v1/scenes` includes `lights` for the lamps the
+scene explicitly turns on. Entries carry the saved `brightness`, `colorX`,
+`colorY` and `mirek` values when available. These are the target
+settings saved on the bridge. An empty list means the scene turns on no
+lamps. Reading scenes does not recall them.
 
 ## Control one sunrise
 

@@ -23,6 +23,7 @@ from huerise.features.sunrise.domain import (
     Lamp,
     Reading,
     Scene,
+    SceneLight,
     StopMode,
     Sunrise,
     Target,
@@ -88,7 +89,7 @@ class TestBridge:
     async def list_scenes(self) -> list[Scene]:
         if self.fail == "list":
             raise BridgeUnavailable
-        return [Scene(UUID(int=10), "Dawn", "Bedroom", "room")]
+        return [Scene(UUID(int=10), "Dawn", "Bedroom", "room", (SceneLight(85),))]
 
     async def start(self, sunrise: Sunrise) -> Target:
         self.starts.append(sunrise)

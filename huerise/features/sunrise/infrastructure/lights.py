@@ -1,4 +1,4 @@
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 from uuid import UUID
 
 from hueify import AuthenticationError, Hue, HueifyError
@@ -18,11 +18,16 @@ from huerise.features.sunrise.domain import (
 _UNREACHABLE = {"disconnected", "connectivity_issue"}
 
 
-def scene_target(scene: models.Scene) -> Target:
-    lamps = []
+def on_actions(scene: models.Scene) -> Iterator[models.SceneActionTarget]:
     for item in scene.actions:
         if item.target.rtype == models.ResourceType.LIGHT and item.action.is_on:
-            lamps.append(Lamp(item.target.rid, item.action.brightness))
+            yield item
+
+
+def scene_target(scene: models.Scene) -> Target:
+    lamps = [
+        Lamp(item.target.rid, item.action.brightness) for item in on_actions(scene)
+    ]
     if not lamps:
         raise UnknownScene
     return Target(scene.id, tuple(sorted(lamps, key=lambda lamp: lamp.id)))

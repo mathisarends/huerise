@@ -33,6 +33,7 @@ module-root = ""
 
 [dependency-groups]
 dev = [
+    "fastapi-canon[codegen]",
     "pytest>=9,<10",
     "anyio>=4.12,<5",
     "pytest-cov>=7.1,<8",

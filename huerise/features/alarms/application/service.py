@@ -20,6 +20,7 @@ from huerise.features.sunrise.application import ResolveSunrise
 
 @dataclass(frozen=True, slots=True)
 class Changes:
+    name: str | None = None
     wake_time: time | None = None
     timezone: str | None = None
     on_date: date | None = None
@@ -55,8 +56,10 @@ class AlarmService:
         self.plans = plans
         self.clock = clock
 
-    async def update(self, alarm_id: UUID, changes: Changes) -> Alarm:
-        alarm = await self.get_alarm(alarm_id)
+    async def update(
+        self, alarm_id: UUID, changes: Changes, *, expected_revision: int | None = None
+    ) -> Alarm:
+        alarm = await self.get_alarm(alarm_id, expected_revision=expected_revision)
         schedule = changes.apply_to(alarm.schedule)
         sunrise = alarm.sunrise
         if changes.profile is not None or changes.scene is not None:
@@ -72,27 +75,46 @@ class AlarmService:
             sunrise = replace(sunrise, duration_seconds=changes.duration_seconds)
         enabled = alarm.enabled if changes.enabled is None else changes.enabled
         return await self._save(
-            alarm.update(schedule, sunrise, self.clock(), enabled=enabled)
+            alarm.update(
+                schedule, sunrise, self.clock(), enabled=enabled, name=changes.name
+            )
         )
 
-    async def skip_next(self, alarm_id: UUID) -> Alarm:
-        alarm = await self.get_alarm(alarm_id)
+    async def skip_next(
+        self, alarm_id: UUID, *, expected_revision: int | None = None
+    ) -> Alarm:
+        alarm = await self.get_alarm(alarm_id, expected_revision=expected_revision)
         now = self.clock()
         skipped = await self._save(alarm.advance(now, Outcome.SKIPPED))
         run = AlarmRun.scheduled(alarm, now)
         await self.runs.add(run.finish(RunStatus.SKIPPED, now))
         return skipped
 
-    async def get_alarm(self, alarm_id: UUID) -> Alarm:
+    async def undo_skip(
+        self, alarm_id: UUID, *, expected_revision: int | None = None
+    ) -> Alarm:
+        alarm = await self.get_alarm(alarm_id, expected_revision=expected_revision)
+        now = self.clock()
+        restored = await self._save(alarm.undo_skip(now))
+        assert restored.next_wake_at is not None
+        await self.runs.restore_skip(alarm_id, restored.next_wake_at, now)
+        return restored
+
+    async def get_alarm(
+        self, alarm_id: UUID, *, expected_revision: int | None = None
+    ) -> Alarm:
         alarm = await self.alarms.get_by_id(alarm_id)
         if alarm is None:
             raise AlarmNotFound
+        if expected_revision is not None and alarm.revision != expected_revision:
+            raise AlarmChanged
         return alarm
 
     async def create(
         self,
         schedule: Schedule,
         *,
+        name: str | None = None,
         profile: str | None = None,
         scene: str | None = None,
         duration_seconds: int | None = None,
@@ -101,12 +123,18 @@ class AlarmService:
         sunrise = await self.plans(
             profile=profile, scene=scene, duration_seconds=duration_seconds
         )
-        alarm = Alarm.create(schedule, sunrise, self.clock(), enabled=enabled)
+        alarm = Alarm.create(
+            schedule, sunrise, self.clock(), enabled=enabled, name=name
+        )
         await self.alarms.add(alarm)
         return alarm
 
-    async def delete(self, alarm_id: UUID) -> None:
-        if not await self.alarms.delete(alarm_id):
+    async def delete(
+        self, alarm_id: UUID, *, expected_revision: int | None = None
+    ) -> None:
+        if not await self.alarms.delete(alarm_id, revision=expected_revision):
+            if expected_revision is not None and await self.alarms.get_by_id(alarm_id):
+                raise AlarmChanged
             raise AlarmNotFound
 
     async def _save(self, alarm: Alarm) -> Alarm:

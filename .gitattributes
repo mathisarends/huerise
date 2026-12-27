@@ -6,3 +6,5 @@
 *.mp4 binary
 *.ico binary
 *.db binary
+contracts/openapi.json linguist-generated=true
+frontend/api/** linguist-generated=true

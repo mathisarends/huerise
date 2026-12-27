@@ -23,6 +23,7 @@ class RunStatus(StrEnum):
     CANCELLED = "cancelled"
     SNOOZED = "snoozed"
     SKIPPED = "skipped"
+    RESTORED = "restored"
 
 
 class Failure(StrEnum):
@@ -48,6 +49,7 @@ class AlarmRun:
     updated_at: datetime
     next_check_at: datetime | None
     parent_id: UUID | None = None
+    alarm_name: str | None = None
     target: Target | None = None
     attempts: int = 0
     started_at: datetime | None = None
@@ -64,6 +66,7 @@ class AlarmRun:
         return cls(
             id=uuid4(),
             alarm_id=alarm.id,
+            alarm_name=alarm.name,
             sunrise=alarm.sunrise,
             scheduled_at=start,
             wake_at=wake,
@@ -91,6 +94,7 @@ class AlarmRun:
         return type(self)(
             id=uuid4(),
             alarm_id=self.alarm_id,
+            alarm_name=self.alarm_name,
             parent_id=self.id,
             sunrise=replace(
                 self.sunrise,

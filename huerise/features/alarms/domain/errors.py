@@ -14,6 +14,10 @@ class NoNextOccurrence(Exception):
     pass
 
 
+class NoSkippedOccurrence(Exception):
+    pass
+
+
 class RunChanged(Exception):
     pass
 

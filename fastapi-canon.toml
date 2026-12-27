@@ -1,5 +1,14 @@
 app = "huerise.main:app"
 
+[codegen]
+version = 2
+
+[codegen.targets.web]
+language = "typescript"
+transports = ["http"]
+output = "frontend/api"
+package-name = "@huerise/api"
+
 [database]
 app = "huerise.main:app"
 

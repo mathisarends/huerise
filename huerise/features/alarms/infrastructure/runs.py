@@ -50,6 +50,7 @@ class SqlRuns:
             insert(RunRow).values(
                 id=run.id,
                 alarm_id=run.alarm_id,
+                alarm_name=run.alarm_name,
                 parent_id=run.parent_id,
                 scheduled_utc=seconds(run.scheduled_at),
                 wake_utc=seconds(run.wake_at),
@@ -80,6 +81,24 @@ class SqlRuns:
             .order_by(RunRow.scheduled_utc, RunRow.id)
         )
         return [_to_run(row) for row in await self._session.scalars(query)]
+
+    async def restore_skip(
+        self, alarm_id: UUID, wake_at: datetime, now: datetime
+    ) -> None:
+        await self._session.execute(
+            update(RunRow)
+            .where(
+                RunRow.alarm_id == alarm_id,
+                RunRow.wake_utc == seconds(wake_at),
+                RunRow.status == RunStatus.SKIPPED,
+            )
+            .values(
+                status=RunStatus.RESTORED,
+                updated_utc=seconds(now),
+                finished_utc=seconds(now),
+                revision=RunRow.revision + 1,
+            )
+        )
 
     async def history(self, *, alarm_id: UUID | None, limit: int) -> list[AlarmRun]:
         query = select(RunRow).order_by(RunRow.scheduled_utc.desc(), RunRow.id)
@@ -133,6 +152,7 @@ def _to_run(row: RunRow) -> AlarmRun:
     return AlarmRun(
         id=row.id,
         alarm_id=row.alarm_id,
+        alarm_name=row.alarm_name,
         parent_id=row.parent_id,
         scheduled_at=datetime.fromtimestamp(row.scheduled_utc, UTC),
         wake_at=datetime.fromtimestamp(row.wake_utc, UTC),

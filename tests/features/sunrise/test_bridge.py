@@ -12,6 +12,7 @@ from huerise.features.sunrise.domain import (
     BridgeNotConfigured,
     BridgeUnavailable,
     Scene,
+    SceneLight,
     Sunrise,
     SunriseInterrupted,
     UnknownScene,
@@ -41,7 +42,7 @@ SCENE = {
 class Wire:
     def __init__(self) -> None:
         self.writes: list[dict] = []
-        self.scenes = [SCENE]
+        self.scenes: list[dict] = [SCENE]
         self.fail_on: int | None = None
         self.light_on = True
 
@@ -88,7 +89,7 @@ async def test_two_recalls_leave_the_fade_to_the_bridge(
     async with wire.client() as hue:
         bridge = HueBridge(hue)
         assert await bridge.list_scenes() == [
-            Scene(UUID(int=2), "Relax", "Bedroom", "room")
+            Scene(UUID(int=2), "Relax", "Bedroom", "room", (SceneLight(85),))
         ]
         result = await bridge.start(Sunrise("weekend", target, 2700))
         assert result.scene_id == UUID(int=2)
@@ -97,6 +98,36 @@ async def test_two_recalls_leave_the_fade_to_the_bridge(
         {"recall": {"action": "active", "duration": 0, "dimming": {"brightness": 1}}},
         {"recall": {"action": "active", "duration": 2700000}},
     ]
+
+
+async def test_scene_listing_only_previews_explicit_on_actions_without_recall() -> None:
+    wire = Wire()
+    actions = [
+        {"on": {"on": True}, "color": {"xy": {"x": 0.4, "y": 0.3}}},
+        {
+            "on": {"on": True},
+            "dimming": {"brightness": 42},
+            "color_temperature": {"mirek": 300},
+        },
+        {"on": {"on": False}, "dimming": {"brightness": 100}},
+        {"dimming": {"brightness": 80}},
+    ]
+    wire.scenes = [
+        {
+            **SCENE,
+            "actions": [
+                {
+                    "target": {"rid": str(UUID(int=20 + i)), "rtype": "light"},
+                    "action": action,
+                }
+                for i, action in enumerate(actions)
+            ],
+        }
+    ]
+    async with wire.client() as hue:
+        (scene,) = await HueBridge(hue).list_scenes()
+    assert scene.lights == (SceneLight(None, 0.4, 0.3), SceneLight(42, mirek=300))
+    assert not wire.writes
 
 
 async def test_missing_and_ambiguous_names_leave_lights_untouched() -> None:

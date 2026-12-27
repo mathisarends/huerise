@@ -28,11 +28,23 @@ class ProfileResponse(Schema):
     default: bool
 
 
+class SceneLightResponse(Schema):
+    brightness: float | None = Field(description="Saved brightness in percent, if set.")
+    color_x: float | None
+    color_y: float | None
+    mirek: int | None = Field(
+        description="Saved colour temperature in reciprocal megakelvin, if set."
+    )
+
+
 class SceneResponse(Schema):
     id: UUID
     name: str
     group: str | None
     kind: str
+    lights: tuple[SceneLightResponse, ...] = Field(
+        description="Only lights this scene explicitly turns on."
+    )
 
 
 class StartedResponse(Schema):

@@ -5,6 +5,7 @@ from huerise.features.alarms.domain import (
     AlarmNotFound,
     InvalidSchedule,
     NoNextOccurrence,
+    NoSkippedOccurrence,
     RunChanged,
     RunInactive,
     RunNotFound,
@@ -12,7 +13,7 @@ from huerise.features.alarms.domain import (
 )
 from huerise.features.sunrise.presentation import PLAN_ERRORS, START_ERRORS
 
-ALARM_MISSING = Error(error=AlarmNotFound, status=404, code="alarm_not_found")
+_ALARM_MISSING = Error(error=AlarmNotFound, status=404, code="alarm_not_found")
 _CONFLICT = Error(
     error=AlarmChanged,
     status=409,
@@ -25,6 +26,12 @@ _NO_NEXT = Error(
     code="no_next_occurrence",
     detail="This alarm has no upcoming occurrence.",
 )
+_NO_SKIP = Error(
+    error=NoSkippedOccurrence,
+    status=409,
+    code="no_skipped_occurrence",
+    detail="There is no future skipped occurrence to restore.",
+)
 _BAD_SCHEDULE = Error(
     error=InvalidSchedule,
     status=422,
@@ -33,8 +40,10 @@ _BAD_SCHEDULE = Error(
 )
 
 CREATE_ERRORS = (*PLAN_ERRORS, _BAD_SCHEDULE)
-UPDATE_ERRORS = (*CREATE_ERRORS, ALARM_MISSING, _CONFLICT)
-SKIP_ERRORS = (ALARM_MISSING, _NO_NEXT, _CONFLICT)
+DELETE_ERRORS = (_ALARM_MISSING, _CONFLICT)
+UPDATE_ERRORS = (*CREATE_ERRORS, *DELETE_ERRORS)
+SKIP_ERRORS = (*DELETE_ERRORS, _NO_NEXT)
+UNDO_ERRORS = (*DELETE_ERRORS, _NO_SKIP)
 
 
 _MISSING_RUN = Error(error=RunNotFound, status=404, code="run_not_found")

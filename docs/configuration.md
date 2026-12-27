@@ -10,7 +10,9 @@ variables take precedence. Restart the server to change these settings.
 | `HUE_APP_KEY` | Hue application key, used on the server only. |
 | `HUERISE_CONFIG` | Optional path to the server's YAML profile file. |
 | `HUERISE_DATABASE` | SQLite path, default `huerise.sqlite3` in the working directory. The example uses `data/huerise.sqlite3`. |
-| `HUERISE_PORT` | Host port for Docker Compose, default `8000`. |
+| `HUERISE_PORT` | API host port for Docker Compose, default `8000`. |
+| `HUERISE_WEB_PORT` | Web app host port for Docker Compose, default `8080`. |
+| `HUERISE_API_ORIGIN` | Optional Vite proxy target in the development server's environment, default `http://127.0.0.1:8000`. |
 
 The server can start without Hue credentials so you can set up alarms.
 Scene discovery and sunrise execution require a reachable, paired bridge.
@@ -24,6 +26,12 @@ choose a different address. Docker Compose publishes the same loopback address.
 For a client on another device, use a private network with an HTTPS reverse
 proxy or an authenticated tunnel. Forward the Authorization header and allow
 streaming on `/api/v1/mcp/`. Use the server's reachable address in the client.
+
+Compose serves the web app on `127.0.0.1:8080`. Route the entire origin
+through your private HTTPS proxy to use it on a phone. The web container
+forwards requests under `/api/` to `huerise:8000` on the Compose network.
+Only the Python service receives the server and bridge credentials from
+Compose. The browser sends the key you enter when connecting.
 
 The API key grants control of every scene and alarm on this server. Keep
 it out of source control, URLs, screenshots and shared client configuration.

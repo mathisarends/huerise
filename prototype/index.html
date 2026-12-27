@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="de" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101014">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23101014'/%3E%3Cpath d='M6 19a10 10 0 0 1 20 0Z' fill='%23ffb18b'/%3E%3Cpath d='M5 22h22m-17 4h12' stroke='%23ffb18b' stroke-linecap='round' stroke-width='2'/%3E%3C/svg%3E">
+  <title>Huerise · Lichtwecker</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="alarm" viewBox="0 0 24 24">
+      <circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M5 19l-1.6 2M19 19l1.6 2M2 5.5 5.6 2M22 5.5 18.4 2"/>
+    </symbol>
+    <symbol id="layers" viewBox="0 0 24 24">
+      <path d="m3 7 9-5 9 5-9 5zM2.5 12l9.5 5 9.5-5M2.5 17l9.5 5 9.5-5"/>
+    </symbol>
+    <symbol id="history" viewBox="0 0 24 24">
+      <path d="M3 4v5h5m-5 0a9.3 9.3 0 1 1 .2 6M12 7.7V13l3.2 1.8"/>
+    </symbol>
+    <symbol id="sun" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="4.3"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41m0-14.14-1.41 1.41M6.34 17.66l-1.41 1.41"/>
+    </symbol>
+    <symbol id="sunrise" viewBox="0 0 24 24">
+      <path d="M2 16h20M6 20h12M6 16a6 6 0 0 1 12 0M12 3v3M5 6l1.6 2M19 6l-1.6 2M2 11l1.4.6M22 11l-1.4.6"/>
+    </symbol>
+    <symbol id="moon" viewBox="0 0 24 24">
+      <path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/>
+    </symbol>
+    <symbol id="settings" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="3.25"/>
+      <path d="M10 2h4l.6 2.4 2.4 1.4 2.4-.7 2 3.5-1.8 1.7V13.6l1.8 1.8-2 3.5-2.4-.7-2.4 1.4L14 22h-4l-.6-2.4L7 18.2l-2.4.7-2-3.5 1.8-1.8v-3.3L2.6 8.6l2-3.5 2.4.7 2.4-1.4Z"/>
+    </symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path d="M6 5a1.5 1.5 0 0 1 2.3-1.26l11 7a1.5 1.5 0 0 1 0 2.52l-11 7A1.5 1.5 0 0 1 6 19Z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="pause" viewBox="0 0 24 24"><path d="M8.5 5v14m7-14v14" stroke-width="4"/></symbol>
+    <symbol id="skip" viewBox="0 0 24 24"><path d="m5 5 10 7-10 7zM19 5v14"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="more" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.3"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="trash" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3m-10 0 1 15h12l1-15M10 10v7m4-7v7"/></symbol>
+    <symbol id="edit" viewBox="0 0 24 24"><path d="m4 16 13-13 4 4-13 13-5 1zM14 6l4 4"/></symbol>
+    <symbol id="tag" viewBox="0 0 24 24"><path d="M3 5a2 2 0 0 1 2-2h7l9 9-9 9-9-9Z"/><circle cx="8" cy="8" r="1.25"/></symbol>
+    <symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7.5 3v4M16.5 3v4M3 10h18M8 15h.1M12 15h.1M16 15h.1"/></symbol>
+    <symbol id="repeat" viewBox="0 0 24 24"><path d="M3 11V9a3 3 0 0 1 3-3h14m-3.5-3.5L20 6l-3.5 3.5M21 13v2a3 3 0 0 1-3 3H4m3.5 3.5L4 18l3.5-3.5"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  </svg>
+
+  <div class="app">
+    <header class="topbar">
+      <button class="brand" data-view="alarms" aria-label="Huerise – Wecker">
+        <svg viewBox="0 0 38 34" width="38" height="34" aria-hidden="true">
+          <defs><linearGradient id="gold" x2="0" y2="1"><stop stop-color="#ffce88"/><stop offset="1" stop-color="#ff8864"/></linearGradient></defs>
+          <path fill="url(#gold)" d="M6 22a13 13 0 0 1 26 0Z"/>
+          <path fill="none" stroke="currentColor" stroke-width="2.55" stroke-linecap="round" d="M2.5 25.8h33M10 30.4h18M19 2v3M8 5.4 10 8M30 5.4 28 8M1.8 14l2.3 1M36.2 14l-2.3 1"/>
+        </svg>Huerise
+      </button>
+      <nav aria-label="Hauptnavigation">
+        <button data-view="alarms" aria-current="page"><svg><use href="#alarm"/></svg>Wecker</button>
+        <button data-view="scenes"><svg><use href="#layers"/></svg>Lichtszenen</button>
+        <button data-view="history"><svg><use href="#history"/></svg>Verlauf</button>
+      </nav>
+      <div class="tools">
+        <button class="icon" id="theme" aria-label="Hellen Modus einschalten"><svg><use href="#sun"/></svg></button>
+        <button class="icon" id="settingsButton" aria-label="Einstellungen" title="Einstellungen"><svg><use href="#settings"/></svg></button>
+      </div>
+    </header>
+    <main>
+      <section id="alarms">
+        <div id="hero" class="hero"></div>
+        <div class="section-title">
+          <h1>Meine Wecker</h1>
+          <button class="primary" data-action="new"><svg><use href="#plus"/></svg>Neuer Wecker</button>
+        </div>
+        <div id="alarmList" class="stack"></div>
+      </section>
+      <section id="scenes" hidden>
+        <div class="section-title"><h1>Lichtszenen</h1></div>
+        <div id="sceneList"></div>
+      </section>
+      <section id="history" hidden>
+        <div class="section-title"><h1>Verlauf</h1></div>
+        <div id="events" class="stack"></div>
+      </section>
+    </main>
+    <div id="toast" role="status" hidden></div>
+
+    <dialog id="editor" aria-labelledby="editorTitle">
+      <form id="alarmForm">
+        <div id="editorScroll">
+          <div class="time-field">
+            <div class="art-stack" id="editorArt" aria-hidden="true"></div>
+            <div class="dialog-head">
+              <h2 id="editorTitle">Neuer Wecker</h2>
+              <button type="button" class="icon" id="remove" aria-label="Wecker löschen" title="Wecker löschen"><svg><use href="#trash"/></svg></button>
+              <button type="button" class="icon" data-close aria-label="Schließen" autofocus><svg><use href="#close"/></svg></button>
+            </div>
+            <button type="button" id="openTime">
+              <time id="wakeTime"></time><svg><use href="#edit"/></svg>
+            </button>
+            <div class="time-parts" id="timeParts" role="group" aria-label="Weckzeit" hidden>
+              <button type="button" id="hour" aria-label="Stunde"></button>
+              <span aria-hidden="true">:</span>
+              <button type="button" id="minute" aria-label="Minute"></button>
+            </div>
+            <div class="start-info"><svg><use href="#sunrise"/></svg><span id="fadeStart"></span></div>
+          </div>
+          <div id="timePicker" hidden>
+            <div id="dial" role="slider" tabindex="0" aria-valuemin="0" aria-label="Stunde">
+              <svg viewBox="0 0 320 320" aria-hidden="true">
+                <g id="ticks"></g>
+                <line id="hand" x1="160" y1="160" x2="160" y2="35"/>
+                <circle class="hub" cx="160" cy="160" r="5"/>
+                <g id="numbers"></g>
+                <circle class="hub" id="tip" r="21"/>
+                <text id="picked"></text>
+              </svg>
+            </div>
+            <button type="button" class="icon" id="earlier"><svg><use href="#minus"/></svg></button>
+            <button type="button" class="icon" id="later"><svg><use href="#plus"/></svg></button>
+          </div>
+          <div class="edit-body" id="alarmDetails">
+            <label class="name-field">
+              <svg><use href="#tag"/></svg>Name
+              <input id="alarmName" placeholder="Wecker" maxlength="32" autocomplete="off">
+              <svg><use href="#edit"/></svg>
+            </label>
+            <details id="schedulePanel" name="alarmSetting">
+              <summary>
+                <svg><use href="#calendar"/></svg>Zeitplan
+                <span id="scheduleSummary"></span><svg><use href="#down"/></svg>
+              </summary>
+              <fieldset aria-label="Wiederholung">
+                <div id="frequency">
+                  <label><input type="radio" name="mode" value="weekly" checked><svg><use href="#repeat"/></svg>Wöchentlich</label>
+                  <label><input type="radio" name="mode" value="once"><svg><use href="#calendar"/></svg>Einmalig</label>
+                </div>
+                <div class="days" id="days"></div>
+                <p id="dayError" role="alert" hidden>Wähle mindestens einen Wochentag.</p>
+                <button type="button" id="dateField" aria-expanded="false" aria-controls="calendarGrid" hidden>
+                  <svg><use href="#calendar"/></svg><span id="dateText"></span><svg><use href="#down"/></svg>
+                </button>
+                <input type="hidden" id="once">
+                <div id="calendarGrid" hidden>
+                  <div class="month-nav">
+                    <button type="button" class="icon" id="prevMonth" aria-label="Voriger Monat"><svg><use href="#down"/></svg></button>
+                    <strong id="month" aria-live="polite"></strong>
+                    <button type="button" class="icon" id="nextMonth" aria-label="Nächster Monat"><svg><use href="#down"/></svg></button>
+                  </div>
+                  <div id="dates"></div>
+                </div>
+                <p id="dateError" role="alert" hidden>Wähle eine Weckzeit in der Zukunft.</p>
+              </fieldset>
+            </details>
+            <details id="lightPanel" name="alarmSetting">
+              <summary>
+                <svg><use href="#sunrise"/></svg>Licht
+                <span id="lightSummary"></span><svg><use href="#down"/></svg>
+              </summary>
+              <fieldset aria-label="Lichtszene">
+                <div class="choices" id="sceneOptions"></div>
+              </fieldset>
+              <div class="duration">
+                <div class="duration-head">
+                  <label for="duration">Lichtdauer</label>
+                  <output for="duration" id="durationValue"></output>
+                </div>
+                <div class="duration-control">
+                  <div class="duration-track" aria-hidden="true">
+                    <span class="duration-sun"><svg><use href="#sun"/></svg></span>
+                  </div>
+                  <input type="range" id="duration" min="5" max="60" step="5" value="30">
+                </div>
+                <div id="durationMarks"></div>
+              </div>
+            </details>
+          </div>
+        </div>
+        <div class="form-actions" id="timeActions" hidden>
+          <button type="button" class="secondary" id="cancelTime">Abbrechen</button>
+          <button type="button" class="secondary" id="showDetails" hidden>Details</button>
+          <button type="button" class="primary" id="acceptTime">Weiter</button>
+        </div>
+        <div class="form-actions" id="alarmActions">
+          <button type="button" class="secondary" id="tryScene"><svg><use href="#play"/></svg>Vorschau</button>
+          <button class="primary" type="submit">Speichern</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="confirmDelete" role="alertdialog" aria-labelledby="deleteTitle" aria-describedby="deleteSummary deleteHint">
+      <div id="deleteSummary"></div>
+      <div class="confirm-body">
+        <h2 id="deleteTitle">Wecker löschen?</h2>
+        <p id="deleteHint"></p>
+        <div class="confirm-actions">
+          <button class="secondary" data-close autofocus>Abbrechen</button>
+          <button class="primary" id="deleteAlarm"><svg><use href="#trash"/></svg>Löschen</button>
+        </div>
+      </div>
+    </dialog>
+    <dialog id="prefs" aria-labelledby="prefsTitle">
+      <div class="dialog-head">
+        <h2 id="prefsTitle">Einstellungen</h2>
+        <button class="icon" data-close aria-label="Schließen"><svg><use href="#close"/></svg></button>
+      </div>
+      <label class="inline">Dunkler Modus <button id="themeSwitch" role="switch" class="switch" aria-label="Dunkler Modus"></button></label>
+      <label class="inline">Schlummerdauer
+        <select id="snoozeLength">
+          <option value="5">5 Min.</option><option value="9">9 Min.</option><option value="10">10 Min.</option><option value="15">15 Min.</option>
+        </select>
+      </label>
+      <label class="inline">Vorschau in
+        <select id="speed">
+          <option value="6">6 Sek.</option><option value="12">12 Sek.</option><option value="20">20 Sek.</option>
+        </select>
+      </label>
+      <p class="note">Lokaler Prototyp · Alle Weckzeiten gelten in deiner Ortszeit. Die Vorschau simuliert das Licht und das Schlummern. Sie steuert keine Lampen und weckt dich nicht im Hintergrund.</p>
+    </dialog>
+    <dialog id="player" aria-labelledby="playerTitle">
+      <div class="dialog-head">
+        <div>
+          <h2 id="playerTitle">Lichtvorschau</h2>
+          <p id="playerInfo"></p>
+        </div>
+        <button class="icon" data-close aria-label="Vorschau schließen"><svg><use href="#close"/></svg></button>
+      </div>
+      <div class="room" role="img" aria-label="Schlafzimmer mit zwei dimmbaren Nachttischlampen">
+        <div id="bedroom">
+          <img src="assets/room-night.webp" alt="">
+          <img id="lamps" src="assets/room-lit.webp" alt="">
+        </div>
+      </div>
+      <div class="readout">
+        <time id="clock"></time>
+        <span><svg><use href="#sun"/></svg><span id="percent"></span></span>
+      </div>
+      <input id="seek" type="range" min="0" max="1000" value="0" aria-label="Zeit im Lichtverlauf">
+      <div class="ticks"><span id="from"></span><span id="scale"></span><span id="to"></span></div>
+      <div class="controls">
+        <button class="icon secondary" id="playPause" aria-label="Pause"></button>
+        <button class="secondary" id="snooze"></button>
+        <button class="primary" data-close>Beenden</button>
+      </div>
+    </dialog>
+    <dialog id="options" aria-labelledby="optionsTitle">
+      <div class="dialog-head">
+        <h2 id="optionsTitle"></h2>
+        <button class="icon" data-close aria-label="Schließen"><svg><use href="#close"/></svg></button>
+      </div>
+      <div id="actions"></div>
+    </dialog>
+  </div>
+</body>
+</html>

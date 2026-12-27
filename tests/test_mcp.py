@@ -51,6 +51,7 @@ async def test_mcp_and_http_share_alarms_and_bridge(client, api, bridge) -> None
         "huerise_create_alarm",
         "huerise_update_alarm",
         "huerise_skip_next",
+        "huerise_undo_skip",
         "huerise_delete_alarm",
     }
     status = await client.call_tool("huerise_get_status", {})
@@ -83,6 +84,10 @@ async def test_mcp_and_http_share_alarms_and_bridge(client, api, bridge) -> None
     assert upcoming["nextWakeAt"] == "2027-01-01T07:00:00Z"
     alarms = await client.call_tool("huerise_list_alarms", {})
     assert alarms.structured_content == {"result": [upcoming]}
+    restored = await client.call_tool(
+        "huerise_undo_skip", {**key, "expected_revision": upcoming["revision"]}
+    )
+    assert restored.structured_content["nextWakeAt"] == "2026-12-28T07:00:00Z"
     await client.call_tool("huerise_delete_alarm", key)
     assert (await api.get("/api/v1/alarms")).json() == []
     missing = await client.call_tool("huerise_delete_alarm", key, raise_on_error=False)
