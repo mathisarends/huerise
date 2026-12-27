@@ -32,11 +32,14 @@ async def test_mcp_and_http_share_alarms_and_bridge(client, api, bridge) -> None
     tools = await client.list_tools()
     for tool in tools:
         assert tool.annotations is not None
-        assert tool.annotations.read_only_hint == tool.name.startswith("huerise_list_")
+        assert tool.annotations.read_only_hint == tool.name.startswith(
+            ("huerise_list_", "huerise_get_")
+        )
         assert tool.annotations.open_world_hint is False
         if tool.name == "huerise_skip_next":
             assert tool.annotations.idempotent_hint is False
     assert {tool.name for tool in tools} == {
+        "huerise_get_status",
         "huerise_list_runs",
         "huerise_list_active_runs",
         "huerise_cancel_run",
@@ -50,6 +53,9 @@ async def test_mcp_and_http_share_alarms_and_bridge(client, api, bridge) -> None
         "huerise_skip_next",
         "huerise_delete_alarm",
     }
+    status = await client.call_tool("huerise_get_status", {})
+    assert status.structured_content["database"]
+    assert not status.structured_content["scheduler"]
     profiles = await client.call_tool("huerise_list_profiles", {})
     assert "morning" in str(profiles.data)
     scenes = await client.call_tool("huerise_list_scenes", {})

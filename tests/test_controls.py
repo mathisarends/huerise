@@ -111,3 +111,21 @@ async def test_run_validation_and_expired_controls_leave_lamps_untouched(
     clock.instant = START + timedelta(minutes=31)
     assert (await api.post(f"{ROOT}/{active_id}/cancel")).status_code == 409
     assert not bridge.stops
+
+
+async def test_stalled_scheduler_and_failed_runs_are_visible(
+    api, clock, claim, worker, bridge
+) -> None:
+    created = await api.post(ALARMS, json={**ALARM, "scene": "missing"})
+    assert created.status_code == 201
+    initial = (await api.get("/api/v1/status")).json()
+    assert initial["database"] and initial["bridge"]
+    assert not initial["ready"] and not initial["scheduler"]
+    assert initial["nextStartAt"] == "2026-12-28T06:00:00Z"
+    assert initial["lastFailureAt"] is None
+    clock.instant = START
+    run_id = await claim()
+    await worker(run_id)
+    status = (await api.get("/api/v1/status")).json()
+    assert status["lastFailureAt"] == "2026-12-28T06:00:00Z"
+    assert not bridge.dims

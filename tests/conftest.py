@@ -86,6 +86,8 @@ class TestBridge:
             yield await self.events.get()
 
     async def list_scenes(self) -> list[Scene]:
+        if self.fail == "list":
+            raise BridgeUnavailable
         return [Scene(UUID(int=10), "Dawn", "Bedroom", "room")]
 
     async def start(self, sunrise: Sunrise) -> None:

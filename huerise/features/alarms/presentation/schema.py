@@ -72,3 +72,14 @@ class RunResponse(Schema):
     next_check_at: datetime | None
     attempts: int
     last_error: Failure | None
+
+
+class StatusResponse(Schema):
+    ready: bool
+    database: bool
+    scheduler: bool
+    bridge: bool
+    last_poll_at: datetime | None
+    last_bridge_check_at: datetime | None
+    next_start_at: datetime | None
+    last_failure_at: datetime | None

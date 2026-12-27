@@ -43,6 +43,7 @@ architecture:
   cross_feature:
     default: deny
     allow:
+      health.presentation: [alarms.application]
       alarms.application: [sunrise.application, sunrise.domain]
       alarms.domain: [sunrise.domain]
       alarms.infrastructure: [sunrise.domain]

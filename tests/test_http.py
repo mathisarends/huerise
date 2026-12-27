@@ -22,6 +22,7 @@ async def test_authentication_protects_reads_writes_and_mcp_discovery(
 ) -> None:
     api.headers["Authorization"] = value
     for method, path in [
+        ("GET", "status"),
         ("GET", "profiles"),
         ("GET", "scenes"),
         ("POST", "sunrises"),

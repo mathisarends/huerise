@@ -5,13 +5,17 @@ from fastapi_canon import Background, Inject, Scoped
 from huerise.clock import Clock
 from huerise.features.sunrise.application import Bridge
 
-from .application import ClaimDue, Dispatch, RunAccess
+from .application import ClaimDue, Dispatch, Heartbeat, RunAccess
 
 jobs = Background()
 
 
-async def _claim(due: Inject[Scoped[ClaimDue]]) -> UUID | None:
-    return await due()
+async def _claim(
+    due: Inject[Scoped[ClaimDue]], heartbeat: Inject[Heartbeat], clock: Inject[Clock]
+) -> UUID | None:
+    run_id = await due()
+    heartbeat.last_poll = clock()
+    return run_id
 
 
 @jobs.consume(_claim, poll_seconds=1)
