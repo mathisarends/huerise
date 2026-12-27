@@ -109,7 +109,7 @@ function renderHero(now) {
   hero.dataset.id = alarm.id;
   hero.innerHTML = `${art(alarm.scene)}
     <div class="hero-label">${icon("alarm")}Nächster Wecker</div>
-    <button class="hero-time" data-action="edit" aria-label="Wecker um ${alarm.time} bearbeiten">${alarm.time}</button>
+    <button class="hero-time" data-action="time" aria-label="Weckzeit ${alarm.time} ändern">${alarm.time}</button>
     <p id="countdown">${until(wake, now)}</p>
     <div class="hero-actions">
       ${previewButton}
@@ -123,13 +123,15 @@ function alarmRow(alarm) {
   const name = escapeText(alarm.name);
   const skipped = alarm.skip > Date.now() ? new Date(alarm.skip).toLocaleDateString("de-DE", { weekday: "short" }) : "";
   return `<article class="alarm-row${enabled ? "" : " inactive"}" data-id="${id}">
-    <button class="alarm-info" data-action="edit">
-      <time>${time}</time>
-      <span class="details"><span>${name}</span><small>${skipped ? skipped + " übersprungen" : repeatText(alarm)}</small></span>
-      <span class="scene-control">${art(scene, "swatch")}
+    <div class="alarm-info">
+      <button data-action="time" aria-label="Uhrzeit ${time} ändern" title="Uhrzeit ändern"><time>${time}</time></button>
+      <button class="details" data-action="edit" title="Wecker bearbeiten">
+        <span>${name}</span><small>${skipped ? skipped + " übersprungen" : repeatText(alarm)}</small>
+      </button>
+      <button class="scene-control" data-action="light" title="Licht bearbeiten" aria-label="${scenes[scene].name}, ${duration} Minuten bearbeiten">${art(scene, "swatch")}
         <span class="details"><span>${scenes[scene].name}</span><small>${duration} Min.</small></span>
-      </span>
-    </button>
+      </button>
+    </div>
     <button class="switch" role="switch" aria-checked="${enabled}" aria-label="Wecker um ${time}" data-action="toggle"></button>
     <button class="icon" data-action="options" aria-label="Optionen für ${time}">${icon("more")}</button>
   </article>`;
@@ -283,7 +285,7 @@ document.addEventListener("click", event => {
   switch (action) {
     case "toggle":
       if (alarm.date && new Date(`${alarm.date}T${alarm.time}`) <= new Date()) {
-        editAlarm(alarm, alarm.scene, true);
+        editAlarm(alarm, { reactivate: true });
         break;
       }
       alarm.enabled = !alarm.enabled;
@@ -295,8 +297,10 @@ document.addEventListener("click", event => {
     case "skip": skipNext(alarm); break;
     case "delete": confirmDelete(alarm); break;
     case "options": showOptions(alarm); break;
-    case "new": editAlarm(null, scene); break;
-    case "edit": editAlarm(alarm, alarm.scene); break;
+    case "new": editAlarm(null, { scene }); break;
+    case "time":
+    case "light":
+    case "edit": editAlarm(alarm, { shortcut: action }); break;
     case "preview": preview(alarm || sample(scene)); break;
   }
 });
@@ -423,7 +427,7 @@ function pickUnit(unit) {
   $("editorTitle").textContent = `${name} wählen`;
   $("hour").ariaPressed = hours;
   $("minute").ariaPressed = !hours;
-  $("acceptTime").textContent = hours ? "Weiter" : "Übernehmen";
+  $("acceptTime").textContent = hours ? "Weiter" : clock.quick ? "Speichern" : "Übernehmen";
   $("earlier").setAttribute("aria-label", `Eine ${name} früher`);
   $("later").setAttribute("aria-label", `Eine ${name} später`);
   dial.setAttribute("aria-label", name);
@@ -456,6 +460,7 @@ function showPicker(open) {
   cancelAnimationFrame(clock?.frame);
   $("alarmDetails").hidden = $("alarmActions").hidden = $("openTime").hidden = open;
   $("timePicker").hidden = $("timeParts").hidden = $("timeActions").hidden = !open;
+  $("remove").hidden = open || !editedAlarm;
   $("editorScroll").scrollTop = 0;
   if (!open) {
     $("editorTitle").textContent = editedAlarm ? "Wecker bearbeiten" : "Neuer Wecker";
@@ -467,11 +472,20 @@ function showPicker(open) {
 
 function chooseTime(initial) {
   const [hour, minute] = wakeTime.split(":").map(Number);
-  clock = { hour, minute, initial };
+  const quick = Boolean(initial && editedAlarm);
+  clock = { hour, minute, initial, quick };
+  $("showDetails").hidden = !quick;
+  $("cancelTime").hidden = quick;
   showCalendar(false);
   showPicker(true);
   pickUnit("hour");
   dial.focus({ preventScroll: true });
+}
+
+function applyTime() {
+  wakeTime = timeAt(clock.hour * 60 + clock.minute);
+  showPicker(false);
+  $("openTime").focus({ preventScroll: true });
 }
 
 function acceptTime() {
@@ -480,9 +494,8 @@ function acceptTime() {
     dial.focus({ preventScroll: true });
     return;
   }
-  wakeTime = timeAt(clock.hour * 60 + clock.minute);
-  showPicker(false);
-  $("openTime").focus({ preventScroll: true });
+  applyTime();
+  if (clock.quick) $("alarmForm").requestSubmit();
 }
 
 function cancelTime() {
@@ -577,6 +590,7 @@ $("hour").onclick = () => pickUnit("hour");
 $("minute").onclick = () => pickUnit("minute");
 $("openTime").onclick = () => chooseTime(false);
 $("acceptTime").onclick = acceptTime;
+$("showDetails").onclick = applyTime;
 $("cancelTime").onclick = cancelTime;
 $("editor").onclose = () => cancelAnimationFrame(clock?.frame);
 
@@ -668,6 +682,8 @@ function updateDuration() {
   parentElement.style.setProperty("--progress", durationPosition(value));
   parentElement.style.setProperty("--turn", `${(value - 30) * 3}deg`);
   for (const mark of $("durationMarks").children) mark.ariaPressed = mark.value === value;
+  const scene = $("alarmForm").elements.scene.value;
+  $("lightSummary").textContent = `${scenes[scene].name} · ${value} Min.`;
   updateLightStart(minutes(wakeTime));
 }
 
@@ -692,8 +708,17 @@ function refreshStart() {
     if (next <= now) next.setDate(next.getDate() + 1);
     $("once").value = localDate(next);
   }
-  $("dateText").textContent = dateLabel($("once").value);
+  updateScheduleSummary();
   if (!$("calendarGrid").hidden) renderCalendar();
+}
+
+function updateScheduleSummary() {
+  const days = chosenDays();
+  const date = dateLabel($("once").value);
+  $("dateText").textContent = date;
+  $("scheduleSummary").textContent = $("once").disabled
+    ? (days.length ? repeatText({ days }) : "Tage auswählen")
+    : date;
 }
 
 function changeMode() {
@@ -703,11 +728,19 @@ function changeMode() {
   $("days").hidden = !weekly;
   $("dateField").hidden = weekly;
   $("once").disabled = weekly;
-  const invalid = weekly && !chosenDays().length;
-  $("dayError").hidden = !invalid;
-  $("alarmForm").querySelector('[type="submit"]').disabled = invalid;
+  $("dayError").hidden = !weekly || chosenDays().length > 0;
+  updateScheduleSummary();
 }
 
+$("schedulePanel").ontoggle = () => {
+  if (!$("schedulePanel").open) showCalendar(false);
+};
+$("lightPanel").ontoggle = async () => {
+  const panel = $("lightPanel");
+  if (!panel.open) return;
+  await Promise.allSettled(panel.getAnimations({ subtree: true }).map(animation => animation.finished));
+  if (panel.open && $("editor").open) panel.scrollIntoView({ block: "nearest" });
+};
 $("days").onclick = event => {
   const button = event.target.closest("button");
   if (!button) return;
@@ -717,14 +750,15 @@ $("days").onclick = event => {
 $("frequency").onchange = changeMode;
 $("sceneOptions").onchange = refreshStart;
 
-function editAlarm(alarm, scene = "dawn", reactivate = false) {
+function editAlarm(alarm, { scene = alarm?.scene || "dawn", reactivate = false, shortcut } = {}) {
   editedAlarm = alarm;
   shouldEnable = reactivate || !alarm || alarm.enabled;
   $("alarmName").value = alarm?.name || "";
   wakeTime = alarm?.time || "07:30";
   $("duration").value = alarm?.duration || 30;
   $("alarmForm").elements.scene.value = scene;
-  $("remove").hidden = !alarm;
+  $("schedulePanel").open = reactivate;
+  $("lightPanel").open = shortcut === "light";
   fixedDate = Boolean(alarm?.date && !reactivate);
   if (fixedDate) $("once").value = alarm.date;
   $("alarmForm").elements.mode.value = alarm?.date ? "once" : "weekly";
@@ -733,7 +767,7 @@ function editAlarm(alarm, scene = "dawn", reactivate = false) {
   changeMode();
   showPicker(false);
   $("editor").showModal();
-  if (!alarm) chooseTime(true);
+  if (!alarm || shortcut === "time") chooseTime(true);
 }
 
 function draft() {
@@ -744,7 +778,7 @@ function draft() {
     time: wakeTime,
     scene: $("alarmForm").elements.scene.value,
     duration: Number($("duration").value),
-    days, date: days.length ? null : $("once").value, enabled: shouldEnable,
+    days, date: $("once").disabled ? null : $("once").value, enabled: shouldEnable,
   };
 }
 
@@ -754,7 +788,13 @@ $("alarmForm").onsubmit = event => {
   event.preventDefault();
   if (!$("timePicker").hidden) return;
   const alarm = draft();
+  if (!alarm.date && !alarm.days.length) {
+    $("schedulePanel").open = true;
+    dayButtons[0].focus();
+    return;
+  }
   if (alarm.date && new Date(`${alarm.date}T${alarm.time}`) <= new Date()) {
+    $("schedulePanel").open = true;
     $("dateError").hidden = false;
     $("dateField").focus();
     return;
