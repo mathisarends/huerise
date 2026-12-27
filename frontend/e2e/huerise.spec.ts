@@ -8,8 +8,8 @@ const client = createClient({
 const api = client.huerise;
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
-async function login(page: Page) {
-  await page.goto("/");
+async function login(page: Page, url = "/") {
+  await page.goto(url);
   await page.getByLabel("Huerise-Schlüssel").fill("demo");
   await button(page, "Verbinden").click();
   await expect(page.getByRole("heading", { name: "Meine Wecker" })).toBeVisible();
@@ -49,6 +49,14 @@ test.afterAll(async () => {
   await client.close();
 });
 
+test("serves the SDK locally and proxies versioned requests during development", async ({
+  page,
+}) => {
+  await login(page, "http://127.0.0.1:5188");
+  await button(page, "Lichtszenen").click();
+  await expect(page.getByRole("heading", { name: "Lavendel" })).toBeVisible();
+});
+
 test("uses a tab-scoped key and remembers preferences after disconnect", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Huerise-Schlüssel").fill("wrong");
@@ -84,7 +92,14 @@ test("creates a weekly alarm on the touch dial, skips and undoes, then edits and
   await button(page, "15 Minuten").tap();
   await page.locator("#schedulePanel summary").tap();
   await expect(page.locator("#lightPanel")).not.toHaveAttribute("open");
-  for (const day of ["Mo", "Mi", "Fr"]) await button(page, day).tap();
+  const today = new Intl.DateTimeFormat("en-US", {
+    weekday: "short",
+    timeZone: "Europe/Berlin",
+  }).format(new Date());
+  const avoidToday = ["Tue", "Thu"].includes(today);
+  const selected = avoidToday ? ["mon", "wed"] : ["tue", "thu"];
+  for (const day of avoidToday ? ["Di", "Do", "Fr"] : ["Mo", "Mi", "Fr"])
+    await button(page, day).tap();
   await button(page, "Speichern").tap();
   await expect(page.locator(".alarm-row")).toHaveCount(1);
   const [created] = await api.listAlarms();
@@ -92,7 +107,7 @@ test("creates a weekly alarm on the touch dial, skips and undoes, then edits and
     name: "Frühsport",
     wakeTime: "08:25:00",
     durationSeconds: 900,
-    weekdays: ["tue", "thu"],
+    weekdays: selected,
     scene: "00000000-0000-0000-0000-000000000003",
   });
   await button(page, "Überspringen").tap();
@@ -129,7 +144,7 @@ test("creates a weekly alarm on the touch dial, skips and undoes, then edits and
   await expect(page.locator(".alarm-row")).toHaveCount(1);
   expect((await api.listAlarms())[0]).toMatchObject({
     enabled: false,
-    weekdays: ["tue", "thu"],
+    weekdays: selected,
     wakeTime: "19:56:00",
   });
 });
@@ -158,6 +173,37 @@ test("uses the German one-off calendar and reopens the saved date", async ({ pag
   await button(page, "Speichern").click();
   await expect(page.getByText("Wecker gespeichert")).toBeVisible();
   expect((await api.listAlarms())[0]?.onDate).toBeNull();
+});
+
+test("distinguishes the same scene name across rooms and saves the chosen UUID", async ({
+  page,
+}) => {
+  const scenes = await api.listScenes();
+  const secondRoom = scenes[2];
+  if (!secondRoom) throw new Error("Missing test scene");
+  await page.route("**/api/v1/scenes", (route) =>
+    route.fulfill({
+      json: scenes.map((scene) =>
+        scene.id === secondRoom.id ? { ...scene, group: "Gästezimmer", name: "Morgenrot" } : scene,
+      ),
+    }),
+  );
+  await login(page);
+  await button(page, "Neuer Wecker").click();
+  await button(page, "Weiter").click();
+  await button(page, "Übernehmen").click();
+  await expect(page.locator("#lightPanel summary")).toContainText("Szene wählen");
+  await expect(button(page, "Vorschau")).toBeDisabled();
+  await page.locator("#lightPanel summary").click();
+  await button(page, "Alle Szenen und Profile").click();
+  await page.getByLabel("Szene oder Raum suchen").fill("Gäste");
+  await expect(page.locator(".picker-list button")).toHaveCount(1);
+  await page.locator(".picker-list button").click();
+  await page.locator("#lightPanel summary").click();
+  await expect(page.locator("#lightPanel summary")).toContainText("Morgenrot · Gästezimmer");
+  await button(page, "Speichern").click();
+  await expect(page.locator(".alarm-row")).toHaveCount(1);
+  expect((await api.listAlarms())[0]?.scene).toEqual(secondRoom.id);
 });
 
 test("previews locally and controls only confirmed live runs", async ({ page }) => {
