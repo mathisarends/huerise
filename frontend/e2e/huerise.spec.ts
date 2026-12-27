@@ -307,10 +307,11 @@ test("fits the compact dialog, touch dial and calendar in portrait and landscape
 
 test("clears an expired key, then supports a login without browser storage", async ({ page }) => {
   await login(page);
+  await button(page, "Einstellungen").click();
+  await expect(button(page, "Verbindung prüfen")).toBeEnabled();
   await page.route("**/api/v1/status", (route) =>
     route.fulfill({ status: 401, json: { code: "authentication_required", status: 401 } }),
   );
-  await button(page, "Einstellungen").click();
   await button(page, "Verbindung prüfen").click();
   await expect(page.getByRole("alert")).toContainText("nicht mehr gültig");
   expect(await page.evaluate(() => sessionStorage.length)).toBe(0);
