@@ -72,10 +72,13 @@ class AlarmService:
         schedule = changes.apply_to(alarm.schedule)
         sunrise = alarm.sunrise
         if changes.profile is not None or changes.scene is not None:
+            duration = changes.duration_seconds
+            if changes.scene is not None and duration is None:
+                duration = sunrise.duration_seconds
             sunrise = await self.plans.resolve(
                 profile=changes.profile,
                 scene=changes.scene,
-                duration_seconds=changes.duration_seconds,
+                duration_seconds=duration,
             )
         elif changes.duration_seconds is not None:
             sunrise = replace(sunrise, duration_seconds=changes.duration_seconds)

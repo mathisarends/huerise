@@ -80,6 +80,29 @@ async def test_one_time_alarm_wire_contract(api) -> None:
     assert (await api.get(f"{ROOT}/alarms")).json() == []
 
 
+async def test_scene_update_keeps_the_fade_until_a_profile_is_selected(api) -> None:
+    created = await api.post(
+        f"{ROOT}/alarms",
+        json={
+            "profile": "morning",
+            "durationSeconds": 900,
+            "wakeTime": "07:30",
+            "timezone": "Europe/Berlin",
+            "weekdays": ["mon"],
+        },
+    )
+    alarm = created.json()
+    url = f"{ROOT}/alarms/{alarm['id']}"
+    direct = (await api.patch(url, json={"scene": "Bedroom/Relax"})).json()
+    assert direct["profile"] is None
+    assert direct["scene"] == "Bedroom/Relax"
+    assert direct["durationSeconds"] == 900
+    assert direct["nextStartAt"] == alarm["nextStartAt"]
+    profile = (await api.patch(url, json={"profile": "morning"})).json()
+    assert profile["scene"] == "Bedroom/Dawn"
+    assert profile["durationSeconds"] == 1800
+
+
 @pytest.mark.parametrize(
     ("path", "body", "code"),
     [

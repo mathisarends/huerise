@@ -22,8 +22,10 @@ every request with the Huerise bearer token. Discovery is protected as well.
 Use `{"sunrise":{}}` for the default profile. For a one-time alarm, replace
 `weekdays` with `"onDate":"2030-07-14"` using a future local date.
 Weekdays are `mon`, `tue`, `wed`, `thu`, `fri`, `sat`, `sun`.
-An update changes only the supplied fields. Setting a date replaces the weekly
-schedule and setting weekdays replaces the date. Set `enabled` to pause or resume.
+Setting a date replaces the weekly schedule and setting weekdays replaces
+the date. Changing the scene keeps the current duration. Selecting a profile
+applies its scene and duration. You can override either duration with
+`durationSeconds` in the same request. Set `enabled` to pause or resume.
 A completed one-time alarm needs a future date to resume.
 
 Test discovery and list alarms from Python with the key exported:
