@@ -91,5 +91,6 @@ jobs:
           curl -fsS -H "Authorization: Bearer $HUERISE_API_KEY" http://127.0.0.1:8000/api/v1/alarms | grep -Fx '[]'
           curl -fsS -H "Authorization: Bearer $HUERISE_API_KEY" http://127.0.0.1:8000/api/v1/alarm-runs/active | grep -Fx '[]'
           curl --retry 5 --retry-delay 1 --retry-all-errors -fsS http://127.0.0.1:8080/ | grep -F 'id="root"'
+          curl -fsSI http://127.0.0.1:8080/manifest.webmanifest | grep -Fi 'Content-Type: application/manifest+json'
           test "$(curl -sS -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/v1/status)" = 401
           curl -fsS -H "Authorization: Bearer $HUERISE_API_KEY" http://127.0.0.1:8080/api/v1/alarms | grep -Fx '[]'
