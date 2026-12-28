@@ -3,7 +3,7 @@ import type {
   ProfileResponse,
   SceneLightResponse,
   SceneResponse,
-} from "@huerise/api";
+} from "@huerise/api/huerise";
 
 export const artwork = {
   dawn: { glow: "#ffe799", filter: "none" },

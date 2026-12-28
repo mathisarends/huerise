@@ -1,31 +1,12 @@
-export { createClient, type Client } from "./client.js";
-export type { ClientOptions } from "./context.js";
+export { createClient, type Client } from "./client.ts";
+export type { ClientOptions } from "./context.ts";
 export type {
   ClientAuth,
   AuthContext,
   AuthCredentials,
-} from "./runtime/auth.js";
-export * from "./models.js";
-export { problemFrom } from "./problems.js";
-export type {
-  ProblemByCode,
-  HueriseCancelRunProblem,
-  HueriseCreateAlarmProblem,
-  HueriseDeleteAlarmProblem,
-  HueriseGetStatusProblem,
-  HueriseListActiveRunsProblem,
-  HueriseListAlarmsProblem,
-  HueriseListProfilesProblem,
-  HueriseListRunsProblem,
-  HueriseListScenesProblem,
-  HueriseSkipNextProblem,
-  HueriseSnoozeProblem,
-  HueriseStartProblem,
-  HueriseUndoSkipProblem,
-  HueriseUpdateAlarmProblem,
-  SystemHealthCheckProblem,
-  SystemReadyProblem,
-} from "./problems.js";
+} from "./transport/auth.ts";
+export { problemFrom } from "./problems.ts";
+export type { ProblemByCode } from "./problems.ts";
 export {
   ApiError,
   ProblemError,
@@ -33,13 +14,13 @@ export {
   TransportError,
   type Problem,
   type ValidationIssue,
-} from "./runtime/problem.js";
-export type { HttpOptions } from "./runtime/http.js";
+} from "./transport/problem.ts";
+export type { HttpOptions } from "./transport/http.ts";
 export {
   HttpError,
   HttpTimeoutError,
   isHttpError,
-} from "./runtime/http-errors.js";
+} from "./transport/http-errors.ts";
 export const problemCodes = {
   alarmChanged: "alarm_changed",
   alarmNotFound: "alarm_not_found",
@@ -62,3 +43,6 @@ export const problemCodes = {
   sunriseInterrupted: "sunrise_interrupted",
   validationError: "validation_error",
 } as const;
+export type { InternalServerProblem } from "./models.ts";
+export * as huerise from "./huerise/index.ts";
+export * as system from "./system/index.ts";

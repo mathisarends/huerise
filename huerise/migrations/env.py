@@ -1,3 +1,22 @@
-from fastapi_canon.integrations.database import run_alembic_environment
+from alembic import context
+from sqlalchemy import URL, NullPool, create_engine
 
-run_alembic_environment()
+from huerise.env import EnvSettings
+from huerise.features.alarms.infrastructure.orm import Base
+
+database = context.config.attributes.get("database") or EnvSettings().database
+# sqlite3 commits DDL immediately unless autocommit is explicitly off.
+engine = create_engine(
+    URL.create("sqlite", database=str(database.resolve())),
+    connect_args={"autocommit": False},
+    poolclass=NullPool,
+)
+with engine.connect() as connection:
+    context.configure(
+        connection=connection,
+        target_metadata=Base.metadata,
+        render_as_batch=True,
+        transactional_ddl=True,
+    )
+    with context.begin_transaction():
+        context.run_migrations()

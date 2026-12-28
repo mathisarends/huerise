@@ -1,4 +1,5 @@
-import { ApiError, type Client, createClient, type ProblemByCode, problemFrom } from "@huerise/api";
+import { ApiError, createClient, type ProblemByCode, problemFrom } from "@huerise/api";
+import type { HueriseClient } from "@huerise/api/huerise";
 import { MutationCache, QueryClient, useQuery } from "@tanstack/react-query";
 import { createContext, useContext, useMemo } from "react";
 import { catalog } from "./scenes/catalog";
@@ -84,8 +85,7 @@ export function connect(key: string, expired: () => void) {
 }
 
 export type Session = ReturnType<typeof connect>;
-type Api = Client["huerise"];
-export const ApiContext = createContext<Api | null>(null);
+export const ApiContext = createContext<HueriseClient | null>(null);
 export function useApi() {
   const api = useContext(ApiContext);
   if (!api) throw new Error("Missing session");

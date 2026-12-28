@@ -6,9 +6,10 @@ requires-python = ">=3.14,<3.16"
 readme = "README.md"
 license = "MIT"
 dependencies = [
+    "alembic>=1.16,<2",
     "dishka>=1.10,<1.11",
     "fastapi>=0.165,<1",
-    "fastapi-canon[mcp,migrations,server,settings,sqlite]==0.50.0",
+    "fastapi-canon[mcp,server,settings,sqlite]==0.51.0",
     "fastmcp>=4.2,<5",
     "httpx2>=2.17,<3",
     "hueify==0.13.0",
@@ -40,6 +41,9 @@ dev = [
     "ty>=1",
     "smelt-cli==0.38.0",
 ]
+
+[tool.alembic]
+script_location = "huerise:migrations"
 
 [tool.pytest.ini_options]
 addopts = ["--import-mode=importlib", "--strict-markers"]

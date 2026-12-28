@@ -4,8 +4,18 @@
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./dist/index.js",
-    "./models": "./dist/models.js"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./huerise": {
+      "types": "./dist/huerise/index.d.ts",
+      "import": "./dist/huerise/index.js"
+    },
+    "./system": {
+      "types": "./dist/system/index.d.ts",
+      "import": "./dist/system/index.js"
+    }
   },
   "scripts": {
     "build": "tsc -p tsconfig.json"

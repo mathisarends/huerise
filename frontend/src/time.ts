@@ -1,4 +1,4 @@
-import type { AlarmResponse, Weekday } from "@huerise/api";
+import type { AlarmResponse, Weekday } from "@huerise/api/huerise";
 import { Temporal } from "@js-temporal/polyfill";
 
 export const weekdays: Weekday[] = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"];

@@ -1,9 +1,12 @@
+import sqlite3
 import sys
-from unittest.mock import Mock, call
+from contextlib import closing
+from unittest.mock import Mock
 
 import pytest
 
 from huerise import server
+from huerise.platform.database import upgrade_database
 
 
 @pytest.mark.parametrize(
@@ -17,41 +20,54 @@ def test_serve_migrates_before_starting_the_server(
     database = tmp_path / "data" / "alarms.sqlite3"
     monkeypatch.setenv("HUERISE_DATABASE", str(database))
     monkeypatch.setenv("HUERISE_API_KEY", "test-api-key")
-    canon = Mock(side_effect=[0, 3])
+    canon = Mock(return_value=3)
     monkeypatch.setattr(server, "canon", canon)
 
     assert server.main(["serve", "--port", "8123", *options]) == 3
 
-    assert database.parent.is_dir()
-    assert canon.call_args_list == [
-        call(["db", "--app", "huerise.main:app", "upgrade", "head"]),
-        call(
-            [
-                "serve",
-                "--app",
-                "huerise.main:app",
-                "--host",
-                "127.0.0.1",
-                "--port",
-                "8123",
-                *options,
-            ]
-        ),
-    ]
+    with closing(sqlite3.connect(database)) as connection:
+        versions = connection.execute("SELECT version_num FROM alembic_version")
+        assert versions.fetchall() == [("0003",)]
+    canon.assert_called_once_with(
+        [
+            "serve",
+            "--app",
+            "huerise.main:app",
+            "--host",
+            "127.0.0.1",
+            "--port",
+            "8123",
+            *options,
+        ]
+    )
 
 
-def test_failed_migration_prevents_startup(tmp_path, monkeypatch, capsys) -> None:
+def test_unreadable_database_prevents_startup(tmp_path, monkeypatch, capsys) -> None:
     monkeypatch.setenv("HUERISE_DATABASE", str(tmp_path))
     monkeypatch.setenv("HUERISE_API_KEY", "test-api-key")
-    monkeypatch.setattr(server, "_APP", "huerise.app:create_app")
-    canon = Mock(wraps=server.canon)
+    canon = Mock()
     monkeypatch.setattr(server, "canon", canon)
 
     assert server.main(["serve"]) == 2
-    canon.assert_called_once_with(
-        ["db", "--app", "huerise.app:create_app", "upgrade", "head"]
-    )
-    assert "Database command failed" in capsys.readouterr().err
+    canon.assert_not_called()
+    assert "Database upgrade failed" in capsys.readouterr().err
+
+
+def test_database_from_a_newer_version_prevents_startup(
+    tmp_path, monkeypatch, capsys
+) -> None:
+    database = tmp_path / "alarms.sqlite3"
+    upgrade_database(database)
+    with closing(sqlite3.connect(database)) as connection, connection:
+        connection.execute("UPDATE alembic_version SET version_num = '9999'")
+    monkeypatch.setenv("HUERISE_DATABASE", str(database))
+    monkeypatch.setenv("HUERISE_API_KEY", "test-api-key")
+    canon = Mock()
+    monkeypatch.setattr(server, "canon", canon)
+
+    assert server.main(["serve"]) == 2
+    canon.assert_not_called()
+    assert "9999" in capsys.readouterr().err
 
 
 def test_negative_shutdown_timeout_is_rejected_before_migration(monkeypatch) -> None:

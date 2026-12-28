@@ -10,9 +10,10 @@ jobs = Background()
 
 
 async def _claim(
-    due: Inject[Scoped[ClaimDue]], heartbeat: Inject[Heartbeat], clock: Inject[Clock]
+    claims: Inject[Scoped[ClaimDue]], heartbeat: Inject[Heartbeat], clock: Inject[Clock]
 ) -> RunId | None:
-    run_id = await due()
+    async with claims.open() as claim_due:
+        run_id = await claim_due()
     heartbeat.last_poll = clock()
     return run_id
 

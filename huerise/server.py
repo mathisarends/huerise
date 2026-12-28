@@ -1,10 +1,14 @@
 import argparse
+import sys
 from importlib.metadata import version
 
+from alembic.util import CommandError
 from fastapi_canon.cli import main as canon
 from pydantic import ValidationError
+from sqlalchemy.exc import SQLAlchemyError
 
 from .env import EnvSettings
+from .platform.database import upgrade_database
 
 _APP = "huerise.main:app"
 
@@ -38,9 +42,11 @@ def main(argv: list[str] | None = None) -> int:
         parser.error(f"{issue['loc'][0]}: {issue['msg']}")
 
     env.database.resolve().parent.mkdir(parents=True, exist_ok=True)
-    status = canon(["db", "--app", _APP, "upgrade", "head"])
-    if status:
-        return status
+    try:
+        upgrade_database(env.database)
+    except (CommandError, SQLAlchemyError) as error:
+        print(f"Database upgrade failed: {error}", file=sys.stderr)
+        return 2
 
     options = ["--host", args.host, "--port", str(args.port)]
     if args.reload:

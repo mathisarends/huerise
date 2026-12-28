@@ -1,4 +1,4 @@
-import type { Failure, RunResponse, RunStatus, StopMode } from "@huerise/api";
+import type { Failure, RunResponse, RunStatus, StopMode } from "@huerise/api/huerise";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { messageFor, useApi } from "./api";

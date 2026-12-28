@@ -172,4 +172,10 @@ async def worker(api, app):
 
 @pytest.fixture
 async def claim(api, app):
-    return await app.state.dishka_container.get(Scoped[ClaimDue])
+    claims = await app.state.dishka_container.get(Scoped[ClaimDue])
+
+    async def claim_once():
+        async with claims.open() as claim_due:
+            return await claim_due()
+
+    return claim_once

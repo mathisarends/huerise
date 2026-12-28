@@ -7,25 +7,18 @@ import pytest
 from fastapi import FastAPI
 from fastapi_canon import inspect_app
 from fastapi_canon.integrations import Database
-from fastapi_canon.integrations.database import installed_database
 from fastapi_canon.testing import running
 
 from huerise.app import create_app
 from huerise.features.health.presentation.router import router as health_router
-
-
-async def migrate(app: FastAPI) -> None:
-    db = installed_database(app)
-    assert db and db.migrations
-    async with db.database.open_engine() as engine:
-        await db.migrations.upgrade(engine)
+from huerise.platform.database import upgrade_database
 
 
 async def test_real_job_claims_one_alarm_after_restart(
-    composition, clock, bridge
+    composition, env, clock, bridge
 ) -> None:
     first = composition.build(FastAPI(), background=False)
-    await migrate(first)
+    upgrade_database(env.database)
     headers = {"Authorization": "Bearer test-api-key"}
     async with (
         running(first),
@@ -161,9 +154,10 @@ async def test_real_app_health_and_missing_credentials(
         monkeypatch.setenv("HUE_BRIDGE_IP", credentials[0])
         monkeypatch.setenv("HUE_APP_KEY", credentials[1])
     monkeypatch.setenv("HUERISE_API_KEY", "test-api-key")
-    monkeypatch.setenv("HUERISE_DATABASE", str(tmp_path / "test.sqlite3"))
+    database = tmp_path / "test.sqlite3"
+    monkeypatch.setenv("HUERISE_DATABASE", str(database))
     app = create_app()
-    await migrate(app)
+    upgrade_database(database)
     async with (
         running(app),
         httpx2.AsyncClient(

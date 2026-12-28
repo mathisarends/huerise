@@ -1,4 +1,4 @@
-import type { AlarmResponse } from "@huerise/api";
+import type { AlarmResponse } from "@huerise/api/huerise";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { messageFor, useApi } from "../api";
