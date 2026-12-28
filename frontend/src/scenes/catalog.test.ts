@@ -1,4 +1,4 @@
-import type { SceneResponse } from "@huerise/api";
+import type { SceneResponse } from "@huerise/api/huerise";
 import { expect, it } from "vitest";
 import { catalog, compactSceneLabel, describeScene } from "./catalog";
 

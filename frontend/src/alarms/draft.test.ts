@@ -1,4 +1,4 @@
-import { AlarmId, type AlarmResponse } from "@huerise/api";
+import { AlarmId, type AlarmResponse } from "@huerise/api/huerise";
 import { describe, expect, it } from "vitest";
 import { catalog } from "../scenes/catalog";
 import { countdown, earliestDay, upcoming } from "../time";

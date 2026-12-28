@@ -1,4 +1,4 @@
-import type { AlarmResponse } from "@huerise/api";
+import type { AlarmResponse } from "@huerise/api/huerise";
 import { useMutation } from "@tanstack/react-query";
 import { messageFor, useApi } from "../api";
 import { ArtImage, Dot, Feedback, Icon, Sheet } from "../components/ui";

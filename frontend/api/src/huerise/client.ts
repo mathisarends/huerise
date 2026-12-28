@@ -1,19 +1,48 @@
-import { Resource } from "../context.js";
-import { operations } from "../problems.js";
-import type * as M from "../models.js";
-import type { HttpOptions } from "../runtime/http.js";
-import { path } from "../runtime/url.js";
+import { Resource } from "../context.ts";
+import type { HttpOptions } from "../transport/http.ts";
+import { path } from "../transport/url.ts";
+import type {
+  AlarmId,
+  AlarmResponse,
+  CancelRun,
+  CreateAlarm,
+  ProfileResponse,
+  RunId,
+  RunResponse,
+  SceneResponse,
+  Snooze,
+  StartedResponse,
+  StatusResponse,
+  SunriseRequest,
+  UpdateAlarm,
+} from "./models.ts";
+import {
+  withCancelRunErrors,
+  withCreateAlarmErrors,
+  withDeleteAlarmErrors,
+  withGetStatusErrors,
+  withListActiveRunsErrors,
+  withListAlarmsErrors,
+  withListProfilesErrors,
+  withListRunsErrors,
+  withListScenesErrors,
+  withSkipNextErrors,
+  withSnoozeErrors,
+  withStartErrors,
+  withUndoSkipErrors,
+  withUpdateAlarmErrors,
+} from "./errors.ts";
 
-export class HueriseApi extends Resource {
+export class HueriseClient extends Resource {
   /**
    * Cancel Run
    *
    * HTTP POST /api/v1/alarm-runs/{run_id}/cancel
    */
-  readonly cancelRun = Object.assign((
-    input: { runId: M.RunId; body?: M.CancelRun | null },
+  readonly cancelRun = withCancelRunErrors((
+    input: { runId: RunId; body?: CancelRun | null },
     options?: HttpOptions,
-  ): Promise<M.RunResponse> => {
+  ): Promise<RunResponse> => {
     return Resource.context(this).http.post(
       path`/api/v1/alarm-runs/${input.runId}/cancel`,
       {
@@ -23,32 +52,32 @@ export class HueriseApi extends Resource {
         body: input.body,
       },
     );
-  }, { problemFrom: operations.HueriseCancelRunProblem });
+  });
 
   /**
    * Create Alarm
    *
    * HTTP POST /api/v1/alarms
    */
-  readonly createAlarm = Object.assign((
-    input: { body: M.CreateAlarm },
+  readonly createAlarm = withCreateAlarmErrors((
+    input: { body: CreateAlarm },
     options?: HttpOptions,
-  ): Promise<M.AlarmResponse> => {
+  ): Promise<AlarmResponse> => {
     return Resource.context(this).http.post("/api/v1/alarms", {
       ...options,
       operation: "huerise.create_alarm",
       responses: { "201": ["application/json"] },
       body: input.body,
     });
-  }, { problemFrom: operations.HueriseCreateAlarmProblem });
+  });
 
   /**
    * Delete Alarm
    *
    * HTTP DELETE /api/v1/alarms/{alarm_id}
    */
-  readonly deleteAlarm = Object.assign((
-    input: { alarmId: M.AlarmId; expectedRevision?: number | null },
+  readonly deleteAlarm = withDeleteAlarmErrors((
+    input: { alarmId: AlarmId; expectedRevision?: number | null },
     options?: HttpOptions,
   ): Promise<void> => {
     return Resource.context(this).http.delete(
@@ -60,109 +89,109 @@ export class HueriseApi extends Resource {
         query: { expectedRevision: input.expectedRevision },
       },
     );
-  }, { problemFrom: operations.HueriseDeleteAlarmProblem });
+  });
 
   /**
    * Get Status
    *
    * HTTP GET /api/v1/status
    */
-  readonly getStatus = Object.assign((
+  readonly getStatus = withGetStatusErrors((
     options?: HttpOptions,
-  ): Promise<M.StatusResponse> => {
+  ): Promise<StatusResponse> => {
     return Resource.context(this).http.get("/api/v1/status", {
       ...options,
       operation: "huerise.get_status",
       responses: { "200": ["application/json"] },
     });
-  }, { problemFrom: operations.HueriseGetStatusProblem });
+  });
 
   /**
    * List Active Runs
    *
    * HTTP GET /api/v1/alarm-runs/active
    */
-  readonly listActiveRuns = Object.assign((
+  readonly listActiveRuns = withListActiveRunsErrors((
     options?: HttpOptions,
-  ): Promise<M.RunResponse[]> => {
+  ): Promise<RunResponse[]> => {
     return Resource.context(this).http.get("/api/v1/alarm-runs/active", {
       ...options,
       operation: "huerise.list_active_runs",
       responses: { "200": ["application/json"] },
     });
-  }, { problemFrom: operations.HueriseListActiveRunsProblem });
+  });
 
   /**
    * List Alarms
    *
    * HTTP GET /api/v1/alarms
    */
-  readonly listAlarms = Object.assign((
+  readonly listAlarms = withListAlarmsErrors((
     options?: HttpOptions,
-  ): Promise<M.AlarmResponse[]> => {
+  ): Promise<AlarmResponse[]> => {
     return Resource.context(this).http.get("/api/v1/alarms", {
       ...options,
       operation: "huerise.list_alarms",
       responses: { "200": ["application/json"] },
     });
-  }, { problemFrom: operations.HueriseListAlarmsProblem });
+  });
 
   /**
    * List Profiles
    *
    * HTTP GET /api/v1/profiles
    */
-  readonly listProfiles = Object.assign((
+  readonly listProfiles = withListProfilesErrors((
     options?: HttpOptions,
-  ): Promise<M.ProfileResponse[]> => {
+  ): Promise<ProfileResponse[]> => {
     return Resource.context(this).http.get("/api/v1/profiles", {
       ...options,
       operation: "huerise.list_profiles",
       responses: { "200": ["application/json"] },
     });
-  }, { problemFrom: operations.HueriseListProfilesProblem });
+  });
 
   /**
    * List Runs
    *
    * HTTP GET /api/v1/alarm-runs
    */
-  readonly listRuns = Object.assign((
-    input: { alarmId?: M.AlarmId | null; limit?: number } = {},
+  readonly listRuns = withListRunsErrors((
+    input: { alarmId?: AlarmId | null; limit?: number } = {},
     options?: HttpOptions,
-  ): Promise<M.RunResponse[]> => {
+  ): Promise<RunResponse[]> => {
     return Resource.context(this).http.get("/api/v1/alarm-runs", {
       ...options,
       operation: "huerise.list_runs",
       responses: { "200": ["application/json"] },
       query: { alarmId: input.alarmId, limit: input.limit },
     });
-  }, { problemFrom: operations.HueriseListRunsProblem });
+  });
 
   /**
    * List Scenes
    *
    * HTTP GET /api/v1/scenes
    */
-  readonly listScenes = Object.assign((
+  readonly listScenes = withListScenesErrors((
     options?: HttpOptions,
-  ): Promise<M.SceneResponse[]> => {
+  ): Promise<SceneResponse[]> => {
     return Resource.context(this).http.get("/api/v1/scenes", {
       ...options,
       operation: "huerise.list_scenes",
       responses: { "200": ["application/json"] },
     });
-  }, { problemFrom: operations.HueriseListScenesProblem });
+  });
 
   /**
    * Skip Next
    *
    * HTTP POST /api/v1/alarms/{alarm_id}/skip-next
    */
-  readonly skipNext = Object.assign((
-    input: { alarmId: M.AlarmId; expectedRevision?: number | null },
+  readonly skipNext = withSkipNextErrors((
+    input: { alarmId: AlarmId; expectedRevision?: number | null },
     options?: HttpOptions,
-  ): Promise<M.AlarmResponse> => {
+  ): Promise<AlarmResponse> => {
     return Resource.context(this).http.post(
       path`/api/v1/alarms/${input.alarmId}/skip-next`,
       {
@@ -172,17 +201,17 @@ export class HueriseApi extends Resource {
         query: { expectedRevision: input.expectedRevision },
       },
     );
-  }, { problemFrom: operations.HueriseSkipNextProblem });
+  });
 
   /**
    * Snooze
    *
    * HTTP POST /api/v1/alarm-runs/{run_id}/snooze
    */
-  readonly snooze = Object.assign((
-    input: { runId: M.RunId; body: M.Snooze },
+  readonly snooze = withSnoozeErrors((
+    input: { runId: RunId; body: Snooze },
     options?: HttpOptions,
-  ): Promise<M.RunResponse> => {
+  ): Promise<RunResponse> => {
     return Resource.context(this).http.post(
       path`/api/v1/alarm-runs/${input.runId}/snooze`,
       {
@@ -192,34 +221,34 @@ export class HueriseApi extends Resource {
         body: input.body,
       },
     );
-  }, { problemFrom: operations.HueriseSnoozeProblem });
+  });
 
   /**
    * Start
    *
    * HTTP POST /api/v1/sunrises
    */
-  readonly start = Object.assign((
-    input: { body: M.SunriseRequest },
+  readonly start = withStartErrors((
+    input: { body: SunriseRequest },
     options?: HttpOptions,
-  ): Promise<M.StartedResponse> => {
+  ): Promise<StartedResponse> => {
     return Resource.context(this).http.post("/api/v1/sunrises", {
       ...options,
       operation: "huerise.start",
       responses: { "200": ["application/json"] },
       body: input.body,
     });
-  }, { problemFrom: operations.HueriseStartProblem });
+  });
 
   /**
    * Undo Skip
    *
    * HTTP POST /api/v1/alarms/{alarm_id}/undo-skip
    */
-  readonly undoSkip = Object.assign((
-    input: { alarmId: M.AlarmId; expectedRevision?: number | null },
+  readonly undoSkip = withUndoSkipErrors((
+    input: { alarmId: AlarmId; expectedRevision?: number | null },
     options?: HttpOptions,
-  ): Promise<M.AlarmResponse> => {
+  ): Promise<AlarmResponse> => {
     return Resource.context(this).http.post(
       path`/api/v1/alarms/${input.alarmId}/undo-skip`,
       {
@@ -229,21 +258,21 @@ export class HueriseApi extends Resource {
         query: { expectedRevision: input.expectedRevision },
       },
     );
-  }, { problemFrom: operations.HueriseUndoSkipProblem });
+  });
 
   /**
    * Update Alarm
    *
    * HTTP PATCH /api/v1/alarms/{alarm_id}
    */
-  readonly updateAlarm = Object.assign((
+  readonly updateAlarm = withUpdateAlarmErrors((
     input: {
-      alarmId: M.AlarmId;
+      alarmId: AlarmId;
       expectedRevision?: number | null;
-      body: M.UpdateAlarm;
+      body: UpdateAlarm;
     },
     options?: HttpOptions,
-  ): Promise<M.AlarmResponse> => {
+  ): Promise<AlarmResponse> => {
     return Resource.context(this).http.patch(
       path`/api/v1/alarms/${input.alarmId}`,
       {
@@ -254,5 +283,5 @@ export class HueriseApi extends Resource {
         body: input.body,
       },
     );
-  }, { problemFrom: operations.HueriseUpdateAlarmProblem });
+  });
 }

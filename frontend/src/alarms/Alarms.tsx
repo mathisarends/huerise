@@ -1,4 +1,4 @@
-import type { AlarmResponse } from "@huerise/api";
+import type { AlarmResponse } from "@huerise/api/huerise";
 import { useEffect, useState } from "react";
 import { ArtImage, Dot, Icon, IconButton, Sheet, SheetTitle } from "../components/ui";
 import { type Catalog, compactSceneLabel, describeScene } from "../scenes/catalog";

@@ -1,4 +1,4 @@
-import type { AlarmResponse, CreateAlarm, UpdateAlarm, Weekday } from "@huerise/api";
+import type { AlarmResponse, CreateAlarm, UpdateAlarm, Weekday } from "@huerise/api/huerise";
 import { Temporal } from "@js-temporal/polyfill";
 import type { Choice, LightPlan } from "../scenes/catalog";
 import { earliestDay, localZone, onDay, weekdays, zoned } from "../time";

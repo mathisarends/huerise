@@ -1,4 +1,4 @@
-import type { Weekday } from "@huerise/api";
+import type { Weekday } from "@huerise/api/huerise";
 import { Temporal } from "@js-temporal/polyfill";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Icon, IconButton } from "../components/ui";

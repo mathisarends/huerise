@@ -1,4 +1,4 @@
-import type { SceneResponse } from "@huerise/api";
+import type { SceneResponse } from "@huerise/api/huerise";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { messageFor, useApi } from "../api";
