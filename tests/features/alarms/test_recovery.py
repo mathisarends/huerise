@@ -4,7 +4,9 @@ from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 import pytest
+from fastapi_canon import Scoped
 
+from huerise.features.alarms.application import ClaimDue
 from huerise.features.alarms.domain import Failure, RunStatus
 
 START = datetime(2026, 12, 28, 6, tzinfo=UTC)
@@ -21,6 +23,25 @@ async def occurrence(api, clock, claim):
     run_id = await claim()
     assert run_id
     return run_id
+
+
+async def test_failed_claim_keeps_the_alarm_scheduled(api, app, clock, claim) -> None:
+    saved = await api.post("/api/v1/alarms", json=ALARM)
+    assert saved.status_code == 201
+    clock.instant = START
+    claims = await app.state.dishka_container.get(Scoped[ClaimDue])
+
+    async def fail_before_commit() -> None:
+        async with claims.open() as claim_due:
+            assert await claim_due()
+            raise ConnectionError
+
+    with pytest.raises(ConnectionError):
+        await fail_before_commit()
+
+    assert (await api.get("/api/v1/alarms")).json() == [saved.json()]
+    assert (await api.get("/api/v1/alarm-runs")).json() == []
+    assert await claim()
 
 
 async def test_two_dispatchers_and_a_restart_do_not_replay_a_fade(

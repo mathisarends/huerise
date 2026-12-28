@@ -66,9 +66,7 @@ class RunControl:
             cancelled = await self._cancel(run, StopMode.OFF)
             now = self.clock()
             child = run.snooze(now, minutes)
-            async with self.access.scope() as runs:
-                await runs.save(cancelled.finish(RunStatus.SNOOZED, now))
-                await runs.add(child)
+            await self.access.succeed(cancelled.finish(RunStatus.SNOOZED, now), child)
             return child
 
     async def _active(self, run_id: RunId) -> AlarmRun:

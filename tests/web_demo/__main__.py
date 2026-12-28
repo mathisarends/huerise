@@ -11,7 +11,6 @@ from dishka import Provider, Scope, provide
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi_canon.cli import main as canon
-from fastapi_canon.integrations.database import installed_database
 from pydantic import SecretStr
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
@@ -31,6 +30,7 @@ from huerise.features.sunrise.domain import (
     Target,
     UnknownScene,
 )
+from huerise.platform.database import create_database, upgrade_database
 
 _SCENES = (
     Scene(
@@ -106,13 +106,8 @@ class DemoProvider(Provider):
     bridge = provide(DemoBridge, provides=Bridge, scope=Scope.APP)
 
 
-async def prepare(app: FastAPI, *, seed: bool) -> None:
-    db = installed_database(app)
-    assert db and db.migrations
-    async with db.database.open_engine() as engine:
-        await db.migrations.upgrade(engine)
-        if not seed:
-            return
+async def seed(env: EnvSettings) -> None:
+    async with create_database(env).open_engine() as engine:
         days = tuple(Weekday)
         examples = (
             ("Arbeit", time(7, 30), days[:5], _SCENES[0], 1800, True),
@@ -153,10 +148,12 @@ if __name__ == "__main__":
             config=root / "profiles.yml",
             database=root / "alarms.sqlite3",
         )
+        upgrade_database(env.database)
+        if args.seed:
+            asyncio.run(seed(env))
         server = FastAPI()
         server.include_router(health_router)
         app = create_composition(env).override(DemoProvider()).build(server)
-        asyncio.run(prepare(app, seed=args.seed))
         if args.ui:
             app.mount("/", StaticFiles(directory=args.ui, html=True))
         address = ["--host", "127.0.0.1", "--port", str(args.port)]

@@ -43,8 +43,8 @@ jobs:
       - run: uv run --locked pytest --cov=huerise --cov-report=term-missing:skip-covered
       - run: uv run --locked fastapi-canon check composition
       - run: uv run --locked fastapi-canon check errors
-      - run: uv run --locked fastapi-canon db upgrade head
-      - run: uv run --locked fastapi-canon db check
+      - run: uv run --locked alembic upgrade head
+      - run: uv run --locked alembic check
       - run: uv build --no-sources
 
   frontend:

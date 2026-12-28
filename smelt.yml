@@ -27,9 +27,12 @@ architecture:
       third_party: {allow: [fastapi_canon]}
     infrastructure:
       feature_path: infrastructure
-      modules: [huerise.platform.database]
       may_depend_on: [domain, application]
       third_party: {allow: [dishka, fastapi_canon, httpx2, hueify, pydantic, sqlalchemy, yaml]}
+    platform:
+      modules: [huerise.platform.database]
+      may_depend_on: []
+      third_party: {allow: [alembic, fastapi_canon, sqlalchemy]}
     presentation:
       feature_path: presentation
       modules: [huerise.presentation]
