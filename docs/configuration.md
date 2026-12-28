@@ -148,6 +148,10 @@ how the bridge reports brightness during a transition.
   successful bridge probe, the next scheduled start and the most recent
   failed or missed run. A ready server does not guarantee every scene
   still exists or every lamp is powered.
+- `huerise serve` writes JSON logs to stderr. Successful `/health` and
+  `/ready` probes are left out, failed ones are logged. Filter HTTP requests
+  by the logger `fastapi_canon.access` and MCP calls and alarm jobs by
+  `fastapi_canon.operations`.
 
 ## Migration from v0.3
 

@@ -1,4 +1,5 @@
 import asyncio
+import json
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 
@@ -88,6 +89,38 @@ async def test_real_job_claims_one_alarm_after_restart(
         (alarm,) = (await client.get("/api/v1/alarms")).json()
         assert alarm["lastResult"] == "started"
     assert len(bridge.dims) == len(bridge.fades) == 1
+
+
+async def test_access_log_keeps_only_failed_probes(composition, bridge, capsys) -> None:
+    server = FastAPI()
+    server.include_router(health_router)
+    app = composition.for_test(
+        features=["platform", "sunrise", "alarms"], database=Database.for_test()
+    ).build(server)
+    async with (
+        running(app),
+        httpx2.AsyncClient(
+            transport=httpx2.ASGITransport(app), base_url="http://testserver"
+        ) as client,
+    ):
+        assert (await client.get("/health")).status_code == 200
+        async with asyncio.timeout(10):
+            while (await client.get("/ready")).status_code != 200:
+                await asyncio.sleep(0.05)
+        capsys.readouterr()
+        assert (await client.get("/ready")).status_code == 200
+        assert (await client.get("/health")).status_code == 200
+        bridge.fail = "list"
+        assert (await client.get("/ready")).status_code == 503
+    output = capsys.readouterr()
+    assert not output.out
+    records = [json.loads(line) for line in output.err.splitlines()]
+    requests = [
+        (record["route"], record["status"])
+        for record in records
+        if record["logger"] == "fastapi_canon.access"
+    ]
+    assert requests == [("/ready", 503)]
 
 
 async def test_real_listener_interrupts_a_run_when_its_lamp_is_switched_off(
