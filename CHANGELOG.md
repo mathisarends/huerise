@@ -4,6 +4,9 @@
 
 - `huerise serve` writes startup messages in the same JSON format as its other
   logs. If the port is in use, it exits before the scheduler starts.
+- Logs go to stderr instead of stdout and leave out successful `/health` and
+  `/ready` probes. Update log filters to the
+  [new logger names](docs/configuration.md#monitoring).
 - Run Huerise as a Python server with FastAPI Canon, Hueify, an HTTP API
   and thirteen authenticated MCP tools.
 - Keep a durable history of wake runs. Reconcile uncertain commands with Hue,

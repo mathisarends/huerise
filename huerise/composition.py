@@ -2,7 +2,7 @@ from importlib.metadata import version
 
 from dishka import Provider, Scope, provide
 from fastapi_canon import Composition, Feature, Service
-from fastapi_canon.integrations import Logging, Mcp
+from fastapi_canon.integrations import Logging, Mcp, RequestLogging
 
 from .clock import Clock
 from .env import EnvSettings
@@ -32,7 +32,10 @@ def create_composition(env: EnvSettings) -> Composition:
         background=[alarm_jobs],
         prefix="/api/v1",
         service=Service(name="huerise", version=version("huerise")),
-        logging=Logging(),
+        logging=Logging(
+            overrides={"huerise": "INFO"},
+            requests=RequestLogging(exclude_success=["/health", "/ready"]),
+        ),
         database=create_database(env),
         mcp=Mcp(
             name="Huerise",
