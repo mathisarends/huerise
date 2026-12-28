@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.38.0/docs/schema/smelt.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.39.0/docs/schema/smelt.schema.json
 version: 5
 extends: [.smelt/base.yml]
 
@@ -51,3 +51,7 @@ architecture:
       alarms.domain: [sunrise.domain]
       alarms.infrastructure: [sunrise.domain]
       alarms.presentation: [sunrise.presentation, sunrise.domain, sunrise.application]
+
+rules:
+  layout/forbidden-nested-class: on
+  layout/misplaced-local-helper: on
