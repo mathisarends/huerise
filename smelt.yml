@@ -1,6 +1,7 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.40.0/docs/schema/smelt.schema.json
 version: 5
 extends: [.smelt/base.yml]
+extensions: [.smelt/rules/*.py]
 
 project:
   source_roots: [.]
@@ -55,3 +56,4 @@ architecture:
 rules:
   layout/forbidden-nested-class: on
   layout/misplaced-local-helper: on
+  project/feature-registration: on
