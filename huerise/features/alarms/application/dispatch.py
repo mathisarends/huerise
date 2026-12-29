@@ -80,22 +80,22 @@ class Dispatch:
 
     async def _decide(self, run: AlarmRun) -> AlarmRun:
         now = self.clock()
-        if run.status == RunStatus.PENDING:
-            if now >= run.wake_at:
-                if run.last_error:
-                    return run.finish(RunStatus.FAILED, now, run.last_error)
-                return run.finish(RunStatus.MISSED, now)
-            target = await self.bridge.resolve(run.sunrise.scene)
-            now = self.clock()
-            if now >= run.wake_at:
-                return run.finish(RunStatus.MISSED, now)
-            direct = run.wake_at - now <= _SETTLE
-            status = RunStatus.FADING if direct else RunStatus.STARTING
-            return writing(replace(run, target=target), now, status)
-        if not run.target:
-            return run.finish(RunStatus.FAILED, now, Failure.UNCONFIRMED)
-        observed = await self.bridge.observe(run.target)
-        return reconcile(run, self.clock(), run.target.check(observed))
+        if run.status != RunStatus.PENDING:
+            if not run.target:
+                return run.finish(RunStatus.FAILED, now, Failure.UNCONFIRMED)
+            observed = await self.bridge.observe(run.target)
+            return reconcile(run, self.clock(), run.target.check(observed))
+        if now >= run.wake_at:
+            if run.last_error:
+                return run.finish(RunStatus.FAILED, now, run.last_error)
+            return run.finish(RunStatus.MISSED, now)
+        target = await self.bridge.resolve(run.sunrise.scene)
+        now = self.clock()
+        if now >= run.wake_at:
+            return run.finish(RunStatus.MISSED, now)
+        direct = run.wake_at - now <= _SETTLE
+        status = RunStatus.FADING if direct else RunStatus.STARTING
+        return writing(replace(run, target=target), now, status)
 
     async def _write(self, run: AlarmRun) -> AlarmRun:
         target = run.target
