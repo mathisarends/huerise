@@ -1,7 +1,11 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.40.0/docs/schema/smelt.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.41.0/docs/schema/smelt.schema.json
 version: 5
 extends: [.smelt/base.yml]
-extensions: [.smelt/rules/*.py]
+extensions:
+  - .smelt/rules/*.py
+  - package:smelt-cli/fastapi
+  - package:smelt-cli/fastapi-canon
+  - package:smelt-cli/dishka
 
 project:
   source_roots: [.]
@@ -13,32 +17,23 @@ project:
     "huerise/migrations/**": Alembic runs versioned migrations outside the application.
 
 architecture:
-  features:
-    root: huerise.features
+  features: huerise.features
   shared: [huerise.clock, huerise.env]
   composition_root: [huerise.app, huerise.composition, huerise.main, huerise.pairing, huerise.server]
   wiring: [huerise.features.*.feature, huerise.features.*.infrastructure.di, huerise.features.*.jobs]
   layers:
-    domain:
-      feature_path: domain
-      may_depend_on: []
-    application:
-      feature_path: application
-      may_depend_on: [domain]
-      third_party: {allow: [fastapi_canon]}
-    infrastructure:
-      feature_path: infrastructure
-      may_depend_on: [domain, application]
-      third_party: {allow: [dishka, fastapi_canon, httpx2, hueify, pydantic, sqlalchemy, yaml]}
-    platform:
-      modules: [huerise.platform.database]
-      may_depend_on: []
-      third_party: {allow: [alembic, fastapi_canon, sqlalchemy]}
-    presentation:
-      feature_path: presentation
-      modules: [huerise.presentation]
-      may_depend_on: [domain, application]
-      third_party: {allow: [fastapi, fastapi_canon, fastmcp, pydantic, starlette]}
+    domain: []
+    application: [domain]
+    infrastructure: [domain, application]
+    platform: []
+    presentation: [domain, application]
+  third_party:
+    application: [fastapi_canon]
+    infrastructure: [dishka, fastapi_canon, httpx2, hueify, pydantic, sqlalchemy, yaml]
+    platform: [alembic, fastapi_canon, sqlalchemy]
+    presentation: [fastapi, fastapi_canon, fastmcp, pydantic, starlette]
+  layer_modules:
+    platform: [huerise.platform.database]
   packages:
     - match: [huerise.features.*.application, huerise.features.*.domain]
       min_imports_to_bundle: 2
@@ -54,6 +49,11 @@ architecture:
       alarms.presentation: [sunrise.presentation, sunrise.domain, sunrise.application]
 
 rules:
+  fastapi/missing-route-contract: on
+  fastapi/redundant-router-name: on
+  fastapi-canon/contract-in-router: on
+  fastapi-canon/prefer-empty-response: on
+  dishka/redundant-provider: on
   layout/forbidden-nested-class: on
   layout/misplaced-local-helper: on
   project/feature-registration: on
