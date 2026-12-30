@@ -34,11 +34,15 @@ jobs:
         with:
           version: "0.13.6"
           python-version: "3.14"
-      - name: Check tag and build Python distributions
+      - name: Check tag, extract release notes and build Python distributions
         run: |
           test "$GITHUB_REF_NAME" = "v$(uv version --short)"
+          awk -v version="${GITHUB_REF_NAME#v}" \
+            '/^## /{found = $2 == version; next} found' CHANGELOG.md > "$RUNNER_TEMP/notes.md"
+          grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"
           uv build --no-sources
-          (cd dist && sha256sum *.whl *.tar.gz > checksums.txt)
+          cp compose.yml dist/
+          (cd dist && sha256sum *.whl *.tar.gz compose.yml > checksums.txt)
       - uses: actions/attest@v4
         with:
           subject-checksums: dist/checksums.txt
@@ -56,6 +60,25 @@ jobs:
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
+      - id: web-metadata
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ env.IMAGE }}
+          flavor: |
+            suffix=-web,onlatest=true
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+      - id: web-image
+        uses: docker/build-push-action@v7
+        with:
+          context: frontend
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.web-metadata.outputs.tags }}
+          labels: ${{ steps.web-metadata.outputs.labels }}
+          provenance: mode=max
+          sbom: true
       - id: image
         uses: docker/build-push-action@v7
         with:
@@ -71,9 +94,14 @@ jobs:
           subject-name: ${{ env.IMAGE }}
           subject-digest: ${{ steps.image.outputs.digest }}
           push-to-registry: true
-      - name: Publish wheel and source archive
+      - uses: actions/attest@v4
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.web-image.outputs.digest }}
+          push-to-registry: true
+      - name: Publish Compose file, wheel and source archive
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: >-
           gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY"
-          --verify-tag --title "Huerise $GITHUB_REF_NAME" --generate-notes
+          --verify-tag --title "Huerise $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"
