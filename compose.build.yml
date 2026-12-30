@@ -1,0 +1,8 @@
+services:
+  huerise:
+    image: huerise:dev
+    build: .
+
+  frontend:
+    image: huerise:dev-web
+    build: ./frontend

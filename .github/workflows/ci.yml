@@ -81,11 +81,13 @@ jobs:
   container:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      COMPOSE_FILE: compose.yml:compose.build.yml
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: docker compose --env-file .env.example config --quiet
+      - run: docker compose --file compose.yml --env-file .env.example config --quiet
       - name: Check API readiness, web assets and authenticated access through the proxy
         run: |
           export COMPOSE_ENV_FILES=.env.example
