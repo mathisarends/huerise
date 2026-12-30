@@ -1,4 +1,5 @@
 from fastapi_canon import Error
+from fastapi_canon.error import Conflict, InvalidArgument, NotFound, Unavailable
 
 from huerise.features.sunrise.domain import (
     AmbiguousScene,
@@ -11,28 +12,22 @@ from huerise.features.sunrise.domain import (
     UnknownScene,
 )
 
-PROFILES_INVALID = Error(
-    error=InvalidProfiles,
-    status=503,
+PROFILES_INVALID = Unavailable(
+    InvalidProfiles,
     code="config_invalid",
     detail="Check the profiles YAML file.",
 )
-_PROFILE_MISSING = Error(
-    error=UnknownProfile,
-    status=404,
+_PROFILE_MISSING = NotFound(
+    UnknownProfile,
     code="profile_not_found",
     detail="Choose a configured profile or specify a scene.",
 )
-_INVALID_SUNRISE = Error(
-    error=InvalidSunrise,
-    status=422,
-    code="invalid_sunrise",
+_INVALID_SUNRISE = InvalidArgument(
+    InvalidSunrise,
     detail="Use either a profile or a scene, with a duration of 1 to 6000 seconds.",
 )
-_NO_BRIDGE = Error(
-    error=BridgeNotConfigured,
-    status=503,
-    code="bridge_not_configured",
+_NO_BRIDGE = Unavailable(
+    BridgeNotConfigured,
     detail="Check HUE_BRIDGE_IP and HUE_APP_KEY on the server.",
 )
 _BRIDGE_UNAVAILABLE = Error(
@@ -41,23 +36,19 @@ _BRIDGE_UNAVAILABLE = Error(
     code="bridge_unavailable",
     detail="The Hue Bridge did not complete the request.",
 )
-_SCENE_MISSING = Error(
-    error=UnknownScene,
-    status=404,
+_SCENE_MISSING = NotFound(
+    UnknownScene,
     code="scene_not_found",
     detail="Choose a scene from the bridge.",
 )
-_SCENE_AMBIGUOUS = Error(
-    error=AmbiguousScene,
-    status=409,
+_SCENE_AMBIGUOUS = Conflict(
+    AmbiguousScene,
     code="scene_ambiguous",
     detail="Use a room or zone prefix, or the scene UUID.",
 )
 
-_INTERRUPTED = Error(
-    error=SunriseInterrupted,
-    status=409,
-    code="sunrise_interrupted",
+_INTERRUPTED = Conflict(
+    SunriseInterrupted,
     detail="The lights changed before the fade. No second command was sent.",
 )
 
