@@ -5,15 +5,29 @@ from huerise.features.sunrise.application import ResolveSunrise
 from huerise.features.sunrise.presentation import SunriseRequest
 from huerise.presentation import bearer, signed_in
 
-from .errors import START_RUN_ERRORS
+from . import errors
 from .schema import StartedResponse
 
-router = Router(namespace="huerise", tags=["sunrise"], requires=signed_in)
+router = Router(
+    namespace="huerise",
+    tags=["sunrise"],
+    requires=signed_in,
+    raises=[
+        errors.PROFILES_INVALID,
+        errors.PROFILE_MISSING,
+        errors.INVALID_SUNRISE,
+        errors.NO_BRIDGE,
+        errors.BRIDGE_UNAVAILABLE,
+        errors.SCENE_MISSING,
+        errors.SCENE_AMBIGUOUS,
+        errors.INTERRUPTED,
+        errors.RUN_CHANGED,
+    ],
+)
 
 
-@router.post("/sunrises", raises=START_RUN_ERRORS, dependencies=[bearer])
+@router.post("/sunrises", dependencies=[bearer])
 @router.mcp.tool(
-    raises=START_RUN_ERRORS,
     annotations={
         "readOnlyHint": False,
         "destructiveHint": True,

@@ -2,12 +2,12 @@ from importlib.metadata import version
 
 from dishka import Provider, Scope, provide
 from fastapi_canon import Composition, Feature, Service
-from fastapi_canon.integrations import Logging, Mcp, RequestLogging
+from fastapi_canon.integrations import JobLogging, Logging, Mcp, RequestLogging
 
 from .clock import Clock
 from .env import EnvSettings
 from .features.alarms.feature import feature as alarms
-from .features.alarms.jobs import jobs as alarm_jobs
+from .features.alarms.jobs import jobs as alarm_jobs, run_alarm
 from .features.sunrise.feature import feature as sunrise
 from .platform.database import create_database
 from .presentation import ApiKeyVerifier
@@ -35,6 +35,7 @@ def create_composition(env: EnvSettings) -> Composition:
         logging=Logging(
             overrides={"huerise": "INFO"},
             requests=RequestLogging(exclude_success=["/health", "/ready"]),
+            jobs=JobLogging(exclude_success=[run_alarm], slow_ms=5000),
         ),
         database=create_database(env),
         mcp=Mcp(

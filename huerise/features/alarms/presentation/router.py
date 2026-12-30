@@ -7,13 +7,7 @@ from huerise.features.alarms.application import AlarmService
 from huerise.features.alarms.domain import AlarmId, AlarmRepository, Schedule
 from huerise.presentation import bearer, signed_in
 
-from .errors import (
-    CREATE_ERRORS,
-    DELETE_ERRORS,
-    SKIP_ERRORS,
-    UNDO_ERRORS,
-    UPDATE_ERRORS,
-)
+from . import errors
 from .mapper import to_changes, to_response
 from .schema import (
     AlarmResponse,
@@ -46,9 +40,24 @@ async def list_alarms(alarms: Inject[AlarmRepository]) -> list[AlarmResponse]:
     return [to_response(alarm) for alarm in await alarms.list_alarms()]
 
 
-@router.post("", status_code=201, raises=CREATE_ERRORS, dependencies=[bearer])
+@router.post(
+    "",
+    status_code=201,
+    raises=[
+        errors.PROFILES_INVALID,
+        errors.PROFILE_MISSING,
+        errors.INVALID_SUNRISE,
+        errors.BAD_SCHEDULE,
+    ],
+    dependencies=[bearer],
+)
 @mcp.tool(
-    raises=CREATE_ERRORS,
+    raises=[
+        errors.PROFILES_INVALID,
+        errors.PROFILE_MISSING,
+        errors.INVALID_SUNRISE,
+        errors.BAD_SCHEDULE,
+    ],
     annotations={
         "readOnlyHint": False,
         "destructiveHint": False,
@@ -72,9 +81,27 @@ async def create_alarm(
     return to_response(created)
 
 
-@router.patch("/{alarm_id}", raises=UPDATE_ERRORS, dependencies=[bearer])
+@router.patch(
+    "/{alarm_id}",
+    raises=[
+        errors.PROFILES_INVALID,
+        errors.PROFILE_MISSING,
+        errors.INVALID_SUNRISE,
+        errors.BAD_SCHEDULE,
+        errors.ALARM_MISSING,
+        errors.ALARM_CHANGED,
+    ],
+    dependencies=[bearer],
+)
 @mcp.tool(
-    raises=UPDATE_ERRORS,
+    raises=[
+        errors.PROFILES_INVALID,
+        errors.PROFILE_MISSING,
+        errors.INVALID_SUNRISE,
+        errors.BAD_SCHEDULE,
+        errors.ALARM_MISSING,
+        errors.ALARM_CHANGED,
+    ],
     annotations={
         "readOnlyHint": False,
         "destructiveHint": True,
@@ -97,11 +124,11 @@ async def update_alarm(
 @router.delete(
     "/{alarm_id}",
     response=CanonResponse.empty(),
-    raises=DELETE_ERRORS,
+    raises=[errors.ALARM_MISSING, errors.ALARM_CHANGED],
     dependencies=[bearer],
 )
 @mcp.tool(
-    raises=DELETE_ERRORS,
+    raises=[errors.ALARM_MISSING, errors.ALARM_CHANGED],
     annotations={
         "readOnlyHint": False,
         "destructiveHint": True,
@@ -118,9 +145,13 @@ async def delete_alarm(
     await service.delete(alarm_id, expected_revision=expected_revision)
 
 
-@router.post("/{alarm_id}/skip-next", raises=SKIP_ERRORS, dependencies=[bearer])
+@router.post(
+    "/{alarm_id}/skip-next",
+    raises=[errors.ALARM_MISSING, errors.ALARM_CHANGED, errors.NO_NEXT],
+    dependencies=[bearer],
+)
 @mcp.tool(
-    raises=SKIP_ERRORS,
+    raises=[errors.ALARM_MISSING, errors.ALARM_CHANGED, errors.NO_NEXT],
     annotations={
         "readOnlyHint": False,
         "destructiveHint": True,
@@ -138,9 +169,13 @@ async def skip_next(
     return to_response(skipped)
 
 
-@router.post("/{alarm_id}/undo-skip", raises=UNDO_ERRORS, dependencies=[bearer])
+@router.post(
+    "/{alarm_id}/undo-skip",
+    raises=[errors.ALARM_MISSING, errors.ALARM_CHANGED, errors.NO_SKIP],
+    dependencies=[bearer],
+)
 @mcp.tool(
-    raises=UNDO_ERRORS,
+    raises=[errors.ALARM_MISSING, errors.ALARM_CHANGED, errors.NO_SKIP],
     annotations={
         "readOnlyHint": False,
         "destructiveHint": True,
