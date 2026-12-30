@@ -12,6 +12,18 @@ from huerise.features.alarms.domain import (
     RunNotFound,
     StopUnconfirmed,
 )
+from huerise.features.sunrise.domain import (
+    AmbiguousScene,
+    InvalidSunrise,
+    SunriseInterrupted,
+    UnknownProfile,
+    UnknownScene,
+)
+from huerise.features.sunrise.presentation.errors import (
+    BRIDGE_UNAVAILABLE as BRIDGE_UNAVAILABLE,
+    NO_BRIDGE as NO_BRIDGE,
+    PROFILES_INVALID as PROFILES_INVALID,
+)
 
 ALARM_MISSING = NotFound(AlarmNotFound)
 ALARM_CHANGED = Conflict(
@@ -44,4 +56,27 @@ STOP_UNCONFIRMED = Error(
     status=502,
     code="stop_unconfirmed",
     detail="Run cancelled. Check the lights manually. No snooze was set.",
+)
+PROFILE_MISSING = NotFound(
+    UnknownProfile,
+    code="profile_not_found",
+    detail="Choose a configured profile or specify a scene.",
+)
+INVALID_SUNRISE = InvalidArgument(
+    InvalidSunrise,
+    detail="Use either a profile or a scene, with a duration of 1 to 6000 seconds.",
+)
+SCENE_MISSING = NotFound(
+    UnknownScene,
+    code="scene_not_found",
+    detail="Choose a scene from the bridge.",
+)
+SCENE_AMBIGUOUS = Conflict(
+    AmbiguousScene,
+    code="scene_ambiguous",
+    detail="Use a room or zone prefix, or the scene UUID.",
+)
+INTERRUPTED = Conflict(
+    SunriseInterrupted,
+    detail="The lights changed before the fade. No second command was sent.",
 )

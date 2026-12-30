@@ -5,7 +5,6 @@ from fastapi_canon import CanonResponse, Inject, Router
 
 from huerise.features.alarms.application import AlarmService
 from huerise.features.alarms.domain import AlarmId, AlarmRepository, Schedule
-from huerise.features.sunrise.presentation import errors as sunrise_errors
 from huerise.presentation import bearer, signed_in
 
 from . import errors
@@ -45,18 +44,18 @@ async def list_alarms(alarms: Inject[AlarmRepository]) -> list[AlarmResponse]:
     "",
     status_code=201,
     raises=[
-        sunrise_errors.PROFILES_INVALID,
-        sunrise_errors.PROFILE_MISSING,
-        sunrise_errors.INVALID_SUNRISE,
+        errors.PROFILES_INVALID,
+        errors.PROFILE_MISSING,
+        errors.INVALID_SUNRISE,
         errors.BAD_SCHEDULE,
     ],
     dependencies=[bearer],
 )
 @mcp.tool(
     raises=[
-        sunrise_errors.PROFILES_INVALID,
-        sunrise_errors.PROFILE_MISSING,
-        sunrise_errors.INVALID_SUNRISE,
+        errors.PROFILES_INVALID,
+        errors.PROFILE_MISSING,
+        errors.INVALID_SUNRISE,
         errors.BAD_SCHEDULE,
     ],
     annotations={
@@ -85,9 +84,9 @@ async def create_alarm(
 @router.patch(
     "/{alarm_id}",
     raises=[
-        sunrise_errors.PROFILES_INVALID,
-        sunrise_errors.PROFILE_MISSING,
-        sunrise_errors.INVALID_SUNRISE,
+        errors.PROFILES_INVALID,
+        errors.PROFILE_MISSING,
+        errors.INVALID_SUNRISE,
         errors.BAD_SCHEDULE,
         errors.ALARM_MISSING,
         errors.ALARM_CHANGED,
@@ -96,9 +95,9 @@ async def create_alarm(
 )
 @mcp.tool(
     raises=[
-        sunrise_errors.PROFILES_INVALID,
-        sunrise_errors.PROFILE_MISSING,
-        sunrise_errors.INVALID_SUNRISE,
+        errors.PROFILES_INVALID,
+        errors.PROFILE_MISSING,
+        errors.INVALID_SUNRISE,
         errors.BAD_SCHEDULE,
         errors.ALARM_MISSING,
         errors.ALARM_CHANGED,

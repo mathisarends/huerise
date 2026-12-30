@@ -2,10 +2,7 @@ from fastapi_canon import Inject, Router
 
 from huerise.features.alarms.application import RunControl
 from huerise.features.sunrise.application import ResolveSunrise
-from huerise.features.sunrise.presentation import (
-    SunriseRequest,
-    errors as sunrise_errors,
-)
+from huerise.features.sunrise.presentation import SunriseRequest
 from huerise.presentation import bearer, signed_in
 
 from . import errors
@@ -16,14 +13,14 @@ router = Router(
     tags=["sunrise"],
     requires=signed_in,
     raises=[
-        sunrise_errors.PROFILES_INVALID,
-        sunrise_errors.PROFILE_MISSING,
-        sunrise_errors.INVALID_SUNRISE,
-        sunrise_errors.NO_BRIDGE,
-        sunrise_errors.BRIDGE_UNAVAILABLE,
-        sunrise_errors.SCENE_MISSING,
-        sunrise_errors.SCENE_AMBIGUOUS,
-        sunrise_errors.INTERRUPTED,
+        errors.PROFILES_INVALID,
+        errors.PROFILE_MISSING,
+        errors.INVALID_SUNRISE,
+        errors.NO_BRIDGE,
+        errors.BRIDGE_UNAVAILABLE,
+        errors.SCENE_MISSING,
+        errors.SCENE_AMBIGUOUS,
+        errors.INTERRUPTED,
         errors.RUN_CHANGED,
     ],
 )
