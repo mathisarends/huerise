@@ -1,7 +1,8 @@
-import logging
 from dataclasses import replace
 from datetime import timedelta
 from math import ceil
+
+import structlog
 
 from huerise.clock import Clock
 from huerise.features.alarms.domain import (
@@ -22,7 +23,7 @@ from huerise.features.sunrise.domain import (
 from .access import RunAccess
 from .progress import reconcile, retry, running, writing
 
-logger = logging.getLogger(__name__)
+logger = structlog.get_logger(__name__)
 
 _PERMANENT: dict[type[Exception], Failure] = {
     BridgeNotConfigured: Failure.BRIDGE_NOT_CONFIGURED,
@@ -46,7 +47,7 @@ class Dispatch:
             try:
                 await self._step(run)
             except RunChanged:
-                logger.info("Run %s changed before dispatch", run_id)
+                logger.info("run.changed_before_dispatch", run_id=run_id)
 
     async def _step(self, run: AlarmRun) -> None:
         initial_revision = run.revision
@@ -75,7 +76,7 @@ class Dispatch:
                 RunStatus.FAILED, self.clock(), _PERMANENT[type(error)]
             )
         if decision.last_error and decision.last_error != run.last_error:
-            logger.warning("Run %s: %s", run.id, decision.last_error)
+            logger.warning("run.error", run_id=run.id, error=decision.last_error)
         await self.access.save(replace(decision, updated_at=self.clock()))
 
     async def _decide(self, run: AlarmRun) -> AlarmRun:

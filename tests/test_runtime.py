@@ -2,6 +2,7 @@ import asyncio
 import json
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from uuid import UUID
 
 import httpx2
 import pytest
@@ -11,6 +12,8 @@ from fastapi_canon.integrations import Database
 from fastapi_canon.testing import running
 
 from huerise.app import create_app
+from huerise.clock import Clock
+from huerise.features.alarms.application import RunAccess
 from huerise.features.health.presentation.router import router as health_router
 from huerise.platform.database import upgrade_database
 
@@ -165,6 +168,51 @@ async def test_job_log_keeps_only_failed_alarm_checks(
     assert "lamp state is broken" in json.dumps(failure["exception"])
 
 
+async def test_log_names_the_run_that_changed_before_dispatch(
+    composition, clock, bridge, capsys, monkeypatch
+) -> None:
+    clock.instant = datetime(2026, 12, 28, 6, 10, tzinfo=UTC)
+    app = composition.for_test(
+        features=["platform", "sunrise", "alarms"], database=Database.for_test()
+    ).build(FastAPI())
+    resolve_scene = bridge.resolve
+    async with (
+        running(app),
+        httpx2.AsyncClient(
+            transport=httpx2.ASGITransport(app),
+            base_url="http://testserver",
+            headers={"Authorization": "Bearer test-api-key"},
+        ) as client,
+    ):
+        access = await app.state.dishka_container.get(RunAccess)
+
+        async def change_run(scene: str):
+            monkeypatch.setattr(bridge, "resolve", resolve_scene)
+            (active,) = (await client.get("/api/v1/alarm-runs/active")).json()
+            await access.save(await access.get(UUID(active["id"])))
+            return await resolve_scene(scene)
+
+        monkeypatch.setattr(bridge, "resolve", change_run)
+        saved = await client.post(
+            "/api/v1/alarms",
+            json={
+                "wakeTime": "07:30",
+                "timezone": "Europe/Berlin",
+                "onDate": "2026-12-28",
+            },
+        )
+        assert saved.status_code == 201, saved.text
+        async with asyncio.timeout(10):
+            await bridge.dimmed.wait()
+        (run,) = (await client.get("/api/v1/alarm-runs")).json()
+    records = [json.loads(line) for line in capsys.readouterr().err.splitlines()]
+    (changed,) = [
+        record for record in records if record["event"] == "run.changed_before_dispatch"
+    ]
+    assert changed["level"] == "info"
+    assert changed["run_id"] == run["id"]
+
+
 async def test_real_listener_interrupts_a_run_when_its_lamp_is_switched_off(
     composition, bridge
 ) -> None:
@@ -220,7 +268,7 @@ def test_only_the_probes_work_without_the_key(tmp_path, monkeypatch) -> None:
     ids=["missing", "empty", "invalid"],
 )
 async def test_real_app_health_and_missing_credentials(
-    tmp_path, monkeypatch, credentials, caplog
+    tmp_path, monkeypatch, credentials, capsys
 ) -> None:
     monkeypatch.chdir(tmp_path)
     for name in ("HUE_BRIDGE_IP", "HUE_APP_KEY", "HUE_CLIENT_KEY"):
@@ -231,6 +279,9 @@ async def test_real_app_health_and_missing_credentials(
     monkeypatch.setenv("HUERISE_API_KEY", "test-api-key")
     database = tmp_path / "test.sqlite3"
     monkeypatch.setenv("HUERISE_DATABASE", str(database))
+    monkeypatch.setattr(
+        Clock, "__call__", lambda _: datetime(2026, 12, 28, 6, 10, tzinfo=UTC)
+    )
     app = create_app()
     upgrade_database(database)
     async with (
@@ -254,4 +305,33 @@ async def test_real_app_health_and_missing_credentials(
         assert result.status_code == 503
         assert result.json()["code"] == "bridge_not_configured"
         assert "invalid-secret" not in result.text
-        assert "invalid-secret" not in caplog.text
+        saved = await client.post(
+            "/api/v1/alarms",
+            headers={"Authorization": "Bearer test-api-key"},
+            json={
+                "wakeTime": "07:30",
+                "timezone": "Europe/Berlin",
+                "onDate": "2026-12-28",
+                "scene": "Bedroom/Dawn",
+            },
+        )
+        assert saved.status_code == 201, saved.text
+        async with asyncio.timeout(10):
+            while not (runs := await _failed_runs(client)):
+                await asyncio.sleep(0.05)
+    output = capsys.readouterr()
+    assert not output.out
+    records = [json.loads(line) for line in output.err.splitlines()]
+    (failure,) = [record for record in records if record["event"] == "run.error"]
+    assert failure["level"] == "warning"
+    assert failure["logger"] == "huerise.features.alarms.application.dispatch"
+    assert failure["run_id"] == runs[0]["id"]
+    assert failure["error"] == "bridge_not_configured"
+    assert "invalid-secret" not in output.err
+
+
+async def _failed_runs(client: httpx2.AsyncClient) -> list[dict[str, str]]:
+    response = await client.get(
+        "/api/v1/alarm-runs", headers={"Authorization": "Bearer test-api-key"}
+    )
+    return [run for run in response.json() if run["status"] == "failed"]

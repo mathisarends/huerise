@@ -28,7 +28,7 @@ architecture:
     platform: []
     presentation: [domain, application]
   third_party:
-    application: [fastapi_canon]
+    application: [fastapi_canon, structlog]
     infrastructure: [dishka, fastapi_canon, httpx2, hueify, pydantic, sqlalchemy, yaml]
     platform: [alembic, fastapi_canon, sqlalchemy]
     presentation: [fastapi, fastapi_canon, fastmcp, pydantic, starlette]

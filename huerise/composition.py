@@ -33,7 +33,6 @@ def create_composition(env: EnvSettings) -> Composition:
         prefix="/api/v1",
         service=Service(name="huerise", version=version("huerise")),
         logging=Logging(
-            overrides={"huerise": "INFO"},
             requests=RequestLogging(exclude_success=["/health", "/ready"]),
             jobs=JobLogging(exclude_success=[run_alarm], slow_ms=5000),
         ),
