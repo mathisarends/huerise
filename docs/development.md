@@ -106,8 +106,16 @@ the schema at startup.
 
 ## Release
 
-Update the project version, lock file and changelog before
-tagging. CI runs on Linux and Windows. A matching `vMAJOR.MINOR.PATCH` tag
-runs CI again, builds a wheel and source distribution, publishes a GHCR image
-for Linux AMD64 and ARM64 and attaches the Python packages and checksums to
-a GitHub release.
+Update the project version and lock file and add a `## MAJOR.MINOR.PATCH — DATE`
+section to the changelog before tagging. That section becomes the release
+notes, so use absolute links in it. CI runs on Linux and Windows. A matching
+`vMAJOR.MINOR.PATCH` tag runs CI again and publishes two GHCR images for Linux
+AMD64 and ARM64. The server uses the version as its tag, the web app adds
+`-web`. A separate GHCR package would start out private, so both share one.
+The GitHub release gets `compose.yml`, the Python packages and checksums.
+
+`compose.yml` runs the published images. To build both from the checkout, use:
+
+```sh
+docker compose -f compose.yml -f compose.build.yml up --build -d
+```

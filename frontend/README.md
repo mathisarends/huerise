@@ -20,7 +20,7 @@ From the repository root, install the workspace with Node.js 24 and
 | --- | --- | --- |
 | Simulated lamps and temporary alarms | `npm --prefix frontend run demo` with uv installed | [Demo](http://127.0.0.1:8417/) using `demo` |
 | Edit the UI with live reload | `npm --prefix frontend run dev` alongside `uv run --locked huerise serve` | [Vite](http://localhost:5173/) using `HUERISE_API_KEY` |
-| Both services in Docker | `docker compose up --build -d` after [configuring the server](../README.md#1-start-the-server) | [Web app](http://127.0.0.1:8080/) using `HUERISE_API_KEY` |
+| Both services in Docker | `docker compose -f compose.yml -f compose.build.yml up --build -d` after [configuring the server](../README.md#1-start-the-server) | [Web app](http://127.0.0.1:8080/) using `HUERISE_API_KEY` |
 
 For another local API port, set `HUERISE_API_ORIGIN` in the environment
 of the Vite process. The default is `http://127.0.0.1:8000`. Serve the

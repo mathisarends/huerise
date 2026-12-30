@@ -1,23 +1,31 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 — 2026-12-30
 
-- `huerise serve` writes startup messages in the same JSON format as its other
-  logs. If the port is in use, it exits before the scheduler starts.
-- Logs go to stderr instead of stdout and leave out successful `/health` and
-  `/ready` probes. Update log filters to the
-  [new logger names](docs/configuration.md#monitoring).
-- Run Huerise as a Python server with FastAPI Canon, Hueify, an HTTP API
-  and thirteen authenticated MCP tools.
-- Keep a durable history of wake runs. Reconcile uncertain commands with Hue,
-  observe interruptions and expose scheduler, SQLite and bridge readiness.
-- Cancel or snooze one sunrise without changing its schedule. Immediate
-  starts return a run ID too.
+Huerise is a server again, now with a web app for your phone. You can deploy it
+from two ready-made images without cloning the repository.
+
+- Set alarms in a responsive German web app with a touch clock, light and dark
+  themes and a sunrise preview.
+- Deploy with the attached `compose.yml` and pair your bridge with
+  `huerise setup`, which prints the `.env` settings including a new API key.
+  See the [setup guide](https://github.com/mathisarends/huerise/blob/v0.4.0/README.md#set-up-huerise).
 - Schedule one-time and weekly sunrises with time zones, pause, skip and
   restart recovery. Alarms live in SQLite and the Hue Bridge runs the fade.
-- Deploy with Docker Compose or `uv run huerise serve`. The new server
-  requires `HUERISE_API_KEY`. See the [migration guide](docs/configuration.md#migration-from-v03)
-  before replacing a standalone CLI or a cron job.
+- Cancel or snooze one sunrise without changing its schedule. Immediate
+  starts return a run ID too.
+- Keep a durable history of wake runs. Reconcile uncertain commands with Hue,
+  observe interruptions and expose scheduler, SQLite and bridge readiness.
+- Control alarms over an HTTP API or fourteen authenticated MCP tools.
+- `huerise serve` writes JSON logs to stderr and leaves out successful
+  `/health` and `/ready` probes.
+
+### Upgrading from 0.3
+
+The standalone Go CLI is gone. The server requires `HUERISE_API_KEY` and stores
+alarms itself. Follow the
+[migration guide](https://github.com/mathisarends/huerise/blob/v0.4.0/docs/configuration.md#migration-from-v03)
+before replacing the CLI or a cron job. The CLI remains available at tag `v0.3.0`.
 
 ## 0.3.0 — 2026-12-02
 

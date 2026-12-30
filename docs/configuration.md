@@ -11,8 +11,13 @@ variables take precedence. Restart the server to change these settings.
 | `HUERISE_CONFIG` | Optional path to the server's YAML profile file. |
 | `HUERISE_DATABASE` | SQLite path, default `huerise.sqlite3` in the working directory. The example uses `data/huerise.sqlite3`. |
 | `HUERISE_PORT` | API host port for Docker Compose, default `8000`. |
+| `HUERISE_VERSION` | Image version for Docker Compose, default `latest`. Set `0.4` or `0.4.0` to pin it. |
+| `HUERISE_WEB_BIND` | Host address for the web app in Docker Compose, default `127.0.0.1`. |
 | `HUERISE_WEB_PORT` | Web app host port for Docker Compose, default `8080`. |
 | `HUERISE_API_ORIGIN` | Optional Vite proxy target in the development server's environment, default `http://127.0.0.1:8000`. |
+
+`huerise setup` pairs a bridge and prints `HUERISE_API_KEY`, `HUE_BRIDGE_IP`
+and `HUE_APP_KEY` for `.env`. Every run creates new keys.
 
 The server can start without Hue credentials so you can set up alarms.
 Scene discovery and sunrise execution require a reachable, paired bridge.
@@ -31,7 +36,9 @@ By default the server waits for open connections on shutdown. To limit
 that wait, use `huerise serve --timeout-graceful-shutdown 30` (in seconds).
 
 Compose serves the web app on `127.0.0.1:8080`. Route the entire origin
-through your private HTTPS proxy to use it on a phone. The web container
+through your private HTTPS proxy to use it on a phone. With
+`HUERISE_WEB_BIND=0.0.0.0` it is reachable from your network over plain HTTP,
+so anyone who can read that traffic can read the API key. The web container
 forwards requests under `/api/` to `huerise:8000` on the Compose network.
 Only the Python service receives the server and bridge credentials from
 Compose. The browser sends the key you enter when connecting.
@@ -48,8 +55,8 @@ bridge and server on a trusted network.
 Without `HUERISE_CONFIG`, the server looks for `huerise/profiles.yml` under
 the user's configuration directory. On Linux this is normally `~/.config`,
 on macOS `~/Library/Application Support`, and on Windows `%APPDATA%`.
-The example environment and Docker Compose use `config/profiles.yml` in the
-checkout. Compose mounts the directory at `/config`.
+The example environment and Docker Compose use `config/profiles.yml` next to
+`compose.yml`. Compose mounts the directory at `/config`.
 
 ```yaml
 profiles:
@@ -158,7 +165,7 @@ how the bridge reports brightness during a transition.
 1. Keep your profiles file. Point `HUERISE_CONFIG` on the server at its existing
    location if you use the example environment. Convert fractional-second
    durations to whole seconds.
-2. Configure Hueify with the bridge IP and Hue app key or pair it once.
+2. Pair the bridge with `huerise setup`, or set the bridge IP and Hue app key.
    The server no longer calls `huego`. Remove `HUERISE_HUEGO` and configure
    a separate `HUERISE_API_KEY` for Huerise clients.
 3. Start the server and use `GET /api/v1/profiles` to check the file.

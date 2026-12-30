@@ -56,46 +56,47 @@ choose a Hue scene that turns on at least one lamp.
 
 ### 1. Start the server
 
-Clone the repository and generate a key with [uv](https://docs.astral.sh/uv/)
-and Python 3.14 or 3.15.
+You need [Docker](https://docs.docker.com/engine/install/) with Compose. The
+images run on 64-bit Intel, AMD and ARM, including a Raspberry Pi with a
+64-bit OS. Download the Compose file and pair your bridge. Press its link
+button when asked.
+
+```sh
+mkdir huerise && cd huerise
+curl -fLO https://github.com/mathisarends/huerise/releases/latest/download/compose.yml
+docker run --rm --pull always ghcr.io/mathisarends/huerise setup > .env
+docker compose up -d
+```
+
+Open [Huerise](http://127.0.0.1:8080/). `setup` writes a random
+`HUERISE_API_KEY` and both Hue credentials to `.env`. Keep that file on the
+server and run one server per bridge. If setup finds no bridge or several,
+append `--bridge` and the IP address to `setup`.
+
+To update, run `docker compose pull`, then `docker compose up -d`. Alarms and
+run history stay in the `alarms` volume.
+
+<details>
+<summary>Windows PowerShell</summary>
+
+Use `curl.exe` instead of `curl` and write `.env` as ASCII.
+
+```powershell
+docker run --rm --pull always ghcr.io/mathisarends/huerise setup | Out-File -Encoding ascii .env
+```
+
+</details>
+
+<details>
+<summary>Run from source with Python and Node.js 24</summary>
+
+Install [uv](https://docs.astral.sh/uv/), clone the repository and start the
+server. Leave it running.
 
 ```sh
 git clone https://github.com/mathisarends/huerise.git
 cd huerise
-uv run --locked python -c "import secrets; print(secrets.token_urlsafe(32))"
-```
-
-Copy [.env.example](.env.example) to `.env`. Set `HUERISE_API_KEY` to the
-printed value. Add `HUE_BRIDGE_IP` and `HUE_APP_KEY` for your bridge.
-Keep both Hue credentials on the server.
-
-<details>
-<summary>How to pair your Hue Bridge</summary>
-
-```sh
-uv run python -c "from hueify.onboarding import setup; setup()"
-```
-
-Press the link button on the bridge when prompted, then copy the printed
-`HUE_BRIDGE_IP` and `HUE_APP_KEY` into `.env`.
-
-</details>
-
-Run one server per bridge. With **Docker Compose**, start both the server
-and the web app, then open [Huerise](http://127.0.0.1:8080/).
-
-```sh
-docker compose up --build -d
-```
-
-Compose stores alarms and run history in the `alarms` volume.
-
-<details>
-<summary>Run locally with Python and Node.js 24</summary>
-
-Start the server and leave it running.
-
-```sh
+uv run --locked huerise setup > .env
 uv run --locked huerise serve
 ```
 
@@ -111,9 +112,8 @@ npm --prefix frontend run dev
 
 ### 2. Open the web app
 
-Sign in with `HUERISE_API_KEY` and [set an alarm](#set-an-alarm).
-You can enter a scene by name before pairing a bridge. Huerise checks
-the scene when the sunrise starts.
+Sign in with the `HUERISE_API_KEY` from `.env` and
+[set an alarm](#set-an-alarm).
 
 To test real lamps, open **Lichtszenen** and tap the sunrise icon on a
 scene. **Licht starten** turns on the lights immediately. You can stop
@@ -125,13 +125,14 @@ important mornings in case the server, bridge or lights lose power.
 
 ## Open on your phone
 
-The local addresses above work only on the server. With Docker Compose,
-use a [private HTTPS proxy](docs/configuration.md#network-access) to forward
-the whole site to `127.0.0.1:8080` on that computer.
+The local addresses above work only on the server. On a home network you
+trust, add `HUERISE_WEB_BIND=0.0.0.0` to `.env`, run `docker compose up -d`
+again and open `http://<server-ip>:8080` on your phone. This sends your key
+unencrypted. For HTTPS or access from outside, use a
+[private HTTPS proxy](docs/configuration.md#network-access).
 
-Open the HTTPS address in your phone’s browser and sign in with
-`HUERISE_API_KEY`. On supported phones, choose **Add to Home Screen** to
-launch Huerise in its own window.
+Sign in with `HUERISE_API_KEY`. Over HTTPS on supported phones, choose
+**Add to Home Screen** to launch Huerise in its own window.
 
 ## Guides
 
