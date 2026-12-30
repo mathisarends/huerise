@@ -123,6 +123,48 @@ async def test_access_log_keeps_only_failed_probes(composition, bridge, capsys) 
     assert requests == [("/ready", 503)]
 
 
+async def test_job_log_keeps_only_failed_alarm_checks(
+    composition, bridge, capsys, monkeypatch
+) -> None:
+    app = composition.for_test(
+        features=["platform", "sunrise", "alarms"], database=Database.for_test()
+    ).build(FastAPI())
+    checked = asyncio.Event()
+
+    async def observe(target):
+        checked.set()
+        return bridge.readings
+
+    async def crash(target):
+        checked.set()
+        monkeypatch.setattr(bridge, "observe", observe)
+        raise RuntimeError("lamp state is broken")
+
+    async def check_lights(result) -> None:
+        checked.clear()
+        monkeypatch.setattr(bridge, "observe", result)
+        bridge.events.put_nowait(bridge.readings[0].id)
+        async with asyncio.timeout(10):
+            await checked.wait()
+
+    async with (
+        running(app),
+        httpx2.AsyncClient(
+            transport=httpx2.ASGITransport(app),
+            base_url="http://testserver",
+            headers={"Authorization": "Bearer test-api-key"},
+        ) as client,
+    ):
+        started = await client.post("/api/v1/sunrises", json={})
+        assert started.status_code == 200, started.text
+        await check_lights(observe)
+        await check_lights(crash)
+    records = [json.loads(line) for line in capsys.readouterr().err.splitlines()]
+    (failure,) = [record for record in records if record.get("job_name") == "run_alarm"]
+    assert failure["event"] == "job.failed"
+    assert "lamp state is broken" in json.dumps(failure["exception"])
+
+
 async def test_real_listener_interrupts_a_run_when_its_lamp_is_switched_off(
     composition, bridge
 ) -> None:
