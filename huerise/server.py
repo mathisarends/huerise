@@ -8,6 +8,7 @@ from pydantic import ValidationError
 from sqlalchemy.exc import SQLAlchemyError
 
 from .env import EnvSettings
+from .pairing import pair
 from .platform.database import upgrade_database
 
 _APP = "huerise.main:app"
@@ -16,7 +17,12 @@ _APP = "huerise.main:app"
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="huerise")
     parser.add_argument("--version", action="version", version=version("huerise"))
-    serve = parser.add_subparsers(required=True).add_parser(
+    commands = parser.add_subparsers(dest="command", required=True)
+    setup = commands.add_parser(
+        "setup", help="Pair a Hue Bridge and print the settings for .env"
+    )
+    setup.add_argument("--bridge", metavar="IP", help="Skip bridge discovery")
+    serve = commands.add_parser(
         "serve", help="Migrate the database and start the HTTP and MCP server"
     )
     serve.add_argument("--host", default="127.0.0.1")
@@ -31,6 +37,8 @@ def main(argv: list[str] | None = None) -> int:
         help="Limit the wait for open connections on shutdown",
     )
     args = parser.parse_args(argv)
+    if args.command == "setup":
+        return pair(args.bridge)
     timeout = args.timeout_graceful_shutdown
     if timeout is not None and timeout < 0:
         serve.error("--timeout-graceful-shutdown must be non-negative")
