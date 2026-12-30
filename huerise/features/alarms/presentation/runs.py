@@ -8,7 +8,7 @@ from huerise.features.alarms.domain import AlarmId, RunId, RunRepository
 from huerise.features.sunrise.domain import StopMode
 from huerise.presentation import bearer, signed_in
 
-from .errors import CONTROL_ERRORS
+from . import errors
 from .mapper import run_response
 from .schema import CancelRun, RunResponse, Snooze
 
@@ -44,9 +44,23 @@ async def list_active_runs(runs: Inject[RunRepository]) -> list[RunResponse]:
     return [run_response(run) for run in await runs.active()]
 
 
-@router.post("/{run_id}/cancel", raises=CONTROL_ERRORS, dependencies=[bearer])
+@router.post(
+    "/{run_id}/cancel",
+    raises=[
+        errors.RUN_MISSING,
+        errors.RUN_CHANGED,
+        errors.RUN_INACTIVE,
+        errors.STOP_UNCONFIRMED,
+    ],
+    dependencies=[bearer],
+)
 @mcp.tool(
-    raises=CONTROL_ERRORS,
+    raises=[
+        errors.RUN_MISSING,
+        errors.RUN_CHANGED,
+        errors.RUN_INACTIVE,
+        errors.STOP_UNCONFIRMED,
+    ],
     annotations={
         "readOnlyHint": False,
         "destructiveHint": True,
@@ -64,10 +78,23 @@ async def cancel_run(
 
 
 @router.post(
-    "/{run_id}/snooze", status_code=201, raises=CONTROL_ERRORS, dependencies=[bearer]
+    "/{run_id}/snooze",
+    status_code=201,
+    raises=[
+        errors.RUN_MISSING,
+        errors.RUN_CHANGED,
+        errors.RUN_INACTIVE,
+        errors.STOP_UNCONFIRMED,
+    ],
+    dependencies=[bearer],
 )
 @mcp.tool(
-    raises=CONTROL_ERRORS,
+    raises=[
+        errors.RUN_MISSING,
+        errors.RUN_CHANGED,
+        errors.RUN_INACTIVE,
+        errors.STOP_UNCONFIRMED,
+    ],
     annotations={
         "readOnlyHint": False,
         "destructiveHint": True,
