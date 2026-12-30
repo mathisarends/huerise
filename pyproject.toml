@@ -18,6 +18,7 @@ dependencies = [
     "pydantic-settings>=2.12,<3",
     "pyyaml>=6,<7",
     "sqlalchemy[asyncio]>=2.0.38,<3",
+    "structlog>=25.5,<27",
     "tzdata>=2025.2",
 ]
 
