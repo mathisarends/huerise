@@ -26,11 +26,33 @@ uses the FastMCP client through the ASGI transport. The restart test applies
 real migrations, starts the Canon job and opens the same SQLite file in
 three fresh application instances.
 
+## Run from source
+
+Pair your bridge, then start the server and leave it running.
+
+```sh
+git clone https://github.com/mathisarends/huerise.git
+cd huerise
+uv run --locked huerise setup > .env
+uv run --locked huerise serve
+```
+
+In a second terminal at the repository root, start the web app with Node.js 24
+and open [Huerise](http://localhost:5173/). Sign in with the `HUERISE_API_KEY`
+from `.env`.
+
+```sh
+npm --prefix frontend ci
+npm --prefix frontend run dev
+```
+
 ## Web development
 
 The [frontend](../frontend/README.md) is a separate npm workspace. Node.js
 24 can build it from the committed SDK without a running Python server.
 Use `npm --prefix frontend ci` after cloning or changing the lock file.
+This also compiles `@huerise/api`. The original [HTML prototype](../prototype/)
+runs independently of the app.
 
 [Canon](../fastapi-canon.toml) imports `huerise.main:app` to generate
 [OpenAPI](../contracts/openapi.json) and the [TypeScript client](../frontend/api).

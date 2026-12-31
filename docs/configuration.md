@@ -41,6 +41,9 @@ through your private HTTPS proxy to use it on a phone. With
 `HUERISE_WEB_BIND=0.0.0.0` it is reachable from your network over plain HTTP,
 so anyone who can read that traffic can read the API key. The web container
 forwards requests under `/api/` to `huerise:8000` on the Compose network.
+To host the app without Compose, serve `frontend/dist/` at the origin root and
+forward `/api/` with the Authorization header, as [Nginx](../frontend/nginx.conf)
+does in the web container.
 Only the Python service receives the server and bridge credentials from
 Compose. The browser sends the key you enter when connecting.
 
