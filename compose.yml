@@ -5,6 +5,7 @@ services:
       - "127.0.0.1:${HUERISE_PORT:-8000}:8000"
     environment:
       HUERISE_API_KEY: ${HUERISE_API_KEY:?Set HUERISE_API_KEY in .env}
+      HUERISE_POLL_SECONDS: ${HUERISE_POLL_SECONDS:-1}
       HUE_BRIDGE_IP: ${HUE_BRIDGE_IP:-}
       HUE_APP_KEY: ${HUE_APP_KEY:-}
     volumes:

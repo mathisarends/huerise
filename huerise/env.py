@@ -21,6 +21,7 @@ class EnvSettings(Settings):
     api_key: SecretStr
     config: Path = Field(default_factory=_default_config)
     database: Path = Path("huerise.sqlite3")
+    poll_seconds: float = Field(default=1.0, ge=0.1, le=1.0)
 
     @field_validator("api_key")
     @classmethod

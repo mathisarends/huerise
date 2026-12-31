@@ -10,6 +10,7 @@ variables take precedence. Restart the server to change these settings.
 | `HUE_APP_KEY` | Hue application key, used on the server only. |
 | `HUERISE_CONFIG` | Optional path to the server's YAML profile file. |
 | `HUERISE_DATABASE` | SQLite path, default `huerise.sqlite3` in the working directory. The example uses `data/huerise.sqlite3`. |
+| `HUERISE_POLL_SECONDS` | Delay between checks when no alarm is due, from `0.1` to `1` second. Defaults to `1`. |
 | `HUERISE_PORT` | API host port for Docker Compose, default `8000`. |
 | `HUERISE_VERSION` | Image version for Docker Compose, default `latest`. Set `0.4` or `0.4.0` to pin it. |
 | `HUERISE_WEB_BIND` | Host address for the web app in Docker Compose, default `127.0.0.1`. |
@@ -91,8 +92,8 @@ A missing local time in spring moves forward by the DST gap. A repeated
 time in autumn runs only on its first occurrence.
 
 Run one server process per bridge, keep its clock synchronised and disable
-system sleep. The scheduler checks SQLite about once a second. Allow for
-polling, command spacing and network latency.
+system sleep. By default the scheduler checks SQLite about once a second.
+Allow for polling, command spacing and network latency.
 
 ### What gets stored
 

@@ -6,6 +6,7 @@ from unittest.mock import Mock
 import pytest
 
 from huerise import server
+from huerise.env import EnvSettings
 from huerise.platform.database import upgrade_database
 
 
@@ -77,6 +78,27 @@ def test_negative_shutdown_timeout_is_rejected_before_migration(monkeypatch) -> 
         server.main(["serve", "--timeout-graceful-shutdown", "-1"])
     assert error.value.code == 2
     canon.assert_not_called()
+
+
+def test_alarm_poll_interval(tmp_path, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("HUERISE_API_KEY", "test-api-key")
+    monkeypatch.delenv("HUERISE_POLL_SECONDS", raising=False)
+    assert EnvSettings().poll_seconds == 1
+    monkeypatch.setenv("HUERISE_POLL_SECONDS", "0.25")
+    assert EnvSettings().poll_seconds == 0.25
+
+
+@pytest.mark.parametrize("seconds", ["0", "0.01", "2"])
+def test_invalid_poll_interval_prevents_startup(monkeypatch, seconds) -> None:
+    monkeypatch.setenv("HUERISE_API_KEY", "test-api-key")
+    monkeypatch.setenv("HUERISE_POLL_SECONDS", seconds)
+    migrate = Mock()
+    monkeypatch.setattr(server, "upgrade_database", migrate)
+    with pytest.raises(SystemExit) as error:
+        server.main(["serve"])
+    assert error.value.code == 2
+    migrate.assert_not_called()
 
 
 def test_bad_key_is_not_printed(monkeypatch, capsys) -> None:
