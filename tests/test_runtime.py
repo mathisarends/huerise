@@ -8,7 +8,6 @@ import httpx2
 import pytest
 from fastapi import FastAPI
 from fastapi_canon import inspect_app
-from fastapi_canon.integrations import Database
 from fastapi_canon.testing import running
 
 from huerise.app import create_app
@@ -94,12 +93,10 @@ async def test_real_job_claims_one_alarm_after_restart(
     assert len(bridge.dims) == len(bridge.fades) == 1
 
 
-async def test_access_log_keeps_only_failed_probes(application, bridge, capsys) -> None:
+async def test_access_log_keeps_only_failed_probes(isolated, bridge, capsys) -> None:
     server = FastAPI()
     server.include_router(health_router)
-    app = application.for_test(
-        features=["platform", "sunrise", "alarms"], database=Database.for_test()
-    ).build(server)
+    app = isolated.build(server)
     async with (
         running(app),
         httpx2.AsyncClient(
@@ -119,19 +116,17 @@ async def test_access_log_keeps_only_failed_probes(application, bridge, capsys) 
     assert not output.out
     records = [json.loads(line) for line in output.err.splitlines()]
     requests = [
-        (record["route"], record["status"])
+        (record["route"], record["status"], record["level"])
         for record in records
         if record["logger"] == "fastapi_canon.access"
     ]
-    assert requests == [("/ready", 503)]
+    assert requests == [("/ready", 503, "error")]
 
 
 async def test_job_log_keeps_only_failed_alarm_checks(
-    application, bridge, capsys, monkeypatch
+    isolated, bridge, capsys, monkeypatch
 ) -> None:
-    app = application.for_test(
-        features=["platform", "sunrise", "alarms"], database=Database.for_test()
-    ).build(FastAPI())
+    app = isolated.build(FastAPI())
     checked = asyncio.Event()
 
     async def observe(target):
@@ -169,12 +164,10 @@ async def test_job_log_keeps_only_failed_alarm_checks(
 
 
 async def test_log_names_the_run_that_changed_before_dispatch(
-    application, clock, bridge, capsys, monkeypatch
+    isolated, clock, bridge, capsys, monkeypatch
 ) -> None:
     clock.instant = datetime(2026, 12, 28, 6, 10, tzinfo=UTC)
-    app = application.for_test(
-        features=["platform", "sunrise", "alarms"], database=Database.for_test()
-    ).build(FastAPI())
+    app = isolated.build(FastAPI())
     resolve_scene = bridge.resolve
     async with (
         running(app),
@@ -214,11 +207,9 @@ async def test_log_names_the_run_that_changed_before_dispatch(
 
 
 async def test_real_listener_interrupts_a_run_when_its_lamp_is_switched_off(
-    application, bridge
+    isolated, bridge
 ) -> None:
-    app = application.for_test(
-        features=["platform", "sunrise", "alarms"], database=Database.for_test()
-    ).build(FastAPI())
+    app = isolated.build(FastAPI())
     async with (
         running(app),
         httpx2.AsyncClient(

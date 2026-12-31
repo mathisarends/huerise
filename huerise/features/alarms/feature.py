@@ -1,4 +1,5 @@
 from fastapi_canon import Feature
+from fastapi_canon.integrations.database import Tables
 
 from .infrastructure.di import AlarmProvider
 from .infrastructure.orm import AlarmRow, RunRow
@@ -11,5 +12,5 @@ feature = Feature(
     name="alarms",
     routers=[router, runs, status, sunrises],
     providers=[AlarmProvider],
-    tables=[AlarmRow, RunRow],
+    integrations=[Tables(AlarmRow, RunRow)],
 )

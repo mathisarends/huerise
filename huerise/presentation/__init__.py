@@ -1,4 +1,5 @@
-from .auth import ApiKeyVerifier, signed_in
+from .auth import signed_in
+from .mcp import create_mcp
 from .schema import Schema
 
-__all__ = ["ApiKeyVerifier", "Schema", "signed_in"]
+__all__ = ["Schema", "create_mcp", "signed_in"]

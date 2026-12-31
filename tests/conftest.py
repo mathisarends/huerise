@@ -9,12 +9,12 @@ import pytest
 from dishka import Provider, Scope, provide
 from fastapi import FastAPI
 from fastapi_canon import Application, Scoped
-from fastapi_canon.integrations import Database
+from fastapi_canon.integrations.database import Database
 from fastapi_canon.testing import running
 from pydantic import SecretStr
 
 from huerise.clock import Clock
-from huerise.composition import create_application
+from huerise.composition import create_application, logs
 from huerise.env import EnvSettings
 from huerise.features.alarms.application import ClaimDue, Dispatch
 from huerise.features.sunrise.application import Bridge
@@ -29,6 +29,7 @@ from huerise.features.sunrise.domain import (
     Target,
     UnknownScene,
 )
+from huerise.presentation import create_mcp
 
 
 class TestClock(Clock):
@@ -145,10 +146,16 @@ def application(env: EnvSettings, bridge: TestBridge, clock: TestClock) -> Appli
 
 
 @pytest.fixture
-def app(application: Application) -> FastAPI:
+def isolated(application: Application, env: EnvSettings) -> Application:
     return application.for_test(
-        features=["platform", "sunrise", "alarms"], database=Database.for_test()
-    ).build(FastAPI(), background=False)
+        features=["platform", "sunrise", "alarms"],
+        integrations=[logs, Database.for_test(), create_mcp(env)],
+    )
+
+
+@pytest.fixture
+def app(isolated: Application) -> FastAPI:
+    return isolated.build(FastAPI(), background=False)
 
 
 @pytest.fixture

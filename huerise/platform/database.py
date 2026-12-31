@@ -2,7 +2,7 @@ from pathlib import Path
 
 from alembic import command
 from alembic.config import Config
-from fastapi_canon.integrations import Database
+from fastapi_canon.integrations.database import Database
 from sqlalchemy import URL
 
 from huerise.env import EnvSettings
