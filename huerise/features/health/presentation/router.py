@@ -1,7 +1,7 @@
 from fastapi import Response
 from fastapi_canon import Inject, Router
 
-from huerise.features.alarms.application import CheckReadiness
+from huerise.features.alarms import CheckReadiness
 
 from .schemas import Health
 

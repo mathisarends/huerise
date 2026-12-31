@@ -4,8 +4,7 @@ from mcp.types import ToolAnnotations
 from huerise.features.alarms.application import RunControl
 from huerise.features.alarms.presentation import errors
 from huerise.features.alarms.presentation.schemas import StartedResponse
-from huerise.features.sunrise.application import ResolveSunrise
-from huerise.features.sunrise.presentation import SunriseRequest
+from huerise.features.sunrise import ResolveSunrise, SunriseRequest
 from huerise.presentation import signed_in
 
 router = Router(

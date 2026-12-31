@@ -14,7 +14,7 @@ from huerise.features.alarms.domain import (
     RunId,
     RunStatus,
 )
-from huerise.features.sunrise.domain import InvalidSunrise, Sunrise, Target
+from huerise.features.sunrise import InvalidSunrise, Sunrise, Target
 
 from .models import AlarmRow, RunRow
 from .timestamps import seconds, utc

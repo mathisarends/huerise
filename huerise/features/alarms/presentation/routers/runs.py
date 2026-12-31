@@ -9,7 +9,7 @@ from huerise.features.alarms.domain import AlarmId, RunId, RunRepository
 from huerise.features.alarms.presentation import errors
 from huerise.features.alarms.presentation.mapper import run_response
 from huerise.features.alarms.presentation.schemas import CancelRun, RunResponse, Snooze
-from huerise.features.sunrise.domain import StopMode
+from huerise.features.sunrise import StopMode
 from huerise.presentation import signed_in
 
 router = Router(

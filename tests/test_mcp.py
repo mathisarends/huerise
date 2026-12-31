@@ -6,7 +6,7 @@ from fastmcp import Client
 from fastmcp.client.transports import StreamableHttpTransport
 from fastmcp.utilities.asgi_transport import StreamingASGITransport
 
-from huerise.features.sunrise.domain import Sunrise
+from huerise.features.sunrise import Sunrise
 
 
 @pytest.fixture

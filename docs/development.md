@@ -88,9 +88,10 @@ WebKit too and run `npm run test:e2e -- --browser=all`.
   `mcp = router.mcp` once and use `@mcp.tool`.
   The running server exposes its HTTP contract at `/openapi.json`.
 - Import domain and application types from the package outside that package.
+  From another feature, import only what its own `__init__.py` exports.
   Keep the exports in `__init__.py` and `__all__` together. [Smelt](../smelt.yml)
   checks package exports and layer boundaries. `fastapi-canon check structure`
-  checks names and where each kind of declaration lives. The shared
+  checks names, imports between features and where each kind of declaration lives. The shared
   Smelt Policy lives in `.smelt/base.yml`. Use `uv run smelt policy sync`
   after updating the pinned CLI. Edit Ruff settings in `.smelt/ruff.toml`.
 

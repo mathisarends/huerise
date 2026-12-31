@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from huerise.features.sunrise.application import ResolveSunrise
+from huerise.features.sunrise import ResolveSunrise
 from huerise.features.sunrise.domain import (
     InvalidProfiles,
     InvalidSunrise,

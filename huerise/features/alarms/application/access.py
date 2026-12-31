@@ -1,9 +1,9 @@
 from asyncio import Lock
+from contextlib import AbstractAsyncContextManager
 from dataclasses import replace
 from datetime import datetime
+from typing import Protocol
 from uuid import UUID
-
-from fastapi_canon import Scoped
 
 from huerise.features.alarms.domain import (
     AlarmRun,
@@ -14,8 +14,12 @@ from huerise.features.alarms.domain import (
 )
 
 
+class RunScope(Protocol):
+    def open(self) -> AbstractAsyncContextManager[RunRepository]: ...
+
+
 class RunAccess:
-    def __init__(self, scope: Scoped[RunRepository]) -> None:
+    def __init__(self, scope: RunScope) -> None:
         self.scope = scope
         self.lock = Lock()
 

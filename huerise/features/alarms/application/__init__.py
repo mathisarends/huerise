@@ -1,4 +1,4 @@
-from .access import RunAccess
+from .access import RunAccess, RunScope
 from .control import RunControl
 from .dispatch import Dispatch
 from .readiness import CheckReadiness, Heartbeat, ProbeStorage, StorageStatus
@@ -15,5 +15,6 @@ __all__ = [
     "ProbeStorage",
     "RunAccess",
     "RunControl",
+    "RunScope",
     "StorageStatus",
 ]

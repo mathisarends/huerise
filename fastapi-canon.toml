@@ -24,7 +24,6 @@ require-complete = true
 
 [checks.structure]
 select = ["ALL"]
-ignore = ["architecture"]
 roots = ["."]
 features = ["huerise.features"]
 fail-on = "warning"

@@ -2,7 +2,7 @@ from dataclasses import replace
 from datetime import datetime, timedelta
 
 from huerise.features.alarms.domain import AlarmRun, Failure, RunStatus
-from huerise.features.sunrise.domain import Observation
+from huerise.features.sunrise import Observation
 
 _BACKOFF_SECONDS = (2, 5, 10, 30)
 _FINAL_START_MARGIN = timedelta(seconds=3)
