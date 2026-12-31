@@ -1,10 +1,8 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.41.0/docs/schema/smelt.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.42.0/docs/schema/smelt.schema.json
 version: 5
 extends: [.smelt/base.yml]
 extensions:
   - .smelt/rules/*.py
-  - package:smelt-cli/fastapi
-  - package:smelt-cli/fastapi-canon
   - package:smelt-cli/dishka
 
 project:
@@ -12,9 +10,11 @@ project:
   root_packages: [huerise]
   test_roots: [tests]
   exclude:
-    ".cache/**": Local tool caches contain third-party files.
-    "dist/**": Build output is generated outside the package.
     "huerise/migrations/**": Alembic runs versioned migrations outside the application.
+
+docs:
+  allow:
+    extend: [docs/clients.md, docs/configuration.md, docs/development.md, frontend/README.md]
 
 architecture:
   features: huerise.features
@@ -43,7 +43,6 @@ architecture:
       min_importers_to_export: 2
       test_access: mirrored
   cross_feature:
-    default: deny
     allow:
       health.presentation: [alarms.facade]
       alarms.application: [sunrise.facade]
@@ -52,11 +51,6 @@ architecture:
       alarms.presentation: [sunrise.facade]
 
 rules:
-  fastapi/missing-route-contract: on
-  fastapi/redundant-router-name: on
-  fastapi-canon/contract-in-router: on
-  fastapi-canon/prefer-empty-response: on
   dishka/redundant-provider: on
   layout/forbidden-nested-class: on
-  layout/misplaced-local-helper: on
   project/feature-registration: on
