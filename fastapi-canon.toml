@@ -13,6 +13,7 @@ package-name = "@huerise/api"
 app = "huerise.main:app"
 
 [checks.composition]
+require-installed = ["huerise.features"]
 fail-on = "warning"
 require-complete = true
 

@@ -19,9 +19,9 @@ from huerise.platform.database import upgrade_database
 
 
 async def test_real_job_claims_one_alarm_after_restart(
-    composition, env, clock, bridge
+    application, env, clock, bridge
 ) -> None:
-    first = composition.build(FastAPI(), background=False)
+    first = application.build(FastAPI(), background=False)
     upgrade_database(env.database)
     headers = {"Authorization": "Bearer test-api-key"}
     async with (
@@ -47,7 +47,7 @@ async def test_real_job_claims_one_alarm_after_restart(
     clock.instant = datetime(2026, 12, 28, 6, 10, tzinfo=UTC)
     server = FastAPI()
     server.include_router(health_router)
-    second = composition.build(server)
+    second = application.build(server)
     async with (
         running(second),
         httpx2.AsyncClient(
@@ -80,7 +80,7 @@ async def test_real_job_claims_one_alarm_after_restart(
         bridge.fail = None
 
     clock.instant += timedelta(minutes=1)
-    third = composition.build(FastAPI())
+    third = application.build(FastAPI())
     async with (
         running(third),
         httpx2.AsyncClient(
@@ -94,10 +94,10 @@ async def test_real_job_claims_one_alarm_after_restart(
     assert len(bridge.dims) == len(bridge.fades) == 1
 
 
-async def test_access_log_keeps_only_failed_probes(composition, bridge, capsys) -> None:
+async def test_access_log_keeps_only_failed_probes(application, bridge, capsys) -> None:
     server = FastAPI()
     server.include_router(health_router)
-    app = composition.for_test(
+    app = application.for_test(
         features=["platform", "sunrise", "alarms"], database=Database.for_test()
     ).build(server)
     async with (
@@ -127,9 +127,9 @@ async def test_access_log_keeps_only_failed_probes(composition, bridge, capsys) 
 
 
 async def test_job_log_keeps_only_failed_alarm_checks(
-    composition, bridge, capsys, monkeypatch
+    application, bridge, capsys, monkeypatch
 ) -> None:
-    app = composition.for_test(
+    app = application.for_test(
         features=["platform", "sunrise", "alarms"], database=Database.for_test()
     ).build(FastAPI())
     checked = asyncio.Event()
@@ -169,10 +169,10 @@ async def test_job_log_keeps_only_failed_alarm_checks(
 
 
 async def test_log_names_the_run_that_changed_before_dispatch(
-    composition, clock, bridge, capsys, monkeypatch
+    application, clock, bridge, capsys, monkeypatch
 ) -> None:
     clock.instant = datetime(2026, 12, 28, 6, 10, tzinfo=UTC)
-    app = composition.for_test(
+    app = application.for_test(
         features=["platform", "sunrise", "alarms"], database=Database.for_test()
     ).build(FastAPI())
     resolve_scene = bridge.resolve
@@ -214,9 +214,9 @@ async def test_log_names_the_run_that_changed_before_dispatch(
 
 
 async def test_real_listener_interrupts_a_run_when_its_lamp_is_switched_off(
-    composition, bridge
+    application, bridge
 ) -> None:
-    app = composition.for_test(
+    app = application.for_test(
         features=["platform", "sunrise", "alarms"], database=Database.for_test()
     ).build(FastAPI())
     async with (

@@ -1,10 +1,11 @@
 from fastapi_canon import Inject, Router
+from mcp.types import ToolAnnotations
 
 from huerise.features.sunrise.application import (
     Bridge,
     Profiles,
 )
-from huerise.presentation import bearer, signed_in
+from huerise.presentation import signed_in
 
 from . import errors
 from .schema import (
@@ -16,10 +17,10 @@ router = Router(namespace="huerise", tags=["sunrise"], requires=signed_in)
 mcp = router.mcp
 
 
-@router.get("/profiles", raises=[errors.PROFILES_INVALID], dependencies=[bearer])
+@router.get("/profiles", raises=[errors.PROFILES_INVALID])
 @mcp.tool(
     raises=[errors.PROFILES_INVALID],
-    annotations={"readOnlyHint": True, "openWorldHint": False},
+    annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False),
     description="List named sunrise profiles and the default profile.",
 )
 async def list_profiles(profiles: Inject[Profiles]) -> list[ProfileResponse]:
@@ -29,11 +30,10 @@ async def list_profiles(profiles: Inject[Profiles]) -> list[ProfileResponse]:
 @router.get(
     "/scenes",
     raises=[errors.NO_BRIDGE, errors.BRIDGE_UNAVAILABLE],
-    dependencies=[bearer],
 )
 @mcp.tool(
     raises=[errors.NO_BRIDGE, errors.BRIDGE_UNAVAILABLE],
-    annotations={"readOnlyHint": True, "openWorldHint": False},
+    annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False),
     description="Find Hue scenes by room or zone and get their unique IDs.",
 )
 async def list_scenes(bridge: Inject[Bridge]) -> list[SceneResponse]:
