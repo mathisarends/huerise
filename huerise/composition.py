@@ -7,7 +7,7 @@ from fastapi_canon.integrations.logging import JobLogging, Logging, RequestLoggi
 from .clock import Clock
 from .env import EnvSettings
 from .features.alarms.feature import feature as alarms
-from .features.alarms.jobs import jobs as alarm_jobs, run_alarm
+from .features.alarms.presentation.background import jobs as alarm_jobs, run_alarm
 from .features.sunrise.feature import feature as sunrise
 from .platform.database import create_database
 from .presentation import create_mcp

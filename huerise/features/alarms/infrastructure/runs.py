@@ -16,7 +16,7 @@ from huerise.features.alarms.domain import (
 )
 from huerise.features.sunrise.domain import InvalidSunrise, Sunrise, Target
 
-from .orm import AlarmRow, RunRow
+from .models import AlarmRow, RunRow
 from .timestamps import seconds, utc
 
 _TARGET_ADAPTER = TypeAdapter(Target)

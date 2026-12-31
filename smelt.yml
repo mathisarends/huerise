@@ -20,7 +20,7 @@ architecture:
   features: huerise.features
   shared: [huerise.clock, huerise.env]
   composition_root: [huerise.app, huerise.composition, huerise.main, huerise.pairing, huerise.server]
-  wiring: [huerise.features.*.feature, huerise.features.*.infrastructure.di, huerise.features.*.jobs]
+  wiring: [huerise.features.*.feature, huerise.features.*.infrastructure.provider]
   layers:
     domain: []
     application: [domain]

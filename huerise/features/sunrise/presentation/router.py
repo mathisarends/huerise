@@ -8,7 +8,7 @@ from huerise.features.sunrise.application import (
 from huerise.presentation import signed_in
 
 from . import errors
-from .schema import (
+from .schemas import (
     ProfileResponse,
     SceneResponse,
 )

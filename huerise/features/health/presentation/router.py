@@ -3,7 +3,7 @@ from fastapi_canon import Inject, Router
 
 from huerise.features.alarms.application import CheckReadiness
 
-from .schema import Health
+from .schemas import Health
 
 router = Router(namespace="system", tags=["system"])
 

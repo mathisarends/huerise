@@ -2,7 +2,7 @@ from alembic import context
 from sqlalchemy import URL, NullPool, create_engine
 
 from huerise.env import EnvSettings
-from huerise.features.alarms.infrastructure.orm import Base
+from huerise.features.alarms.infrastructure.models import Base
 
 database = context.config.attributes.get("database") or EnvSettings().database
 # sqlite3 commits DDL immediately unless autocommit is explicitly off.

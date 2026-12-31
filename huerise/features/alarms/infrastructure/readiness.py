@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from huerise.features.alarms.application import StorageStatus
 from huerise.features.alarms.domain import RunStatus
 
-from .orm import AlarmRow, RunRow
+from .models import AlarmRow, RunRow
 from .timestamps import utc
 
 

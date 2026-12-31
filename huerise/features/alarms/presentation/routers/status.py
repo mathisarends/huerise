@@ -2,9 +2,8 @@ from fastapi_canon import Inject, Router
 from mcp.types import ToolAnnotations
 
 from huerise.features.alarms.application import CheckReadiness
+from huerise.features.alarms.presentation.schemas import StatusResponse
 from huerise.presentation import signed_in
-
-from .schema import StatusResponse
 
 router = Router(namespace="huerise", tags=["system"], requires=signed_in)
 

@@ -14,7 +14,7 @@ from huerise.features.alarms.domain import (
 )
 from huerise.features.sunrise.domain import InvalidSunrise, Sunrise
 
-from .orm import AlarmRow
+from .models import AlarmRow
 from .timestamps import seconds, utc
 
 
