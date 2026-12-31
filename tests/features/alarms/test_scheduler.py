@@ -10,7 +10,7 @@ from huerise.features.alarms.application import (
 from huerise.features.alarms.domain import AlarmNotFound, Outcome, Schedule, Weekday
 from huerise.features.alarms.infrastructure.repository import SqlAlarmRepository
 from huerise.features.alarms.infrastructure.runs import SqlRuns
-from huerise.features.sunrise.application import ResolveSunrise
+from huerise.features.sunrise import ResolveSunrise
 from huerise.features.sunrise.infrastructure.profiles import YamlProfiles
 
 WAKE = datetime(2026, 12, 28, 6, 30, tzinfo=UTC)

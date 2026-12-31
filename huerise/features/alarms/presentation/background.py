@@ -4,7 +4,7 @@ from huerise.clock import Clock
 from huerise.env import EnvSettings
 from huerise.features.alarms.application import ClaimDue, Dispatch, Heartbeat, RunAccess
 from huerise.features.alarms.domain import RunId
-from huerise.features.sunrise.application import Bridge
+from huerise.features.sunrise import Bridge
 
 settings = ref(EnvSettings)
 background = Background()

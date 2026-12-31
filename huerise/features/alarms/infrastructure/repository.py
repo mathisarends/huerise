@@ -12,7 +12,7 @@ from huerise.features.alarms.domain import (
     Schedule,
     Weekday,
 )
-from huerise.features.sunrise.domain import InvalidSunrise, Sunrise
+from huerise.features.sunrise import InvalidSunrise, Sunrise
 
 from .models import AlarmRow
 from .timestamps import seconds, utc

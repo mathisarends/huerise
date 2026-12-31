@@ -1,4 +1,5 @@
-from dishka import Provider, Scope, provide
+from dishka import Provider, Scope, alias, provide
+from fastapi_canon import Scoped
 
 from huerise.features.alarms.application import (
     AlarmService,
@@ -9,6 +10,7 @@ from huerise.features.alarms.application import (
     ProbeStorage,
     RunAccess,
     RunControl,
+    RunScope,
 )
 from huerise.features.alarms.domain import AlarmRepository, RunRepository
 
@@ -26,6 +28,7 @@ class AlarmProvider(Provider):
     readiness = provide(CheckReadiness)
     service = provide(AlarmService)
     claim = provide(ClaimDue)
+    run_scope = alias(Scoped[RunRepository], provides=RunScope)
     access = provide(RunAccess, scope=Scope.APP)
     control = provide(RunControl, scope=Scope.APP)
     dispatch = provide(Dispatch, scope=Scope.APP)

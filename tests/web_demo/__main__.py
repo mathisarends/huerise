@@ -18,7 +18,7 @@ from huerise.composition import create_application
 from huerise.env import EnvSettings
 from huerise.features.alarms.domain import Alarm, Schedule, Weekday
 from huerise.features.alarms.infrastructure.repository import SqlAlarmRepository
-from huerise.features.sunrise.application import Bridge
+from huerise.features.sunrise import Bridge
 from huerise.features.sunrise.domain import (
     Lamp,
     Reading,

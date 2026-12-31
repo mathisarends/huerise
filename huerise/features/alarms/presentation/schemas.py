@@ -11,8 +11,7 @@ from huerise.features.alarms.domain import (
     RunStatus,
     Weekday,
 )
-from huerise.features.sunrise.domain import StopMode
-from huerise.features.sunrise.presentation import SunriseRequest
+from huerise.features.sunrise import StopMode, SunriseRequest
 from huerise.presentation import Schema
 
 type AlarmName = Annotated[str, StringConstraints(strip_whitespace=True, max_length=64)]

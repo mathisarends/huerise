@@ -17,7 +17,7 @@ from huerise.clock import Clock
 from huerise.composition import create_application, logs
 from huerise.env import EnvSettings
 from huerise.features.alarms.application import ClaimDue, Dispatch
-from huerise.features.sunrise.application import Bridge
+from huerise.features.sunrise import Bridge
 from huerise.features.sunrise.domain import (
     BridgeUnavailable,
     Lamp,
