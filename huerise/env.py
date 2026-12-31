@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from fastapi_canon.integrations import Settings
+from fastapi_canon.integrations.settings import Settings
 from platformdirs import user_config_path
 from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import SettingsConfigDict

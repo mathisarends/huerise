@@ -2,7 +2,7 @@ from importlib.metadata import version
 
 from dishka import Provider, Scope, provide
 from fastapi_canon import Application, Feature, Service
-from fastapi_canon.integrations import JobLogging, Logging, Mcp, RequestLogging
+from fastapi_canon.integrations.logging import JobLogging, Logging, RequestLogging
 
 from .clock import Clock
 from .env import EnvSettings
@@ -10,7 +10,14 @@ from .features.alarms.feature import feature as alarms
 from .features.alarms.jobs import jobs as alarm_jobs, run_alarm
 from .features.sunrise.feature import feature as sunrise
 from .platform.database import create_database
-from .presentation import ApiKeyVerifier
+from .presentation import create_mcp
+
+logs = Logging(
+    requests=RequestLogging(
+        exclude_success=["/health", "/ready"], server_error="ERROR"
+    ),
+    jobs=JobLogging(exclude_success=[run_alarm], slow_ms=5000),
+)
 
 
 class SettingsProvider(Provider):
@@ -32,19 +39,5 @@ def create_application(env: EnvSettings) -> Application:
         background=[alarm_jobs],
         prefix="/api/v1",
         service=Service(name="huerise", version=version("huerise")),
-        logging=Logging(
-            requests=RequestLogging(exclude_success=["/health", "/ready"]),
-            jobs=JobLogging(exclude_success=[run_alarm], slow_ms=5000),
-        ),
-        database=create_database(env),
-        mcp=Mcp(
-            name="Huerise",
-            instructions=(
-                "Use local wake times and IANA time zones. The sunrise finishes "
-                "at the wake time. Use scene IDs for ambiguous names."
-            ),
-            auth=ApiKeyVerifier(env),
-            stateless_http=True,
-            mask_error_details=True,
-        ),
+        integrations=[logs, create_database(env), create_mcp(env)],
     )

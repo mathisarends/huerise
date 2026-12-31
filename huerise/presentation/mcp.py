@@ -1,0 +1,18 @@
+from fastapi_canon.integrations.mcp import Mcp
+
+from huerise.env import EnvSettings
+
+from .auth import ApiKeyVerifier
+
+
+def create_mcp(env: EnvSettings) -> Mcp:
+    return Mcp(
+        name="Huerise",
+        instructions=(
+            "Use local wake times and IANA time zones. The sunrise finishes "
+            "at the wake time. Use scene IDs for ambiguous names."
+        ),
+        auth=ApiKeyVerifier(env),
+        stateless_http=True,
+        mask_error_details=True,
+    )
