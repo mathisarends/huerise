@@ -111,6 +111,7 @@ async def update_alarm(
     alarm_id: AlarmId,
     changes: UpdateAlarm,
     service: Inject[AlarmService],
+    *,
     expected_revision: _Revision = None,
 ) -> AlarmResponse:
     updated = await service.update(
