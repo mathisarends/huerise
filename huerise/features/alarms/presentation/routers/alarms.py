@@ -6,19 +6,18 @@ from mcp.types import ToolAnnotations
 
 from huerise.features.alarms.application import AlarmService
 from huerise.features.alarms.domain import AlarmId, AlarmRepository, Schedule
-from huerise.presentation import signed_in
-
-from . import errors
-from .mapper import to_changes, to_response
-from .schema import (
+from huerise.features.alarms.presentation import errors
+from huerise.features.alarms.presentation.mapper import to_changes, to_response
+from huerise.features.alarms.presentation.schemas import (
     AlarmResponse,
     CreateAlarm,
     UpdateAlarm,
 )
+from huerise.presentation import signed_in
 
 router = Router(
     namespace="huerise",
-    prefix="/alarms",
+    prefix="/api/v1/alarms",
     tags=["alarms"],
     requires=signed_in,
 )

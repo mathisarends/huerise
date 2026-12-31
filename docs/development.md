@@ -14,6 +14,7 @@ uv run --locked ty check
 uv run --locked pytest --cov=huerise --cov-report=term-missing:skip-covered
 uv run --locked fastapi-canon check composition
 uv run --locked fastapi-canon check errors
+uv run --locked fastapi-canon check structure --require-complete
 uv run --locked fastapi-canon generate --check
 uv run --locked alembic upgrade head
 uv run --locked alembic check
@@ -65,9 +66,10 @@ WebKit too and run `npm run test:e2e -- --browser=all`.
 
 ## Application layout
 
-- The [app factory](../huerise/app.py) registers the public `/health` and
-  `/ready` probes. [Application](../huerise/composition.py) installs Canon
-  features, the alarm jobs, logging, SQLite and MCP under `/api/v1`.
+- [Application](../huerise/composition.py) installs the Canon features, the
+  alarm jobs, logging, SQLite and MCP. Routers name their own `/api/v1` prefix,
+  so [health](../huerise/features/health) can serve the public `/health` and
+  `/ready` probes at the root.
 - [Sunrise](../huerise/features/sunrise) owns the profile loader, scene
   lookup and Hueify adapter. One app-scoped client spaces scene recalls,
   observes the target lights and listens for Hue events. The bridge handles
@@ -87,7 +89,8 @@ WebKit too and run `npm run test:e2e -- --browser=all`.
   The running server exposes its HTTP contract at `/openapi.json`.
 - Import domain and application types from the package outside that package.
   Keep the exports in `__init__.py` and `__all__` together. [Smelt](../smelt.yml)
-  checks package exports and layer boundaries. The shared
+  checks package exports and layer boundaries. `fastapi-canon check structure`
+  checks names and where each kind of declaration lives. The shared
   Smelt Policy lives in `.smelt/base.yml`. Use `uv run smelt policy sync`
   after updating the pinned CLI. Edit Ruff settings in `.smelt/ruff.toml`.
 

@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from huerise.features.alarms.infrastructure.orm import Base
+from huerise.features.alarms.infrastructure.models import Base
 
 
 @pytest.fixture

@@ -1,4 +1,4 @@
 from .router import router
-from .schema import SunriseRequest
+from .schemas import SunriseRequest
 
 __all__ = ["SunriseRequest", "router"]

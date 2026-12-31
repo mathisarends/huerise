@@ -2,13 +2,12 @@ from fastapi_canon import Background, Inject, Scoped, ref
 
 from huerise.clock import Clock
 from huerise.env import EnvSettings
+from huerise.features.alarms.application import ClaimDue, Dispatch, Heartbeat, RunAccess
+from huerise.features.alarms.domain import RunId
 from huerise.features.sunrise.application import Bridge
 
-from .application import ClaimDue, Dispatch, Heartbeat, RunAccess
-from .domain import RunId
-
 settings = ref(EnvSettings)
-jobs = Background()
+background = Background()
 
 
 async def _claim(
@@ -20,12 +19,12 @@ async def _claim(
     return run_id
 
 
-@jobs.consume(_claim, poll_seconds=settings.poll_seconds)
+@background.consume(_claim, poll_seconds=settings.poll_seconds)
 async def run_alarm(run_id: RunId, dispatch: Inject[Dispatch]) -> None:
     await dispatch(run_id)
 
 
-@jobs.listener()
+@background.listener()
 async def watch_lights(
     bridge: Inject[Bridge], access: Inject[RunAccess], clock: Inject[Clock]
 ) -> None:

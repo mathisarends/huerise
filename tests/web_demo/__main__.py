@@ -18,7 +18,6 @@ from huerise.composition import create_application
 from huerise.env import EnvSettings
 from huerise.features.alarms.domain import Alarm, Schedule, Weekday
 from huerise.features.alarms.infrastructure.repository import SqlAlarmRepository
-from huerise.features.health.presentation.router import router as health_router
 from huerise.features.sunrise.application import Bridge
 from huerise.features.sunrise.domain import (
     Lamp,
@@ -151,9 +150,7 @@ if __name__ == "__main__":
         upgrade_database(env.database)
         if args.seed:
             asyncio.run(seed(env))
-        server = FastAPI()
-        server.include_router(health_router)
-        app = create_application(env).override(DemoProvider()).build(server)
+        app = create_application(env).override(DemoProvider()).build(FastAPI())
         if args.ui:
             app.mount("/", StaticFiles(directory=args.ui, html=True))
         address = ["--host", "127.0.0.1", "--port", str(args.port)]

@@ -148,7 +148,7 @@ def application(env: EnvSettings, bridge: TestBridge, clock: TestClock) -> Appli
 @pytest.fixture
 def isolated(application: Application, env: EnvSettings) -> Application:
     return application.for_test(
-        features=["platform", "sunrise", "alarms"],
+        features=["platform", "health", "sunrise", "alarms"],
         integrations=[logs, Database.for_test(), create_mcp(env)],
     )
 

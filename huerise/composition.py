@@ -7,7 +7,8 @@ from fastapi_canon.integrations.logging import JobLogging, Logging, RequestLoggi
 from .clock import Clock
 from .env import EnvSettings
 from .features.alarms.feature import feature as alarms
-from .features.alarms.jobs import jobs as alarm_jobs, run_alarm
+from .features.alarms.presentation.background import background as alarm_jobs, run_alarm
+from .features.health.feature import feature as health
 from .features.sunrise.feature import feature as sunrise
 from .platform.database import create_database
 from .presentation import create_mcp
@@ -33,11 +34,14 @@ class SettingsProvider(Provider):
 
 
 def create_application(env: EnvSettings) -> Application:
-    platform = Feature(name="platform", providers=[SettingsProvider(env)])
     return Application(
-        features=[platform, sunrise, alarms],
+        features=[
+            Feature(name="platform", providers=[SettingsProvider(env)]),
+            health,
+            sunrise,
+            alarms,
+        ],
         background=[alarm_jobs],
-        prefix="/api/v1",
         service=Service(name="huerise", version=version("huerise")),
         integrations=[logs, create_database(env), create_mcp(env)],
     )

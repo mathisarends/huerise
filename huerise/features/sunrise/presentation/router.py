@@ -8,12 +8,14 @@ from huerise.features.sunrise.application import (
 from huerise.presentation import signed_in
 
 from . import errors
-from .schema import (
+from .schemas import (
     ProfileResponse,
     SceneResponse,
 )
 
-router = Router(namespace="huerise", tags=["sunrise"], requires=signed_in)
+router = Router(
+    namespace="huerise", prefix="/api/v1", tags=["sunrise"], requires=signed_in
+)
 mcp = router.mcp
 
 

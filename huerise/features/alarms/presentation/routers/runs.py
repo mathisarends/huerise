@@ -6,16 +6,15 @@ from mcp.types import ToolAnnotations
 
 from huerise.features.alarms.application import RunControl
 from huerise.features.alarms.domain import AlarmId, RunId, RunRepository
+from huerise.features.alarms.presentation import errors
+from huerise.features.alarms.presentation.mapper import run_response
+from huerise.features.alarms.presentation.schemas import CancelRun, RunResponse, Snooze
 from huerise.features.sunrise.domain import StopMode
 from huerise.presentation import signed_in
 
-from . import errors
-from .mapper import run_response
-from .schema import CancelRun, RunResponse, Snooze
-
 router = Router(
     namespace="huerise",
-    prefix="/alarm-runs",
+    prefix="/api/v1/alarm-runs",
     tags=["alarm runs"],
     requires=signed_in,
 )
