@@ -51,8 +51,7 @@ npm --prefix frontend run dev
 The [frontend](../frontend/README.md) is a separate npm workspace. Node.js
 24 can build it from the committed SDK without a running Python server.
 Use `npm --prefix frontend ci` after cloning or changing the lock file.
-This also compiles `@huerise/api`. The original [HTML prototype](../prototype/)
-runs independently of the app.
+This also compiles `@huerise/api`.
 
 [Canon](../fastapi-canon.toml) imports `huerise.main:app` to generate
 [OpenAPI](../contracts/openapi.json) and the [TypeScript client](../frontend/api).
