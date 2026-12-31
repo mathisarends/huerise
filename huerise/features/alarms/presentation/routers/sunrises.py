@@ -10,6 +10,7 @@ from huerise.presentation import signed_in
 
 router = Router(
     namespace="huerise",
+    prefix="/api/v1",
     tags=["sunrise"],
     requires=signed_in,
     raises=[

@@ -14,7 +14,7 @@ from huerise.presentation import signed_in
 
 router = Router(
     namespace="huerise",
-    prefix="/alarm-runs",
+    prefix="/api/v1/alarm-runs",
     tags=["alarm runs"],
     requires=signed_in,
 )

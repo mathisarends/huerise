@@ -13,7 +13,9 @@ from .schemas import (
     SceneResponse,
 )
 
-router = Router(namespace="huerise", tags=["sunrise"], requires=signed_in)
+router = Router(
+    namespace="huerise", prefix="/api/v1", tags=["sunrise"], requires=signed_in
+)
 mcp = router.mcp
 
 

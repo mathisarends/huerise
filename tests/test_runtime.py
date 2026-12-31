@@ -13,7 +13,6 @@ from fastapi_canon.testing import running
 from huerise.app import create_app
 from huerise.clock import Clock
 from huerise.features.alarms.application import RunAccess
-from huerise.features.health.presentation.router import router as health_router
 from huerise.platform.database import upgrade_database
 
 
@@ -44,9 +43,7 @@ async def test_real_job_claims_one_alarm_after_restart(
     assert not bridge.starts
 
     clock.instant = datetime(2026, 12, 28, 6, 10, tzinfo=UTC)
-    server = FastAPI()
-    server.include_router(health_router)
-    second = application.build(server)
+    second = application.build(FastAPI())
     async with (
         running(second),
         httpx2.AsyncClient(
@@ -94,9 +91,7 @@ async def test_real_job_claims_one_alarm_after_restart(
 
 
 async def test_access_log_keeps_only_failed_probes(isolated, bridge, capsys) -> None:
-    server = FastAPI()
-    server.include_router(health_router)
-    app = isolated.build(server)
+    app = isolated.build(FastAPI())
     async with (
         running(app),
         httpx2.AsyncClient(

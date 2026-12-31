@@ -8,6 +8,7 @@ from .auth import ApiKeyVerifier
 def create_mcp(env: EnvSettings) -> Mcp:
     return Mcp(
         name="Huerise",
+        path="/api/v1/mcp",
         instructions=(
             "Use local wake times and IANA time zones. The sunrise finishes "
             "at the wake time. Use scene IDs for ambiguous names."
