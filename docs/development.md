@@ -59,14 +59,14 @@ Playwright starts the production build on loopback port 5187, Vite in
 development mode on port 5188 and a fresh
 [test server](../tests/web_demo/__main__.py) on port 8418. The tests use the HTTP
 client and exercise migrations, authentication, the scheduler and SQLite.
-They replace the Hue bridge in the composition and discard the temporary
+They replace the Hue bridge in the application and discard the temporary
 database afterwards. For all three browser engines, install Firefox and
 WebKit too and run `npm run test:e2e -- --browser=all`.
 
 ## Application layout
 
 - The [app factory](../huerise/app.py) registers the public `/health` and
-  `/ready` probes. [Composition](../huerise/composition.py) installs Canon
+  `/ready` probes. [Application](../huerise/composition.py) installs Canon
   features, the alarm jobs, logging, SQLite and MCP under `/api/v1`.
 - [Sunrise](../huerise/features/sunrise) owns the profile loader, scene
   lookup and Hueify adapter. One app-scoped client spaces scene recalls,

@@ -17,11 +17,14 @@ def test_openapi_declares_bearer_authentication(app) -> None:
                 assert operation["security"] == [{"HueriseKey": []}]
 
 
-@pytest.mark.parametrize("value", ["", "Bearer wrong", "Basic test-api-key"])
+@pytest.mark.parametrize("value", [None, "", "Bearer wrong", "Basic test-api-key"])
 async def test_authentication_protects_reads_writes_and_mcp_discovery(
     api, bridge, value
 ) -> None:
-    api.headers["Authorization"] = value
+    if value is None:
+        del api.headers["Authorization"]
+    else:
+        api.headers["Authorization"] = value
     for method, path in [
         ("GET", "status"),
         ("GET", "profiles"),

@@ -1,16 +1,17 @@
 from fastapi_canon import Inject, Router
+from mcp.types import ToolAnnotations
 
 from huerise.features.alarms.application import CheckReadiness
-from huerise.presentation import bearer, signed_in
+from huerise.presentation import signed_in
 
 from .schema import StatusResponse
 
 router = Router(namespace="huerise", tags=["system"], requires=signed_in)
 
 
-@router.get("/status", dependencies=[bearer])
+@router.get("/status")
 @router.mcp.tool(
-    annotations={"readOnlyHint": True, "openWorldHint": False},
+    annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False),
     description="Check the scheduler, SQLite and Hue Bridge without changing lights.",
 )
 async def get_status(check: Inject[CheckReadiness]) -> StatusResponse:

@@ -2,10 +2,11 @@ from typing import Annotated
 
 from fastapi import Query
 from fastapi_canon import CanonResponse, Inject, Router
+from mcp.types import ToolAnnotations
 
 from huerise.features.alarms.application import AlarmService
 from huerise.features.alarms.domain import AlarmId, AlarmRepository, Schedule
-from huerise.presentation import bearer, signed_in
+from huerise.presentation import signed_in
 
 from . import errors
 from .mapper import to_changes, to_response
@@ -31,9 +32,9 @@ type _Revision = Annotated[
 ]
 
 
-@router.get("", dependencies=[bearer])
+@router.get("")
 @mcp.tool(
-    annotations={"readOnlyHint": True, "openWorldHint": False},
+    annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False),
     description="List alarms with upcoming times and last outcomes.",
 )
 async def list_alarms(alarms: Inject[AlarmRepository]) -> list[AlarmResponse]:
@@ -49,7 +50,6 @@ async def list_alarms(alarms: Inject[AlarmRepository]) -> list[AlarmResponse]:
         errors.INVALID_SUNRISE,
         errors.BAD_SCHEDULE,
     ],
-    dependencies=[bearer],
 )
 @mcp.tool(
     raises=[
@@ -58,12 +58,12 @@ async def list_alarms(alarms: Inject[AlarmRepository]) -> list[AlarmResponse]:
         errors.INVALID_SUNRISE,
         errors.BAD_SCHEDULE,
     ],
-    annotations={
-        "readOnlyHint": False,
-        "destructiveHint": False,
-        "idempotentHint": False,
-        "openWorldHint": False,
-    },
+    annotations=ToolAnnotations(
+        read_only_hint=False,
+        destructive_hint=False,
+        idempotent_hint=False,
+        open_world_hint=False,
+    ),
     description="Schedule a sunrise by local wake time, date or weekdays and scene.",
 )
 async def create_alarm(
@@ -91,7 +91,6 @@ async def create_alarm(
         errors.ALARM_MISSING,
         errors.ALARM_CHANGED,
     ],
-    dependencies=[bearer],
 )
 @mcp.tool(
     raises=[
@@ -102,11 +101,11 @@ async def create_alarm(
         errors.ALARM_MISSING,
         errors.ALARM_CHANGED,
     ],
-    annotations={
-        "readOnlyHint": False,
-        "destructiveHint": True,
-        "openWorldHint": False,
-    },
+    annotations=ToolAnnotations(
+        read_only_hint=False,
+        destructive_hint=True,
+        open_world_hint=False,
+    ),
     description="Edit supplied fields. Use enabled to pause or resume a schedule.",
 )
 async def update_alarm(
@@ -125,16 +124,15 @@ async def update_alarm(
     "/{alarm_id}",
     response=CanonResponse.empty(),
     raises=[errors.ALARM_MISSING, errors.ALARM_CHANGED],
-    dependencies=[bearer],
 )
 @mcp.tool(
     raises=[errors.ALARM_MISSING, errors.ALARM_CHANGED],
-    annotations={
-        "readOnlyHint": False,
-        "destructiveHint": True,
-        "idempotentHint": True,
-        "openWorldHint": False,
-    },
+    annotations=ToolAnnotations(
+        read_only_hint=False,
+        destructive_hint=True,
+        idempotent_hint=True,
+        open_world_hint=False,
+    ),
     description="Delete a schedule and leave any running sunrise alone.",
 )
 async def delete_alarm(
@@ -148,16 +146,15 @@ async def delete_alarm(
 @router.post(
     "/{alarm_id}/skip-next",
     raises=[errors.ALARM_MISSING, errors.ALARM_CHANGED, errors.NO_NEXT],
-    dependencies=[bearer],
 )
 @mcp.tool(
     raises=[errors.ALARM_MISSING, errors.ALARM_CHANGED, errors.NO_NEXT],
-    annotations={
-        "readOnlyHint": False,
-        "destructiveHint": True,
-        "idempotentHint": False,
-        "openWorldHint": False,
-    },
+    annotations=ToolAnnotations(
+        read_only_hint=False,
+        destructive_hint=True,
+        idempotent_hint=False,
+        open_world_hint=False,
+    ),
     description="Skip the next occurrence only. A one-time alarm becomes inactive.",
 )
 async def skip_next(
@@ -172,16 +169,15 @@ async def skip_next(
 @router.post(
     "/{alarm_id}/undo-skip",
     raises=[errors.ALARM_MISSING, errors.ALARM_CHANGED, errors.NO_SKIP],
-    dependencies=[bearer],
 )
 @mcp.tool(
     raises=[errors.ALARM_MISSING, errors.ALARM_CHANGED, errors.NO_SKIP],
-    annotations={
-        "readOnlyHint": False,
-        "destructiveHint": True,
-        "idempotentHint": True,
-        "openWorldHint": False,
-    },
+    annotations=ToolAnnotations(
+        read_only_hint=False,
+        destructive_hint=True,
+        idempotent_hint=True,
+        open_world_hint=False,
+    ),
     description="Restore the last skipped wake time if it is still in the future.",
 )
 async def undo_skip(

@@ -1,14 +1,14 @@
 from hmac import compare_digest
+from typing import Annotated
 
 from fastapi import Depends
-from fastapi.security import HTTPBearer
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from fastapi_canon import Error, Inject, authenticated
 from fastmcp.server.auth import AccessToken, TokenVerifier
-from starlette.requests import HTTPConnection
 
 from huerise.env import EnvSettings
 
-bearer = Depends(
+_bearer = Depends(
     HTTPBearer(
         auto_error=False, scheme_name="HueriseKey", description="Use HUERISE_API_KEY."
     )
@@ -37,9 +37,11 @@ def _matches(env: EnvSettings, token: str) -> bool:
 
 
 @authenticated(denied=LOGIN_REQUIRED)
-async def signed_in(connection: HTTPConnection, env: Inject[EnvSettings]) -> ApiClient:
-    scheme, _, token = connection.headers.get("authorization", "").partition(" ")
-    if scheme.lower() != "bearer" or not _matches(env, token):
+async def signed_in(
+    credentials: Annotated[HTTPAuthorizationCredentials | None, _bearer],
+    env: Inject[EnvSettings],
+) -> ApiClient:
+    if credentials is None or not _matches(env, credentials.credentials):
         raise AuthenticationRequired
     return ApiClient()
 

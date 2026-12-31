@@ -8,13 +8,13 @@ import httpx2
 import pytest
 from dishka import Provider, Scope, provide
 from fastapi import FastAPI
-from fastapi_canon import Composition, Scoped
+from fastapi_canon import Application, Scoped
 from fastapi_canon.integrations import Database
 from fastapi_canon.testing import running
 from pydantic import SecretStr
 
 from huerise.clock import Clock
-from huerise.composition import create_composition
+from huerise.composition import create_application
 from huerise.env import EnvSettings
 from huerise.features.alarms.application import ClaimDue, Dispatch
 from huerise.features.sunrise.application import Bridge
@@ -140,13 +140,13 @@ def clock() -> TestClock:
 
 
 @pytest.fixture
-def composition(env: EnvSettings, bridge: TestBridge, clock: TestClock) -> Composition:
-    return create_composition(env).override(TestProvider(bridge, clock))
+def application(env: EnvSettings, bridge: TestBridge, clock: TestClock) -> Application:
+    return create_application(env).override(TestProvider(bridge, clock))
 
 
 @pytest.fixture
-def app(composition: Composition) -> FastAPI:
-    return composition.for_test(
+def app(application: Application) -> FastAPI:
+    return application.for_test(
         features=["platform", "sunrise", "alarms"], database=Database.for_test()
     ).build(FastAPI(), background=False)
 

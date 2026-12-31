@@ -14,7 +14,7 @@ from fastapi_canon.cli import main as canon
 from pydantic import SecretStr
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
-from huerise.composition import create_composition
+from huerise.composition import create_application
 from huerise.env import EnvSettings
 from huerise.features.alarms.domain import Alarm, Schedule, Weekday
 from huerise.features.alarms.infrastructure.repository import SqlAlarmRepository
@@ -153,7 +153,7 @@ if __name__ == "__main__":
             asyncio.run(seed(env))
         server = FastAPI()
         server.include_router(health_router)
-        app = create_composition(env).override(DemoProvider()).build(server)
+        app = create_application(env).override(DemoProvider()).build(server)
         if args.ui:
             app.mount("/", StaticFiles(directory=args.ui, html=True))
         address = ["--host", "127.0.0.1", "--port", str(args.port)]

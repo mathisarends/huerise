@@ -2,11 +2,12 @@ from typing import Annotated
 
 from fastapi import Query
 from fastapi_canon import Inject, Router
+from mcp.types import ToolAnnotations
 
 from huerise.features.alarms.application import RunControl
 from huerise.features.alarms.domain import AlarmId, RunId, RunRepository
 from huerise.features.sunrise.domain import StopMode
-from huerise.presentation import bearer, signed_in
+from huerise.presentation import signed_in
 
 from . import errors
 from .mapper import run_response
@@ -21,9 +22,9 @@ router = Router(
 mcp = router.mcp
 
 
-@router.get("", dependencies=[bearer])
+@router.get("")
 @mcp.tool(
-    annotations={"readOnlyHint": True, "openWorldHint": False},
+    annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False),
     description="List recent runs, optionally for a specific alarm.",
 )
 async def list_runs(
@@ -35,9 +36,9 @@ async def list_runs(
     return [run_response(run) for run in history]
 
 
-@router.get("/active", dependencies=[bearer])
+@router.get("/active")
 @mcp.tool(
-    annotations={"readOnlyHint": True, "openWorldHint": False},
+    annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False),
     description="Find active, retrying or snoozed runs and their run IDs.",
 )
 async def list_active_runs(runs: Inject[RunRepository]) -> list[RunResponse]:
@@ -52,7 +53,6 @@ async def list_active_runs(runs: Inject[RunRepository]) -> list[RunResponse]:
         errors.RUN_INACTIVE,
         errors.STOP_UNCONFIRMED,
     ],
-    dependencies=[bearer],
 )
 @mcp.tool(
     raises=[
@@ -61,12 +61,12 @@ async def list_active_runs(runs: Inject[RunRepository]) -> list[RunResponse]:
         errors.RUN_INACTIVE,
         errors.STOP_UNCONFIRMED,
     ],
-    annotations={
-        "readOnlyHint": False,
-        "destructiveHint": True,
-        "idempotentHint": True,
-        "openWorldHint": False,
-    },
+    annotations=ToolAnnotations(
+        read_only_hint=False,
+        destructive_hint=True,
+        idempotent_hint=True,
+        open_world_hint=False,
+    ),
     description="Cancel this run only. Choose off (default), hold or finish.",
 )
 async def cancel_run(
@@ -86,7 +86,6 @@ async def cancel_run(
         errors.RUN_INACTIVE,
         errors.STOP_UNCONFIRMED,
     ],
-    dependencies=[bearer],
 )
 @mcp.tool(
     raises=[
@@ -95,12 +94,12 @@ async def cancel_run(
         errors.RUN_INACTIVE,
         errors.STOP_UNCONFIRMED,
     ],
-    annotations={
-        "readOnlyHint": False,
-        "destructiveHint": True,
-        "idempotentHint": False,
-        "openWorldHint": False,
-    },
+    annotations=ToolAnnotations(
+        read_only_hint=False,
+        destructive_hint=True,
+        idempotent_hint=False,
+        open_world_hint=False,
+    ),
     description="Turn off this sunrise and schedule a short fade for later.",
 )
 async def snooze(

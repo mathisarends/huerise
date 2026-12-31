@@ -1,7 +1,7 @@
 from importlib.metadata import version
 
 from dishka import Provider, Scope, provide
-from fastapi_canon import Composition, Feature, Service
+from fastapi_canon import Application, Feature, Service
 from fastapi_canon.integrations import JobLogging, Logging, Mcp, RequestLogging
 
 from .clock import Clock
@@ -25,9 +25,9 @@ class SettingsProvider(Provider):
         return self.env
 
 
-def create_composition(env: EnvSettings) -> Composition:
+def create_application(env: EnvSettings) -> Application:
     platform = Feature(name="platform", providers=[SettingsProvider(env)])
-    return Composition(
+    return Application(
         features=[platform, sunrise, alarms],
         background=[alarm_jobs],
         prefix="/api/v1",

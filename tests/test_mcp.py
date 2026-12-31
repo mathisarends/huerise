@@ -31,6 +31,7 @@ async def client(app, api):
 async def test_mcp_and_http_share_alarms_and_bridge(client, api, bridge) -> None:
     tools = await client.list_tools()
     for tool in tools:
+        assert "credentials" not in tool.input_schema.get("properties", {})
         assert tool.annotations is not None
         assert tool.annotations.read_only_hint == tool.name.startswith(
             ("huerise_list_", "huerise_get_")

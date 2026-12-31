@@ -1,9 +1,10 @@
 from fastapi_canon import Inject, Router
+from mcp.types import ToolAnnotations
 
 from huerise.features.alarms.application import RunControl
 from huerise.features.sunrise.application import ResolveSunrise
 from huerise.features.sunrise.presentation import SunriseRequest
-from huerise.presentation import bearer, signed_in
+from huerise.presentation import signed_in
 
 from . import errors
 from .schema import StartedResponse
@@ -26,14 +27,14 @@ router = Router(
 )
 
 
-@router.post("/sunrises", dependencies=[bearer])
+@router.post("/sunrises")
 @router.mcp.tool(
-    annotations={
-        "readOnlyHint": False,
-        "destructiveHint": True,
-        "idempotentHint": False,
-        "openWorldHint": False,
-    },
+    annotations=ToolAnnotations(
+        read_only_hint=False,
+        destructive_hint=True,
+        idempotent_hint=False,
+        open_world_hint=False,
+    ),
     description="Start now. Pass an empty sunrise for the default profile.",
 )
 async def start(
