@@ -9,7 +9,7 @@ variables take precedence. Restart the server to change these settings.
 | `HUE_BRIDGE_IP` | Bridge IPv4 address, used on the server only. |
 | `HUE_APP_KEY` | Hue application key, used on the server only. |
 | `HUERISE_CONFIG` | Optional path to the server's YAML profile file. |
-| `HUERISE_DATABASE` | SQLite path, default `huerise.sqlite3` in the working directory. The example uses `data/huerise.sqlite3`. |
+| `HUERISE_DATABASE` | SQLite path, default `huerise.sqlite3` in the working directory. |
 | `HUERISE_POLL_SECONDS` | Delay between checks when no alarm is due, from `0.1` to `1` second. Defaults to `1`. |
 | `HUERISE_PORT` | API host port for Docker Compose, default `8000`. |
 | `HUERISE_VERSION` | Image version for Docker Compose, default `latest`. Set `0.4` or `0.4.0` to pin it. |
@@ -59,8 +59,8 @@ bridge and server on a trusted network.
 Without `HUERISE_CONFIG`, the server looks for `huerise/profiles.yml` under
 the user's configuration directory. On Linux this is normally `~/.config`,
 on macOS `~/Library/Application Support`, and on Windows `%APPDATA%`.
-The example environment and Docker Compose use `config/profiles.yml` next to
-`compose.yml`. Compose mounts the directory at `/config`.
+Docker Compose uses `config/profiles.yml` next to `compose.yml` and mounts
+the directory at `/config`.
 
 ```yaml
 profiles:
@@ -166,9 +166,8 @@ how the bridge reports brightness during a transition.
 
 ## Migration from v0.3
 
-1. Keep your profiles file. Point `HUERISE_CONFIG` on the server at its existing
-   location if you use the example environment. Convert fractional-second
-   durations to whole seconds.
+1. Keep your profiles file. Set `HUERISE_CONFIG` on the server if it is not in
+   the default location. Convert fractional-second durations to whole seconds.
 2. Pair the bridge with `huerise setup`, or set the bridge IP and Hue app key.
    The server no longer calls `huego`. Remove `HUERISE_HUEGO` and configure
    a separate `HUERISE_API_KEY` for Huerise clients.
