@@ -14,9 +14,7 @@ from .platform.database import create_database
 from .presentation import create_mcp
 
 logs = Logging(
-    requests=RequestLogging(
-        exclude_success=["/health", "/ready"], server_error="ERROR"
-    ),
+    requests=RequestLogging(exclude_success=["/health", "/ready"]),
     jobs=JobLogging(exclude_success=[run_alarm], slow_ms=5000),
 )
 
