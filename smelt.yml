@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.43.0/docs/schema/smelt.schema.json
 version: 6
 extends: [.smelt/style.yml]
-extensions: [.smelt/rules/*.py, package:smelt-cli/dishka]
+extensions: [package:smelt-cli/dishka]
 
 project:
   source_roots: [.]
@@ -16,36 +16,11 @@ docs:
   prose_budgets: {"**/README.md": 400, AGENTS.md: 150, CLAUDE.md: 150, "docs/*.md": 1600}
 
 architecture:
-  features: huerise.features
-  shared: [huerise.clock, huerise.env]
-  composition_root: [huerise.app, huerise.composition, huerise.main, huerise.pairing, huerise.server]
-  wiring: [huerise.features.*.feature, huerise.features.*.infrastructure.provider]
-  layers:
-    domain: []
-    application: [domain]
-    infrastructure: [domain, application]
-    platform: []
-    presentation: [domain, application]
-  third_party:
-    application: [structlog]
-    infrastructure: [dishka, fastapi_canon, httpx2, hueify, pydantic, sqlalchemy, yaml]
-    platform: [alembic, fastapi_canon, sqlalchemy]
-    presentation: [fastapi, fastapi_canon, fastmcp, mcp, pydantic]
-  layer_modules:
-    platform: [huerise.platform.database]
-  packages:
-    - match: [huerise.features.*.application, huerise.features.*.domain]
-      min_imports_to_bundle: 2
-      min_importers_to_export: 2
-      test_access: mirrored
-  cross_feature:
-    allow:
-      health.presentation: [alarms.application]
-      alarms.application: [sunrise.application, sunrise.domain]
-      alarms.domain: [sunrise.domain]
-      alarms.infrastructure: [sunrise.domain]
-      alarms.presentation: [sunrise.application, sunrise.domain, sunrise.presentation]
   import_graph: {cycles: [modules]}
+  # `fastapi-canon check` guards the feature layers, but does not know Hueify.
+  third_party:
+    huerise.features.sunrise.infrastructure: [hueify]
+    huerise.pairing: [hueify]
 
 rules:
   api/misplaced-dunder-all: on
@@ -56,11 +31,3 @@ rules:
   modeling/duplicate-str-enum: on
   typing/prefer-type-statement: on
   visibility/foreign-private-access: on
-  api/excess-package-import-paths: on
-  api/foreign-reexport: on
-  api/missing-facade-export: on
-  api/reexport-only-module: on
-  architecture/unclassified-module: on
-  architecture/uncovered-source: on
-  meta/unused-allowance: on
-  project/feature-registration: on
