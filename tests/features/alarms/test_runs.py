@@ -79,11 +79,11 @@ async def test_rolled_back_claim_never_consumes_the_alarm(sessions) -> None:
 
 
 async def test_upgrade_preserves_existing_alarms_without_guessing_past_runs(
-    env,
+    database,
 ) -> None:
-    upgrade_database(env.database, "0001")
+    upgrade_database(database, "0001")
     alarm = Alarm.create(SCHEDULE, PLAN, START, enabled=True)
-    async with create_database(env).open_engine() as engine:
+    async with create_database(database).open_engine() as engine:
         sessions = async_sessionmaker(engine)
         async with engine.begin() as connection:
             await connection.exec_driver_sql(
@@ -93,15 +93,15 @@ async def test_upgrade_preserves_existing_alarms_without_guessing_past_runs(
                 "'morning', 'Bedroom/Dawn', 1800, ?, 0)",
                 (alarm.id.hex, int(START.timestamp())),
             )
-        upgrade_database(env.database)
+        upgrade_database(database)
         async with sessions.begin() as session:
             assert await SqlAlarmRepository(session).get_by_id(alarm.id) == alarm
             assert await SqlRuns(session).history(alarm_id=None, limit=1) == []
 
 
-async def test_existing_runs_survive_the_name_migration(env) -> None:
-    upgrade_database(env.database, "0002")
-    async with create_database(env).open_engine() as engine:
+async def test_existing_runs_survive_the_name_migration(database) -> None:
+    upgrade_database(database, "0002")
+    async with create_database(database).open_engine() as engine:
         async with engine.begin() as connection:
             await connection.exec_driver_sql(
                 "INSERT INTO alarm_runs (id, scene, duration_seconds, scheduled_utc, "
@@ -109,7 +109,7 @@ async def test_existing_runs_survive_the_name_migration(env) -> None:
                 "VALUES (?, 'Bedroom/Dawn', 1800, 0, 1800, 1800, 1800, 'completed', 1, 0)",
                 (UUID(int=42).hex,),
             )
-        upgrade_database(env.database)
+        upgrade_database(database)
         async with async_sessionmaker(engine).begin() as session:
             run = await SqlRuns(session).get(RunId(UUID(int=42)))
             assert run and run.status == RunStatus.COMPLETED
@@ -117,15 +117,15 @@ async def test_existing_runs_survive_the_name_migration(env) -> None:
             assert run.sunrise.scene == "Bedroom/Dawn"
 
 
-async def test_failed_upgrade_leaves_the_database_unchanged(env) -> None:
-    upgrade_database(env.database, "0002")
-    async with create_database(env).open_engine() as engine:
+async def test_failed_upgrade_leaves_the_database_unchanged(database) -> None:
+    upgrade_database(database, "0002")
+    async with create_database(database).open_engine() as engine:
         async with engine.begin() as connection:
             await connection.exec_driver_sql(
                 "ALTER TABLE alarm_runs ADD COLUMN alarm_name VARCHAR"
             )
         with pytest.raises(OperationalError, match="alarm_name"):
-            upgrade_database(env.database)
+            upgrade_database(database)
         async with engine.connect() as connection:
             versions = await connection.exec_driver_sql(
                 "SELECT version_num FROM alembic_version"

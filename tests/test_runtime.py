@@ -17,10 +17,10 @@ from huerise.platform.database import upgrade_database
 
 
 async def test_real_job_claims_one_alarm_after_restart(
-    application, env, clock, bridge
+    application, database, clock, bridge
 ) -> None:
     first = application.build(FastAPI(), background=False)
-    upgrade_database(env.database)
+    upgrade_database(database)
     headers = {"Authorization": "Bearer test-api-key"}
     async with (
         running(first),

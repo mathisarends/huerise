@@ -1,9 +1,11 @@
 import sqlite3
 import sys
 from contextlib import closing
+from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
+from fastapi_canon.cli import main as canon
 
 from huerise import server
 from huerise.env import EnvSettings
@@ -110,3 +112,11 @@ def test_bad_key_is_not_printed(monkeypatch, capsys) -> None:
     message = capsys.readouterr().err
     assert "HUERISE_API_KEY" in message
     assert "invalid secret" not in message
+
+
+def test_example_environment_matches_the_settings(monkeypatch, capsys) -> None:
+    monkeypatch.delenv("HUERISE_API_KEY", raising=False)
+    target = "huerise.composition:create_application"
+    assert canon(["settings", "export", target]) == 0
+    example = Path(__file__).parents[1] / ".env.example"
+    assert capsys.readouterr().out == example.read_text(encoding="utf-8")

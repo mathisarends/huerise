@@ -14,16 +14,21 @@ app = "huerise.main:app"
 
 [checks.composition]
 require-installed = ["huerise.features"]
+require-gates = true
+public-operations = ["system.health_check", "system.ready"]
 fail-on = "warning"
 require-complete = true
 
 [checks.errors]
 roots = ["."]
-fail-on = "warning"
+fail-on = "note"
 require-complete = true
 
 [checks.structure]
 select = ["ALL"]
+# Every route lists its own errors. Both rules ask for shared tuples.
+ignore = ["redundancy/transport-raises", "redundancy/raises-group"]
 roots = ["."]
 features = ["huerise.features"]
-fail-on = "warning"
+fail-on = "note"
+require-complete = true

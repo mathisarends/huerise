@@ -1,8 +1,7 @@
 # Development
 
-Use uv and Python 3.14 or 3.15. Install the locked environment and set a
-throwaway `HUERISE_API_KEY` for Canon and Alembic commands.
-Point `HUERISE_DATABASE` at a scratch database in an existing directory.
+Use uv and Python 3.14 or 3.15. Install the locked environment and point
+`HUERISE_DATABASE` at a scratch database in an existing directory.
 
 ```sh
 uv sync --locked
@@ -12,9 +11,7 @@ uv run --locked ruff format --check
 uv run --locked smelt check
 uv run --locked ty check
 uv run --locked pytest --cov=huerise --cov-report=term-missing:skip-covered
-uv run --locked fastapi-canon check composition
-uv run --locked fastapi-canon check errors
-uv run --locked fastapi-canon check structure --require-complete
+uv run --locked fastapi-canon check
 uv run --locked fastapi-canon generate --check
 uv run --locked alembic upgrade head
 uv run --locked alembic check
@@ -25,6 +22,15 @@ Tests inject a fake bridge or pass a mock HTTP transport to Hueify. The MCP test
 uses the FastMCP client through the ASGI transport. The restart test applies
 real migrations, starts the Canon job and opens the same SQLite file in
 three fresh application instances.
+
+`.env.example` is generated from `huerise/env.py`, and a test compares the two.
+After changing a setting, write it again. Canon never overwrites a file, so
+delete the old one first.
+
+```sh
+rm .env.example
+uv run --locked fastapi-canon settings export huerise.composition:create_application --output .env.example
+```
 
 ## Run from source
 
