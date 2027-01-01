@@ -1,5 +1,6 @@
 import argparse
 import asyncio
+import os
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime, time
 from pathlib import Path
@@ -11,11 +12,9 @@ from dishka import Provider, Scope, provide
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi_canon.cli import main as canon
-from pydantic import SecretStr
 from sqlalchemy.ext.asyncio import async_sessionmaker
 
 from huerise.composition import create_application
-from huerise.env import EnvSettings
 from huerise.features.alarms.domain import Alarm, Schedule, Weekday
 from huerise.features.alarms.infrastructure.repository import SqlAlarmRepository
 from huerise.features.sunrise.application import Bridge
@@ -105,8 +104,8 @@ class DemoProvider(Provider):
     bridge = provide(DemoBridge, provides=Bridge, scope=Scope.APP)
 
 
-async def seed(env: EnvSettings) -> None:
-    async with create_database(env).open_engine() as engine:
+async def seed(path: Path) -> None:
+    async with create_database(path).open_engine() as engine:
         days = tuple(Weekday)
         examples = (
             ("Arbeit", time(7, 30), days[:5], _SCENES[0], 1800, True),
@@ -142,15 +141,16 @@ if __name__ == "__main__":
     args = parser.parse_args()
     with TemporaryDirectory(prefix="huerise-web-") as directory:
         root = Path(directory)
-        env = EnvSettings(
-            api_key=SecretStr("demo"),
-            config=root / "profiles.yml",
-            database=root / "alarms.sqlite3",
-        )
-        upgrade_database(env.database)
+        database = root / "alarms.sqlite3"
+        os.environ |= {
+            "HUERISE_API_KEY": "demo",
+            "HUERISE_CONFIG": str(root / "profiles.yml"),
+            "HUERISE_DATABASE": str(database),
+        }
+        upgrade_database(database)
         if args.seed:
-            asyncio.run(seed(env))
-        app = create_application(env).override(DemoProvider()).build(FastAPI())
+            asyncio.run(seed(database))
+        app = create_application().override(DemoProvider()).build(FastAPI())
         if args.ui:
             app.mount("/", StaticFiles(directory=args.ui, html=True))
         address = ["--host", "127.0.0.1", "--port", str(args.port)]

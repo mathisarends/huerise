@@ -18,10 +18,22 @@ class EnvSettings(Settings):
         extra="ignore",
     )
 
-    api_key: SecretStr
-    config: Path = Field(default_factory=_default_config)
-    database: Path = Path("huerise.sqlite3")
-    poll_seconds: float = Field(default=1.0, ge=0.1, le=1.0)
+    api_key: SecretStr = Field(
+        description="Bearer token for HTTP and MCP. Printable ASCII without spaces."
+    )
+    config: Path = Field(
+        default_factory=_default_config,
+        description=(
+            "YAML profiles, e.g. config/profiles.yml. Defaults to "
+            "huerise/profiles.yml in the user's configuration directory."
+        ),
+    )
+    poll_seconds: float = Field(
+        default=1.0,
+        ge=0.1,
+        le=1.0,
+        description="Seconds between checks when no alarm is due, from 0.1 to 1.",
+    )
 
     @field_validator("api_key")
     @classmethod
@@ -30,3 +42,38 @@ class EnvSettings(Settings):
         if not value or not all("!" <= char <= "~" for char in value):
             raise ValueError("HUERISE_API_KEY must contain a non-empty bearer token")
         return key
+
+
+class DatabaseSettings(Settings):
+    model_config = SettingsConfigDict(
+        env_prefix="HUERISE_",
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    database: Path = Field(
+        default=Path("huerise.sqlite3"),
+        description=(
+            "SQLite file, e.g. data/huerise.sqlite3. Defaults to huerise.sqlite3 "
+            "in the working directory."
+        ),
+    )
+
+
+class HueSettings(Settings):
+    model_config = SettingsConfigDict(
+        env_prefix="HUE_",
+        env_file=".env",
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    bridge_ip: str | None = Field(
+        default=None,
+        description="IPv4 address of the Hue Bridge. 'huerise setup' prints it.",
+    )
+    app_key: SecretStr | None = Field(
+        default=None,
+        description="Application key of the Hue Bridge. 'huerise setup' prints it.",
+    )

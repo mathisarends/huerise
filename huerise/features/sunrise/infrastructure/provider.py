@@ -4,7 +4,7 @@ from dishka import Provider, Scope, provide
 from hueify import Hue, MissingCredentialsError
 from pydantic import ValidationError
 
-from huerise.env import EnvSettings
+from huerise.env import EnvSettings, HueSettings
 from huerise.features.sunrise.application import (
     Bridge,
     Profiles,
@@ -25,9 +25,10 @@ class SunriseProvider(Provider):
         return YamlProfiles(env.config)
 
     @provide
-    async def hue(self) -> AsyncIterator[Hue | None]:
+    async def hue(self, settings: HueSettings) -> AsyncIterator[Hue | None]:
+        key = settings.app_key.get_secret_value() if settings.app_key else None
         try:
-            hue = Hue(timeout=3.0)
+            hue = Hue(settings.bridge_ip, key, timeout=3.0)
         except MissingCredentialsError, ValidationError:
             yield None
             return

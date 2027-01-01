@@ -7,7 +7,7 @@ from fastapi_canon.cli import main as canon
 from pydantic import ValidationError
 from sqlalchemy.exc import SQLAlchemyError
 
-from .env import EnvSettings
+from .env import DatabaseSettings, EnvSettings
 from .pairing import pair
 from .platform.database import upgrade_database
 
@@ -44,14 +44,15 @@ def main(argv: list[str] | None = None) -> int:
         serve.error("--timeout-graceful-shutdown must be non-negative")
 
     try:
-        env = EnvSettings()
+        EnvSettings()
     except ValidationError as error:
         issue = error.errors(include_input=False)[0]
         parser.error(f"{issue['loc'][0]}: {issue['msg']}")
 
-    env.database.resolve().parent.mkdir(parents=True, exist_ok=True)
+    database = DatabaseSettings().database
+    database.resolve().parent.mkdir(parents=True, exist_ok=True)
     try:
-        upgrade_database(env.database)
+        upgrade_database(database)
     except (CommandError, SQLAlchemyError) as error:
         print(f"Database upgrade failed: {error}", file=sys.stderr)
         return 2

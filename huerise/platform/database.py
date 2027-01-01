@@ -5,13 +5,9 @@ from alembic.config import Config
 from fastapi_canon.integrations.database import Database
 from sqlalchemy import URL
 
-from huerise.env import EnvSettings
 
-
-def create_database(env: EnvSettings) -> Database:
-    return Database(
-        url=URL.create("sqlite+aiosqlite", database=str(env.database.resolve()))
-    )
+def create_database(path: Path) -> Database:
+    return Database(url=URL.create("sqlite+aiosqlite", database=str(path.resolve())))
 
 
 def upgrade_database(path: Path, revision: str = "head") -> None:

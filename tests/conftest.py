@@ -11,11 +11,9 @@ from fastapi import FastAPI
 from fastapi_canon import Application, Scoped
 from fastapi_canon.integrations.database import Database
 from fastapi_canon.testing import running
-from pydantic import SecretStr
 
 from huerise.clock import Clock
 from huerise.composition import create_application, logs
-from huerise.env import EnvSettings
 from huerise.features.alarms.application import ClaimDue, Dispatch
 from huerise.features.sunrise.application import Bridge
 from huerise.features.sunrise.domain import (
@@ -120,14 +118,14 @@ def anyio_backend() -> str:
 
 
 @pytest.fixture
-def env(tmp_path: Path) -> EnvSettings:
+def database(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     path = tmp_path / "profiles.yml"
     path.write_text("profiles: {morning: {scene: Bedroom/Dawn, duration: 30m}}")
-    return EnvSettings(
-        api_key=SecretStr("test-api-key"),
-        database=tmp_path / "alarms.sqlite3",
-        config=path,
-    )
+    database = tmp_path / "alarms.sqlite3"
+    monkeypatch.setenv("HUERISE_API_KEY", "test-api-key")
+    monkeypatch.setenv("HUERISE_CONFIG", str(path))
+    monkeypatch.setenv("HUERISE_DATABASE", str(database))
+    return database
 
 
 @pytest.fixture
@@ -141,15 +139,15 @@ def clock() -> TestClock:
 
 
 @pytest.fixture
-def application(env: EnvSettings, bridge: TestBridge, clock: TestClock) -> Application:
-    return create_application(env).override(TestProvider(bridge, clock))
+def application(database: Path, bridge: TestBridge, clock: TestClock) -> Application:
+    return create_application().override(TestProvider(bridge, clock))
 
 
 @pytest.fixture
-def isolated(application: Application, env: EnvSettings) -> Application:
+def isolated(application: Application) -> Application:
     return application.for_test(
         features=["platform", "health", "sunrise", "alarms"],
-        integrations=[logs, Database.for_test(), create_mcp(env)],
+        integrations=[logs, Database.for_test(), create_mcp()],
     )
 
 

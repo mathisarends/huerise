@@ -5,7 +5,7 @@ from fastapi_canon import Application, Feature, Service
 from fastapi_canon.integrations.logging import JobLogging, Logging, RequestLogging
 
 from .clock import Clock
-from .env import EnvSettings
+from .env import DatabaseSettings, EnvSettings, HueSettings
 from .features.alarms.feature import feature as alarms
 from .features.alarms.presentation.background import background as alarm_jobs, run_alarm
 from .features.health.feature import feature as health
@@ -20,26 +20,32 @@ logs = Logging(
 
 
 class SettingsProvider(Provider):
-    clock = provide(Clock, scope=Scope.APP)
+    scope = Scope.APP
+    clock = provide(Clock)
 
-    def __init__(self, env: EnvSettings) -> None:
-        super().__init__()
-        self.env = env
+    @provide
+    def env(self) -> EnvSettings:
+        return EnvSettings()
 
-    @provide(scope=Scope.APP)
-    def settings(self) -> EnvSettings:
-        return self.env
+    @provide
+    def database(self) -> DatabaseSettings:
+        return DatabaseSettings()
+
+    @provide
+    def hue(self) -> HueSettings:
+        return HueSettings()
 
 
-def create_application(env: EnvSettings) -> Application:
+def create_application() -> Application:
+    database = create_database(DatabaseSettings().database)
     return Application(
         features=[
-            Feature(name="platform", providers=[SettingsProvider(env)]),
+            Feature(name="platform", providers=[SettingsProvider]),
             health,
             sunrise,
             alarms,
         ],
         background=[alarm_jobs],
         service=Service(name="huerise", version=version("huerise")),
-        integrations=[logs, create_database(env), create_mcp(env)],
+        integrations=[logs, database, create_mcp()],
     )
