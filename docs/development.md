@@ -5,7 +5,7 @@ Use uv and Python 3.14 or 3.15. Install the locked environment and point
 
 ```sh
 uv sync --locked
-uv run --locked smelt policy check --active
+uv run --locked smelt style sync --check --active
 uv run --locked ruff check --no-fix --no-fix-only
 uv run --locked ruff format --check
 uv run --locked smelt check
@@ -116,11 +116,13 @@ WebKit too and run `npm run test:e2e -- --browser=all`.
   The running server exposes its HTTP contract at `/openapi.json`.
 - Import domain and application types from the package outside that package.
   From another feature, import only what its own `__init__.py` exports.
-  Keep the exports in `__init__.py` and `__all__` together. [Smelt](../smelt.yml)
-  checks package exports and layer boundaries. `fastapi-canon check structure`
-  checks names, imports between features and where each kind of declaration lives. The shared
-  Smelt Policy lives in `.smelt/base.yml`. Use `uv run smelt policy sync`
-  after updating the pinned CLI. Edit Ruff settings in `.smelt/ruff.toml`.
+  Keep the exports in `__init__.py` and `__all__` together.
+  `fastapi-canon check` guards the layers, imports between features, names and
+  where each kind of declaration lives. [Smelt](../smelt.yml) checks the code
+  style and import cycles. It also keeps Hueify inside the sunrise
+  infrastructure and `huerise/pairing.py`. The shared House Style lives in
+  `.smelt/style.yml`. Use `uv run smelt style sync` after updating the pinned
+  CLI. Edit Ruff settings in `.smelt/ruff.toml`.
 
 For a schema change, upgrade a scratch database first, edit the model, then run
 `uv run alembic revision --autogenerate --rev-id 0004 -m "describe the change"`
