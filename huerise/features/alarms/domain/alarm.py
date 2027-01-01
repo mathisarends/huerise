@@ -4,7 +4,7 @@ from enum import StrEnum
 from typing import NewType, Self
 from uuid import UUID, uuid4
 
-from huerise.features.sunrise import Sunrise
+from huerise.features.sunrise.domain import Sunrise
 
 from .errors import InvalidSchedule, NoNextOccurrence, NoSkippedOccurrence
 from .schedule import Schedule

@@ -15,7 +15,7 @@ from huerise.features.alarms.domain import (
     Schedule,
     Weekday,
 )
-from huerise.features.sunrise import ResolveSunrise
+from huerise.features.sunrise.application import ResolveSunrise
 
 
 @dataclass(frozen=True, slots=True)

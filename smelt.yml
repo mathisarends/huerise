@@ -27,9 +27,6 @@ architecture:
     infrastructure: [domain, application]
     platform: []
     presentation: [domain, application]
-    facade: [domain, application, presentation]
-  feature_paths:
-    facade: .
   third_party:
     application: [structlog]
     infrastructure: [dishka, fastapi_canon, httpx2, hueify, pydantic, sqlalchemy, yaml]
@@ -44,11 +41,11 @@ architecture:
       test_access: mirrored
   cross_feature:
     allow:
-      health.presentation: [alarms.facade]
-      alarms.application: [sunrise.facade]
-      alarms.domain: [sunrise.facade]
-      alarms.infrastructure: [sunrise.facade]
-      alarms.presentation: [sunrise.facade]
+      health.presentation: [alarms.application]
+      alarms.application: [sunrise.application, sunrise.domain]
+      alarms.domain: [sunrise.domain]
+      alarms.infrastructure: [sunrise.domain]
+      alarms.presentation: [sunrise.application, sunrise.domain, sunrise.presentation]
 
 rules:
   dishka/redundant-provider: on

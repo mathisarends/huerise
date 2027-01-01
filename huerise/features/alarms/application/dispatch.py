@@ -12,9 +12,9 @@ from huerise.features.alarms.domain import (
     RunId,
     RunStatus,
 )
-from huerise.features.sunrise import (
+from huerise.features.sunrise.application import Bridge
+from huerise.features.sunrise.domain import (
     AmbiguousScene,
-    Bridge,
     BridgeNotConfigured,
     BridgeUnavailable,
     UnknownScene,
