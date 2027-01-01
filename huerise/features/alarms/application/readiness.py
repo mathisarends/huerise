@@ -4,7 +4,8 @@ from datetime import datetime, timedelta
 from typing import Protocol
 
 from huerise.clock import Clock
-from huerise.features.sunrise import Bridge, BridgeNotConfigured, BridgeUnavailable
+from huerise.features.sunrise.application import Bridge
+from huerise.features.sunrise.domain import BridgeNotConfigured, BridgeUnavailable
 
 _MAX_POLL_AGE = timedelta(seconds=15)
 _BRIDGE_TIMEOUT_SECONDS = 4

@@ -4,7 +4,7 @@ from enum import StrEnum
 from typing import NewType, Self
 from uuid import UUID, uuid4
 
-from huerise.features.sunrise import Sunrise, Target
+from huerise.features.sunrise.domain import Sunrise, Target
 
 from .alarm import Alarm, AlarmId
 from .errors import NoNextOccurrence

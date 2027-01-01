@@ -3,7 +3,7 @@ from uuid import UUID
 
 import pytest
 
-from huerise.features.sunrise import Sunrise
+from huerise.features.sunrise.domain import Sunrise
 
 ROOT = "/api/v1"
 

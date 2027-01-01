@@ -12,15 +12,17 @@ from huerise.features.alarms.domain import (
     RunNotFound,
     StopUnconfirmed,
 )
-from huerise.features.sunrise import (
-    BRIDGE_UNAVAILABLE as BRIDGE_UNAVAILABLE,
-    NO_BRIDGE as NO_BRIDGE,
-    PROFILES_INVALID as PROFILES_INVALID,
+from huerise.features.sunrise.domain import (
     AmbiguousScene,
     InvalidSunrise,
     SunriseInterrupted,
     UnknownProfile,
     UnknownScene,
+)
+from huerise.features.sunrise.presentation import (
+    BRIDGE_UNAVAILABLE as BRIDGE_UNAVAILABLE,
+    NO_BRIDGE as NO_BRIDGE,
+    PROFILES_INVALID as PROFILES_INVALID,
 )
 
 ALARM_MISSING = NotFound(AlarmNotFound)
