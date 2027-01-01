@@ -2,7 +2,8 @@ from collections.abc import Awaitable, Callable
 from hmac import compare_digest
 from typing import Annotated
 
-from fastapi_canon import Bearer, Error, Inject, authenticated
+from fastapi_canon import Bearer, Inject, authenticated
+from fastapi_canon.error import Unauthenticated
 from fastmcp.server.auth import AccessToken, TokenVerifier
 
 from huerise.env import EnvSettings
@@ -14,10 +15,8 @@ class AuthenticationRequired(Exception):
     pass
 
 
-LOGIN_REQUIRED = Error(
-    error=AuthenticationRequired,
-    status=401,
-    code="authentication_required",
+LOGIN_REQUIRED = Unauthenticated(
+    AuthenticationRequired,
     detail="Send the Huerise API key as a bearer token.",
     headers=lambda _: {"WWW-Authenticate": "Bearer"},
 )
