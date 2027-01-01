@@ -5,7 +5,7 @@ Use uv and Python 3.14 or 3.15. Install the locked environment and point
 
 ```sh
 uv sync --locked
-uv run --locked smelt policy check --active
+uv run --locked smelt style sync --check --active
 uv run --locked ruff check --no-fix --no-fix-only
 uv run --locked ruff format --check
 uv run --locked smelt check
@@ -119,7 +119,7 @@ WebKit too and run `npm run test:e2e -- --browser=all`.
   Keep the exports in `__init__.py` and `__all__` together. [Smelt](../smelt.yml)
   checks package exports and layer boundaries. `fastapi-canon check structure`
   checks names, imports between features and where each kind of declaration lives. The shared
-  Smelt Policy lives in `.smelt/base.yml`. Use `uv run smelt policy sync`
+  House Style lives in `.smelt/style.yml`. Use `uv run smelt style sync`
   after updating the pinned CLI. Edit Ruff settings in `.smelt/ruff.toml`.
 
 For a schema change, upgrade a scratch database first, edit the model, then run

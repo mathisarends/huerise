@@ -1,9 +1,7 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.42.0/docs/schema/smelt.schema.json
-version: 5
-extends: [.smelt/base.yml]
-extensions:
-  - .smelt/rules/*.py
-  - package:smelt-cli/dishka
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathisarends/smelt/v0.43.0/docs/schema/smelt.schema.json
+version: 6
+extends: [.smelt/style.yml]
+extensions: [.smelt/rules/*.py, package:smelt-cli/dishka]
 
 project:
   source_roots: [.]
@@ -13,8 +11,9 @@ project:
     "huerise/migrations/**": Alembic runs versioned migrations outside the application.
 
 docs:
-  allow:
-    extend: [docs/clients.md, docs/configuration.md, docs/development.md, frontend/README.md]
+  allow: [README.md, AGENTS.md, CLAUDE.md, CHANGELOG.md, frontend/README.md,
+    docs/clients.md, docs/configuration.md, docs/development.md]
+  prose_budgets: {"**/README.md": 400, AGENTS.md: 150, CLAUDE.md: 150, "docs/*.md": 1600}
 
 architecture:
   features: huerise.features
@@ -46,8 +45,22 @@ architecture:
       alarms.domain: [sunrise.domain]
       alarms.infrastructure: [sunrise.domain]
       alarms.presentation: [sunrise.application, sunrise.domain, sunrise.presentation]
+  import_graph: {cycles: [modules]}
 
 rules:
+  api/misplaced-dunder-all: on
+  architecture/import-cycle: on
+  complexity/inline-constructor-receiver: on
   dishka/redundant-provider: on
-  layout/forbidden-nested-class: on
+  docs/excess-instruction-words: {max: 250}
+  modeling/duplicate-str-enum: on
+  typing/prefer-type-statement: on
+  visibility/foreign-private-access: on
+  api/excess-package-import-paths: on
+  api/foreign-reexport: on
+  api/missing-facade-export: on
+  api/reexport-only-module: on
+  architecture/unclassified-module: on
+  architecture/uncovered-source: on
+  meta/unused-allowance: on
   project/feature-registration: on
